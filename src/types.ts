@@ -101,9 +101,21 @@ export type TileSize = 's' | 'w' | 'm' | 'l';
 /** Any columns × rows, such as "3x2". */
 export type TileSpan = `${number}x${number}`;
 
+/** Where a tile goes on a phone, when that differs from the tablet. */
+export interface PhoneTileLayout {
+  /** Its size on a phone; the tablet's when left out. */
+  size?: TileSize | TileSpan;
+  /** Its place on a phone, counting from 1; tiles without one keep theirs. */
+  order?: number;
+  /** Left off a phone altogether. */
+  hidden?: boolean;
+}
+
 interface GridTileBase {
   /** A preset, or any columns × rows such as "3x2". */
   size?: TileSize | TileSpan;
+  /** Its own size, place or absence on a phone. */
+  phone?: PhoneTileLayout;
   /**
    * Home Assistant's visibility conditions: the tile shows only while they're
    * all met, and the tiles after it close up. A card tile also takes them
@@ -377,6 +389,10 @@ export interface GridPageConfig extends BadgeLook {
   portrait_rows?: number;
   /** Default 4. */
   columns?: number;
+  /** Columns on a phone held upright. Default 2. */
+  phone_columns?: number;
+  /** Rows on one screen of a phone held upright. Default 5. */
+  phone_rows?: number;
   /** A tile, or a bare entity id for a small entity tile. */
   tiles: Array<GridTileConfig | string>;
 }
@@ -513,8 +529,13 @@ export interface LuxFrameConfig {
   assist?: boolean | { agent_id?: string };
   /** `glass` blurs; `flat` uses solid tiles; `auto` (default) goes flat on slow devices. */
   style?: 'auto' | 'glass' | 'flat';
-  /** How a tile lays out: `center` (default) stacks icon, name and state; `corner` puts the icon top left and the words bottom left, as Apple's Home app does. */
-  tile_style?: 'center' | 'corner';
+  /**
+   * How a tile lays out: `center` (default) stacks icon, name and state;
+   * `corner` puts the icon top left and the words bottom left, as Apple's
+   * Home app does; `state` puts an icon chip top left, the name under it and
+   * the state in large type at the bottom, glowing when it's on.
+   */
+  tile_style?: 'center' | 'corner' | 'state';
   /** How round the corners of tiles, panels and sheets are, in px; 0 is square. Defaults to the theme's: 22, or the HA theme's card radius. */
   corner_radius?: number;
   /** Badges on every page that has a title bar, after the page's own. */

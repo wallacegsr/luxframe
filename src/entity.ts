@@ -62,6 +62,37 @@ export function kindColor(entityId: string | undefined): string {
   return (entityId && KIND_COLORS[domainOf(entityId)]) || 'var(--lf-accent)';
 }
 
+const KIND_LABELS: Record<string, string> = {
+  alarm_control_panel: 'Alarm',
+  binary_sensor: 'Sensor',
+  climate: 'Climate',
+  input_boolean: 'Toggle',
+  input_button: 'Button',
+  media_player: 'Media',
+  water_heater: 'Water heater',
+};
+
+const COVER_LABELS: Record<string, string> = {
+  awning: 'Awning',
+  blind: 'Blinds',
+  curtain: 'Curtains',
+  door: 'Door',
+  garage: 'Garage door',
+  gate: 'Gate',
+  shade: 'Shades',
+  shutter: 'Shutters',
+  window: 'Window',
+};
+
+/** What kind of thing an entity is, in a word or two: "Light", "Lock", "Blinds". */
+export function kindLabel(stateObj: HassEntity | undefined): string {
+  if (!stateObj) return '';
+  const domain = domainOf(stateObj.entity_id);
+  if (domain === 'cover') return COVER_LABELS[stateObj.attributes.device_class] ?? 'Cover';
+  const label = KIND_LABELS[domain] ?? domain.replace(/_/g, ' ');
+  return label.charAt(0).toUpperCase() + label.slice(1);
+}
+
 const MOMENTARY = new Set(['scene', 'script', 'button', 'input_button']);
 
 export function isMomentary(stateObj: HassEntity | undefined): boolean {

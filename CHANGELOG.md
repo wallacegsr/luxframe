@@ -6,6 +6,28 @@ All notable changes to LuxFrame are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `tile_style: state` (Large state, under Customize → Look). Every tile reads
+  the same way: an icon chip at the top left, where it is (or what it is, on
+  a room page) over its name, and its state in large type at the bottom.
+  Something that's on glows softly in its color, brighter for a brighter
+  light. Short tiles, as on a phone, drop the small label to keep the name
+  and state.
+- A grid page lays itself out for a phone: two columns and five rows to a
+  screen held upright (`phone_columns`, `phone_rows`), with the tablet's
+  tiles in the tablet's order. While editing, **Tablet** and **Phone** in
+  the bar pick which layout to change, on either device: on Phone, moving
+  and resizing tiles changes the phone alone, and − leaves a tile off the
+  phone rather than removing it. Each tile keeps that under `phone` (`size`,
+  `order`, `hidden`).
+
+### Fixed
+
+- A page with a long row of badges no longer widens itself past the screen
+  on a phone, pushing the pages after it out of place; the badges scroll in
+  their row.
+
 ## [0.17.9] - 2026-11-22
 
 ### Changed

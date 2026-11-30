@@ -6,14 +6,13 @@ import { define } from '../define';
 import { normalizeTile, tileLabel } from '../editor/layout';
 import { pageStyles } from '../theme';
 import { renderTile } from '../tiles/render';
+import { deviceScreen, orderOnPhone, phoneQuery, placeTiles, withPhone, type Placed, type Screen } from '../screens';
 import { MAX_ROWS, shapeOf, sizeFor, spanOf } from '../sizes';
 import type { GridPageConfig, GridTileConfig, HomeAssistant, TileSize } from '../types';
 import { zoomOf } from '../zoom';
 
 const HOLD_MS = 1000;
 const MOVE_TOLERANCE = 10;
-
-type Tiles = Array<GridTileConfig | string>;
 
 interface Drag {
   pointerId: number;
@@ -24,7 +23,9 @@ interface Drag {
   grabX: number;
   grabY: number;
   active: boolean;
-  tiles: Tiles;
+  /** The tiles as this screen lays them out, rearranged as the drag goes. */
+  tiles: GridTileConfig[];
+  /** Where each of them was when the drag began. */
   keys: number[];
 }
 
@@ -58,6 +59,11 @@ interface Resize {
  * its corner handle to resize it a whole column or row at a time, tap it to
  * edit it (`luxframe-tile-edit`), or tap − to remove it. Changes go out as
  * `luxframe-tiles-change` with the new list; the frame owns the config.
+ *
+ * On a phone, or with `screen` set to `phone`, it lays the tiles out as a
+ * phone does: each tile's `phone` size and order, and the page's
+ * `phone_columns` and `phone_rows` while it's upright. Editing then moves,
+ * resizes and hides tiles on the phone alone.
  */
 export class LuxFrameGrid extends LitElement {
   static properties = {
@@ -69,6 +75,7 @@ export class LuxFrameGrid extends LitElement {
     labeler: { attribute: false },
     bare: { type: Boolean, reflect: true },
     addable: { type: Boolean },
+    screen: { attribute: false },
     _drag: { state: true },
     _resize: { state: true },
   };
@@ -86,12 +93,16 @@ export class LuxFrameGrid extends LitElement {
   declare bare: boolean;
   /** Whether editing shows the add button. Default true. */
   declare addable: boolean;
+  /** Lays the tiles out for this screen rather than the one it's on, to edit a phone's layout from a tablet. */
+  declare screen?: Screen;
   declare _drag?: Drag;
   declare _resize?: Resize;
 
   private _portrait = window.matchMedia('(orientation: portrait)');
   private _onRotate = () => this.requestUpdate();
   private _hold?: { x: number; y: number; timer: number };
+  /** The last layout worked out, kept while the tiles and screen stay the same. */
+  private _layout?: { tiles: GridPageConfig['tiles']; phone: boolean; placed: Placed[] };
   /** Watches the cells' size, to scroll them when their rows run past it. */
   private _sizer = new ResizeObserver(() => this._checkScroll());
 
@@ -105,6 +116,7 @@ export class LuxFrameGrid extends LitElement {
   connectedCallback(): void {
     super.connectedCallback();
     this._portrait.addEventListener('change', this._onRotate);
+    phoneQuery.addEventListener('change', this._onRotate);
     // A tile's own long press belongs to editing here, not to its details.
     this.addEventListener('luxframe-hold', this._claimHold);
   }
@@ -112,6 +124,7 @@ export class LuxFrameGrid extends LitElement {
   disconnectedCallback(): void {
     super.disconnectedCallback();
     this._portrait.removeEventListener('change', this._onRotate);
+    phoneQuery.removeEventListener('change', this._onRotate);
     this.removeEventListener('luxframe-hold', this._claimHold);
     this._cancelHold();
     this._sizer.disconnect();
@@ -175,7 +188,7 @@ export class LuxFrameGrid extends LitElement {
     if (e.button !== 0 || this._drag) return;
     const cell = (e.currentTarget as HTMLElement).closest('.cell') as HTMLElement;
     const rect = cell.getBoundingClientRect();
-    const tiles = [...(this.config?.tiles ?? [])];
+    const tiles = this._placed().map((p) => p.tile);
     this._drag = {
       pointerId: e.pointerId,
       index,
@@ -227,9 +240,9 @@ export class LuxFrameGrid extends LitElement {
     if (!drag || e.pointerId !== drag.pointerId) return;
     this._drag = undefined;
     if (drag.active) {
-      if (drag.keys.some((key, i) => key !== i)) this._emit('luxframe-tiles-change', { tiles: drag.tiles });
+      if (drag.keys.some((key, i) => key !== i)) this._reorder(drag.keys);
     } else {
-      this._emit('luxframe-tile-edit', { index: drag.index });
+      this._editTile(drag.index);
     }
   }
 
@@ -246,7 +259,7 @@ export class LuxFrameGrid extends LitElement {
     const cell = (e.currentTarget as HTMLElement).closest('.cell') as HTMLElement | null;
     if (!grid || !cell) return;
     const columns = this._columns();
-    const [w, h] = spanOf(normalizeTile(this.config.tiles[index]), columns);
+    const [w, h] = spanOf(this._placed()[index].tile, columns);
     const style = getComputedStyle(grid);
     const gapX = parseFloat(style.columnGap) || 0;
     const gapY = parseFloat(style.rowGap) || 0;
@@ -292,8 +305,16 @@ export class LuxFrameGrid extends LitElement {
     if (!r || e.pointerId !== r.pointerId) return;
     this._resize = undefined;
     if (!this.config || (r.w === r.from[0] && r.h === r.from[1])) return;
+    const { from } = this._placed()[r.index];
     const tiles = [...this.config.tiles];
-    tiles[r.index] = { ...normalizeTile(tiles[r.index]), size: sizeFor(r.w, r.h) };
+    const size = sizeFor(r.w, r.h);
+    if (this._onPhone()) {
+      // Back to how the tablet's size draws here: the phone needs no size of its own.
+      const [w, h] = spanOf(normalizeTile(tiles[from]), r.columns);
+      tiles[from] = withPhone(tiles[from], { size: w === r.w && h === r.h ? undefined : size });
+    } else {
+      tiles[from] = { ...normalizeTile(tiles[from]), size };
+    }
     this._emit('luxframe-tiles-change', { tiles });
   }
 
@@ -301,17 +322,39 @@ export class LuxFrameGrid extends LitElement {
     this._resize = undefined;
   }
 
+  /** Takes a tile off the page; on a phone, off the phone alone, or back onto it. */
   private _remove(index: number, e: Event): void {
     e.stopPropagation();
+    const { from, hidden } = this._placed()[index];
     const tiles = [...(this.config?.tiles ?? [])];
-    tiles.splice(index, 1);
+    if (this._onPhone()) tiles[from] = withPhone(tiles[from], { hidden: !hidden || undefined });
+    else tiles.splice(from, 1);
     this._emit('luxframe-tiles-change', { tiles });
+  }
+
+  /** Puts the tiles in a new order: `keys` lists where each was, in their new places. */
+  private _reorder(keys: number[]): void {
+    const tiles = this.config?.tiles ?? [];
+    const placed = this._placed();
+    const order = keys.map((key) => placed[key].from);
+    this._emit('luxframe-tiles-change', {
+      tiles: this._onPhone() ? orderOnPhone(tiles, order) : order.map((from) => tiles[from]),
+    });
+  }
+
+  private _editTile(index: number): void {
+    const placed = this._placed()[index];
+    if (placed) this._emit('luxframe-tile-edit', { index: placed.from });
   }
 
   private _key(index: number, e: KeyboardEvent): void {
     if (e.key !== 'Enter' && e.key !== ' ') return;
     e.preventDefault();
-    this._emit('luxframe-tile-edit', { index });
+    this._editTile(index);
+  }
+
+  protected willUpdate(): void {
+    this.toggleAttribute('preview', this.screen === 'phone' && !phoneQuery.matches);
   }
 
   protected updated(changed: PropertyValues): void {
@@ -343,11 +386,44 @@ export class LuxFrameGrid extends LitElement {
     return this.renderer ? this.renderer(tile, size, span) : renderTile(this.hass, tile, size);
   }
 
+  private _onPhone(): boolean {
+    return (this.screen ?? deviceScreen()) === 'phone';
+  }
+
+  /** A phone held upright; a phone's layout shown on a tablet is drawn upright. */
+  private _upright(): boolean {
+    return this.screen === 'phone' && !phoneQuery.matches ? true : this._portrait.matches;
+  }
+
+  /**
+   * The page's tiles as this screen lays them out. Kept between renders, so
+   * a tile given its phone size keeps the same config object through state
+   * changes: a card tile rebuilds its card when that changes.
+   */
+  private _placed(): Placed[] {
+    const tiles = this.config?.tiles ?? [];
+    const phone = this._onPhone();
+    const kept = this._layout;
+    if (kept && kept.tiles === tiles && kept.phone === phone) return kept.placed;
+    const placed = placeTiles(tiles, phone ? 'phone' : 'tablet');
+    this._layout = { tiles, phone, placed };
+    return placed;
+  }
+
   private _columns(): number {
+    if (this._onPhone() && this._upright()) return Math.max(1, this.config?.phone_columns ?? 2);
     return Math.max(1, this.config?.columns ?? 4);
   }
 
-  private _renderEditControls(index: number, label: string, span: [number, number]) {
+  private _rows(): number {
+    const landscape = this.config?.rows ?? 3;
+    if (this._onPhone() && this._upright()) return Math.max(1, this.config?.phone_rows ?? 5);
+    // A tablet stood upright has room for more rows; without them every tile
+    // would stretch tall.
+    return Math.max(1, this._upright() ? (this.config?.portrait_rows ?? landscape + 2) : landscape);
+  }
+
+  private _renderEditControls(index: number, label: string, span: [number, number], phone: boolean, off: boolean) {
     const resizing = this._resize?.index === index;
     return html`
       <div
@@ -363,13 +439,13 @@ export class LuxFrameGrid extends LitElement {
         @contextmenu=${(e: Event) => e.preventDefault()}
       ></div>
       <button
-        class="remove"
-        aria-label="Remove ${label}"
+        class="remove ${off ? 'restore' : ''}"
+        aria-label="${off ? `Show ${label} on the phone` : phone ? `Hide ${label} on the phone` : `Remove ${label}`}"
         @pointerdown=${(e: Event) => e.stopPropagation()}
         @click=${(e: Event) => this._remove(index, e)}
       >
         <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
-          <path d="M6 12h12" stroke="currentColor" stroke-width="3" stroke-linecap="round" />
+          <path d=${off ? 'M12 6v12M6 12h12' : 'M6 12h12'} stroke="currentColor" stroke-width="3" stroke-linecap="round" />
         </svg>
       </button>
       <div
@@ -394,21 +470,22 @@ export class LuxFrameGrid extends LitElement {
   protected render() {
     if (!this.config) return nothing;
     const columns = this._columns();
-    const landscapeRows = this.config.rows ?? 3;
-    // A tablet stood upright has room for more rows; without them every tile
-    // would stretch tall.
-    const rows = Math.max(
-      1,
-      this._portrait.matches ? (this.config.portrait_rows ?? landscapeRows + 2) : landscapeRows,
-    );
+    const rows = this._rows();
     const drag = this._drag;
     const resize = this._resize;
-    const tiles = drag?.tiles ?? this.config.tiles ?? [];
+    const placed = this._placed();
+    const tiles = drag?.tiles ?? placed.map((p) => p.tile);
     const keys = drag?.keys ?? tiles.map((_, i) => i);
-    // A tile whose visibility conditions aren't met is left out, and the
-    // rest close up, as on a dashboard. While editing it stays, faded.
+    const phone = this._onPhone();
+    // A tile whose visibility conditions aren't met, or that's left off a
+    // phone, is left out, and the rest close up, as on a dashboard. While
+    // editing it stays, faded.
     const items = tiles
-      .map((raw, index) => ({ raw, index, key: keys[index], shows: tileShows(normalizeTile(raw), this.hass) }))
+      .map((tile, index) => {
+        // A drag's tiles outlive a config that changes under it.
+        const off = placed[keys[index]]?.hidden ?? false;
+        return { tile, index, key: keys[index], off, shows: !off && tileShows(tile, this.hass) };
+      })
       .filter((item) => item.shows || this.editing);
 
     return html`
@@ -431,8 +508,7 @@ export class LuxFrameGrid extends LitElement {
         ${repeat(
           items,
           (item) => item.key,
-          ({ raw, index, shows }) => {
-            const tile = normalizeTile(raw);
+          ({ tile, index, shows, off }) => {
             const resizing = resize?.index === index;
             const span: [number, number] = resizing ? [resize.w, resize.h] : spanOf(tile, columns);
             const shape = resizing ? shapeOf({ ...tile, size: sizeFor(...span) }, ...span) : shapeOf(tile, ...span);
@@ -445,7 +521,7 @@ export class LuxFrameGrid extends LitElement {
               >
                 ${this._renderTile(tile, shape, span)}
                 ${this.editing
-                  ? this._renderEditControls(index, this.labeler?.(tile) ?? tileLabel(this.hass, tile), span)
+                  ? this._renderEditControls(index, this.labeler?.(tile) ?? tileLabel(this.hass, tile), span, phone, off)
                   : nothing}
               </div>
             `;
@@ -576,6 +652,18 @@ export class LuxFrameGrid extends LitElement {
         background: var(--lf-surface-active);
         box-shadow: 0 2px 6px rgb(0 0 0 / 25%);
         cursor: pointer;
+      }
+
+      /* Left off the phone: + puts it back. */
+      .remove.restore {
+        color: #fff;
+        background: var(--lf-accent);
+      }
+
+      /* A phone's layout, edited from a tablet: drawn about a phone's width. */
+      :host([preview]) .cells {
+        width: min(100%, 430px);
+        margin-inline: auto;
       }
 
       .dragging .remove,

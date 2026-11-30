@@ -250,10 +250,12 @@ export class LuxFrameXBloomStudio extends StudioBase {
       tiles: cards.map((c) => ({ type: 'xbloom', card: c.card, size: c.size ?? '2x1', fit: c.fit }) as unknown as GridTileConfig),
     };
     const hidden = CARDS[tab].filter((name) => !cards.some((c) => c.card === name));
+    // Its own upright columns stand in for a phone layout, which its cards don't keep.
     return html`<luxframe-grid
       bare
       .hass=${this.hass}
       .config=${grid}
+      .screen=${'tablet'}
       ?editing=${this.editing}
       .addable=${hidden.length > 0}
       .renderer=${(tile: GridTileConfig, _shape: TileSize) => {

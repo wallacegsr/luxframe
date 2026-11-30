@@ -20,6 +20,7 @@ import './quick/panel';
 import { readBrightness, veilOpacity, writeBrightness } from './screen';
 import { detectFlat } from './perf';
 import type { GotoTarget } from './tiles/goto';
+import { deviceScreen, type Screen } from './screens';
 import { controls, tokens } from './theme';
 import { newerInstalled } from './update';
 import { averageColor, backgroundUrl } from './tint';
@@ -151,6 +152,7 @@ export class LuxFrameCard extends LitElement {
     _top: { state: true },
     _detail: { state: true },
     _editing: { state: true },
+    _editScreen: { state: true },
     _draft: { state: true },
     _sheet: { state: true },
     _saving: { state: true },
@@ -181,6 +183,8 @@ export class LuxFrameCard extends LitElement {
   declare _detail?: { entityId?: string; view?: DetailView };
   /** Rearranging on the tablet: pages show `_draft` until Done or Cancel. */
   declare _editing: boolean;
+  /** Whose layout grid pages show while editing: this screen's, or the other kind's. */
+  declare _editScreen?: Screen;
   declare _draft?: LuxFrameConfig;
   declare _sheet?: Sheet;
   declare _saving: boolean;
@@ -274,8 +278,8 @@ export class LuxFrameCard extends LitElement {
     if (config.style && !['auto', 'glass', 'flat'].includes(config.style)) {
       throw new Error(`Unknown style "${config.style}". Use auto, glass or flat.`);
     }
-    if (config.tile_style && !['center', 'corner'].includes(config.tile_style)) {
-      throw new Error(`Unknown tile_style "${config.tile_style}". Use center or corner.`);
+    if (config.tile_style && !['center', 'corner', 'state'].includes(config.tile_style)) {
+      throw new Error(`Unknown tile_style "${config.tile_style}". Use center, corner or state.`);
     }
     if (config.corner_radius !== undefined && !(typeof config.corner_radius === 'number' && config.corner_radius >= 0)) {
       throw new Error('corner_radius is a number of pixels, 0 or more.');
@@ -773,6 +777,7 @@ export class LuxFrameCard extends LitElement {
     this._detail = undefined;
     this._holdPage();
     this._draft = structuredClone(this._config);
+    this._editScreen = deviceScreen();
     this._editing = true;
     this._resetIdle();
   };
@@ -1042,9 +1047,10 @@ export class LuxFrameCard extends LitElement {
           ? { kind: 'tile', page: sheet.page, index: tiles.length - 1 }
           : undefined;
     } else {
-      // A new choice keeps the tile's size.
-      const size = normalizeTile(tiles[sheet.index]).size;
-      tiles[sheet.index] = size ? { ...normalizeTile(tile), size } : tile;
+      // A new choice keeps the tile's size and its place on a phone.
+      const { size, phone } = normalizeTile(tiles[sheet.index]);
+      tiles[sheet.index] =
+        size || phone ? { ...normalizeTile(tile), ...(size && { size }), ...(phone && { phone }) } : tile;
       this._sheet = { kind: 'tile', page: sheet.page, index: sheet.index };
     }
     this._setTiles(sheet.page, tiles);
@@ -1060,6 +1066,15 @@ export class LuxFrameCard extends LitElement {
             ? html`<button class="chip glass bar-btn" @click=${() => (this._sheet = { kind: 'add', page: current.i })}>
                 + Add tile
               </button>`
+            : nothing}
+          ${onGrid
+            ? html`<div class="screens glass" role="group" aria-label="Layout to edit">
+                ${(['tablet', 'phone'] as const).map(
+                  (screen) => html`<button class="screen ${this._editScreen === screen ? 'on' : ''}"
+                    aria-pressed=${this._editScreen === screen ? 'true' : 'false'}
+                    @click=${() => (this._editScreen = screen)}>${screen === 'tablet' ? 'Tablet' : 'Phone'}</button>`,
+                )}
+              </div>`
             : nothing}
           <button class="chip glass bar-btn" @click=${() => (this._sheet = { kind: 'customize' })}>Customize</button>
         </div>
@@ -1273,6 +1288,7 @@ export class LuxFrameCard extends LitElement {
           .config=${page}
           .badges=${badges}
           ?editing=${this._editing}
+          .screen=${this._editing ? this._editScreen : undefined}
           @luxframe-tiles-change=${(e: CustomEvent) => this._setTiles(i, e.detail.tiles)}
           @luxframe-tile-edit=${(e: CustomEvent) =>
             (this._sheet = { kind: 'tile', page: i, index: e.detail.index })}
@@ -1299,7 +1315,7 @@ export class LuxFrameCard extends LitElement {
       scale === 1 ? `height: ${height}` : `zoom: ${scale}; height: calc((${height}) / ${scale})`,
       config.accent ? `--lf-accent: ${config.accent}` : '',
       config.background ? `--lf-backdrop: ${config.background}` : '',
-      config.tile_style === 'corner' ? '--lf-tile-style: corner' : '',
+      config.tile_style && config.tile_style !== 'center' ? `--lf-tile-style: ${config.tile_style}` : '',
       config.corner_radius !== undefined ? cornerStyle(config.corner_radius) : '',
     ]
       .filter(Boolean)
@@ -1448,6 +1464,9 @@ export class LuxFrameCard extends LitElement {
 
       .page {
         flex: 0 0 100%;
+        /* A page is one screen wide, whatever's in it: a long row of badges
+           on a phone scrolls in its row rather than widening the page. */
+        min-width: 0;
         height: 100%;
         scroll-snap-align: start;
         scroll-snap-stop: always;
@@ -1548,6 +1567,30 @@ export class LuxFrameCard extends LitElement {
         display: flex;
         gap: 10px;
         pointer-events: auto;
+      }
+
+      /* Which screen's layout is being edited: two halves of one pill. */
+      .screens {
+        display: flex;
+        padding: 4px;
+        border-radius: 999px;
+      }
+
+      .screen {
+        min-height: 40px;
+        padding: 0 18px;
+        border: 0;
+        border-radius: 999px;
+        font: inherit;
+        font-weight: 600;
+        color: var(--lf-text);
+        background: none;
+        cursor: pointer;
+      }
+
+      .screen.on {
+        color: var(--lf-text-active);
+        background: var(--lf-surface-active);
       }
 
       /* Chips on glass, over the page. */

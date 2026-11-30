@@ -416,7 +416,7 @@ export class LuxFrameRoomTile extends SizedTile {
       }
 
       /* tile_style: corner, as Apple's Home app lays its tiles out. */
-      @container style(--lf-tile-style: corner) {
+      @container style(--lf-tile-style: corner) or style(--lf-tile-style: state) {
         .tile {
           align-items: flex-start;
           justify-content: space-between;
@@ -434,6 +434,20 @@ export class LuxFrameRoomTile extends SizedTile {
 
         .name {
           margin-top: auto;
+        }
+      }
+
+      @container style(--lf-tile-style: state) {
+        .icon {
+          width: 44px;
+          height: 44px;
+          margin: 0;
+          border-radius: 14px;
+        }
+
+        .icon svg {
+          width: 26px;
+          height: 26px;
         }
       }
     `,

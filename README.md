@@ -205,7 +205,7 @@ views:
 
 | Type     | Options                                                                      |
 | -------- | ---------------------------------------------------------------------------- |
-| `grid`   | `tiles`, `columns` (default 4), `rows` (default 3), `portrait_rows` (default `rows` + 2), `title` |
+| `grid`   | `tiles`, `columns` (default 4), `rows` (default 3), `portrait_rows` (default `rows` + 2), `phone_columns` (default 2), `phone_rows` (default 5), `title` |
 | `home`   | The [whole home at a glance](#home-page). `title` (default "Home"; empty for none), `areas` (default: every area), `scenes` (default: the first eight; `[]` for none) |
 | `clock`  | `weather` (a `weather.*` entity), `greeting` (default `true`)                |
 | `room`   | `title`, `entities` (ids or `{entity, name, icon}`), `sensors` (shown as badges beside the title) |
@@ -454,6 +454,32 @@ Each tile takes a `size`:
 A tile wider than the grid is cut to the grid's width. A tile in a custom size
 lays itself out like the nearest preset: one row tall is wide, two or more rows
 are medium (large from four columns), and one column is small however tall.
+
+#### On a phone
+
+A phone (a screen under 600px on its shorter side) gets a layout of its own.
+Held upright, the grid is `phone_columns` wide (default 2) with `phone_rows`
+to a screen (default 5); on its side, it's the page's `columns` and `rows`.
+Out of the box the tiles keep the tablet's order and sizes, cut to the
+phone's width.
+
+To arrange the phone differently, start editing and pick **Phone** in the bar
+at the top, on the phone itself or on the tablet, which shows the phone's
+layout at a phone's width. Moving and resizing tiles then changes the phone
+alone, and − leaves a tile off the phone (+ puts it back) instead of
+removing it. Each tile keeps that under `phone`:
+
+```yaml
+tiles:
+  - type: weather
+    size: s
+    phone:
+      size: w        # its size on a phone
+      order: 1       # its place on a phone; tiles without one keep theirs
+  - type: analog-clock
+    phone:
+      hidden: true   # not on a phone
+```
 
 | Tile type      | Options                                   | Default size |
 | -------------- | ----------------------------------------- | ------------ |
@@ -862,7 +888,7 @@ says in place of the entity's name and state.
 | `badge_style` | `pill`                                    | `plain` shows badges with no background. A page's own `badge_style` wins. |
 | `assist`     | `true`                                     | `false` hides Ask; `{agent_id}` picks the conversation agent. |
 | `style`      | `auto`                                     | `glass`, or `flat` for solid tiles with no blur. `auto` goes flat on a device that can't blur, or blurs below 30 frames a second (checked once per tablet). |
-| `tile_style` | `center`                                   | `corner` lays tiles out as Apple's Home app does: the icon in a circle at the top left, the name and state at the bottom left. Also under Customize → Look. |
+| `tile_style` | `center`                                   | `corner` lays tiles out as Apple's Home app does: the icon in a circle at the top left, the name and state at the bottom left. `state` puts the icon in a chip at the top left, where it is (or what it is, on a room page) over its name, and its state in large type at the bottom; something that's on glows in its color, brighter for a brighter light. Also under Customize → Look. |
 | `corner_radius` | the theme's                             | Corner radius of tiles, panels and sheets in pixels; `0` is square. Unset, it's 22, or with `theme: ha` the HA theme's card radius. Also under Customize → Look. |
 
 ## Theming

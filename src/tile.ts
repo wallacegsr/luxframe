@@ -5,6 +5,7 @@ import {
   isActive,
   isMomentary,
   kindColor,
+  kindLabel,
   levelOf,
   openDetail,
   resolve,
@@ -187,6 +188,15 @@ export class LuxFrameTile extends LitElement {
     else if (this.subtitle === 'state' || !area) sub = stateLabel(this.hass, stateObj);
     else sub = active && level !== null && level > 0 && level < 100 ? `${area} · ${level}%` : area;
 
+    // tile_style: state reads top to bottom as where (or what) it is, its
+    // name, then its state in large type.
+    const big = dragging || dimmed ? `${level}%` : stateLabel(this.hass, stateObj);
+    const kind = this.subtitle === 'state' || !area ? kindLabel(stateObj) : area;
+    // A scene's state is "Scene" already.
+    const eyebrow = kind === big ? '' : kind;
+    // The glow behind it follows a light's brightness.
+    const glow = active ? 0.35 + 0.65 * ((level ?? 100) / 100) : 0;
+
     const spinning = stateObj && domainOf(stateObj.entity_id) === 'fan' && active;
     const spin = spinning ? `--spin: ${(3 - 2.4 * ((level ?? 100) / 100)).toFixed(2)}s` : '';
     const iconTemplate = stateIcon(this.hass, stateObj, icon, name);
@@ -210,6 +220,7 @@ export class LuxFrameTile extends LitElement {
         ${dragging || (this.toggles && active && level !== null)
           ? html`<div class="fill ${dragging ? '' : 'resting'}" style="height: ${level}%"></div>`
           : nothing}
+        <div class="glow" style="opacity: ${glow.toFixed(2)}"></div>
         <div
           class="icon ${spinning ? 'spin' : ''}"
           style=${spin}
@@ -227,8 +238,10 @@ export class LuxFrameTile extends LitElement {
           aria-label=${this.toggles ? `${momentary ? 'Run' : 'Toggle'} ${name}` : `${name} details`}
           @keydown=${(e: KeyboardEvent) => this._key('body', e)}
         >
+          ${eyebrow ? html`<div class="eyebrow muted">${eyebrow}</div>` : nothing}
           <div class="name">${name}</div>
           <div class="sub muted">${sub}</div>
+          <div class="big">${big}</div>
         </div>
       </div>
     `;
@@ -383,6 +396,154 @@ export class LuxFrameTile extends LitElement {
 
         .name {
           -webkit-line-clamp: 1;
+        }
+      }
+
+      .eyebrow,
+      .big,
+      .glow {
+        display: none;
+      }
+
+      /*
+       * tile_style: state. An icon chip at the top left; where it is (or what
+       * it is, on a room page) over its name; and its state in large type at
+       * the bottom. Something that's on glows in its color behind it.
+       */
+      @container style(--lf-tile-style: state) {
+        .tile {
+          container: lf-tile / size;
+          align-items: stretch;
+          justify-content: flex-start;
+          gap: 0;
+          padding: 14px 16px 12px;
+          text-align: left;
+        }
+
+        /* Laid out in a row (room pages, the quick panel), a tile grows to
+           fit its words, so it can't be a size container: a long name wraps
+           and the tile grows rather than cutting off the state. */
+        :host([subtitle='state']) .tile {
+          container-type: normal;
+          min-height: 156px;
+        }
+
+        .glow {
+          display: block;
+          position: absolute;
+          top: -45%;
+          right: -35%;
+          width: 110%;
+          aspect-ratio: 1;
+          border-radius: 50%;
+          background: radial-gradient(
+            closest-side,
+            color-mix(in srgb, var(--tile-color, var(--lf-accent)) 55%, transparent),
+            transparent
+          );
+          pointer-events: none;
+          transition: opacity var(--lf-move);
+        }
+
+        .icon {
+          flex: none;
+          width: 44px;
+          height: 44px;
+          margin: 0;
+          border-radius: 14px;
+          background: var(--lf-control);
+          --mdc-icon-size: 26px;
+        }
+
+        .active .icon {
+          background: color-mix(in srgb, var(--tile-color, var(--lf-accent)) 22%, transparent);
+        }
+
+        .label {
+          flex: 1;
+          min-height: 0;
+          display: flex;
+          flex-direction: column;
+          margin-top: 10px;
+        }
+
+        .eyebrow {
+          display: block;
+          font-size: 13px;
+          line-height: 1.3;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+
+        .name {
+          font-size: 16px;
+          -webkit-line-clamp: 2;
+        }
+
+        .sub {
+          display: none;
+        }
+
+        .big {
+          display: block;
+          margin-top: auto;
+          padding-top: 4px;
+          font-size: 26px;
+          font-weight: 600;
+          line-height: 1.1;
+          letter-spacing: -0.01em;
+          font-variant-numeric: tabular-nums;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+
+        :host([size='m']) .icon,
+        :host([size='l']) .icon {
+          width: 56px;
+          height: 56px;
+          border-radius: 18px;
+          --mdc-icon-size: 34px;
+        }
+
+        :host([size='m']) .name,
+        :host([size='l']) .name {
+          font-size: 20px;
+        }
+
+        :host([size='m']) .big,
+        :host([size='l']) .big {
+          font-size: 40px;
+        }
+      }
+
+      /* A short tile, as on a phone, keeps the name and the state. */
+      @container style(--lf-tile-style: state) {
+        /* The content box: about 145px tall, with the padding. */
+        @container lf-tile (max-height: 118px) {
+          .eyebrow {
+            display: none;
+          }
+
+          .icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 12px;
+            --mdc-icon-size: 22px;
+          }
+
+          .label {
+            margin-top: 6px;
+          }
+
+          .name {
+            -webkit-line-clamp: 1;
+          }
+
+          .big {
+            font-size: 22px;
+          }
         }
       }
 

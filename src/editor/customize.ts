@@ -35,6 +35,7 @@ const THEMES: Array<{ value: NonNullable<LuxFrameConfig['theme']>; label: string
 const TILE_STYLES: Array<{ value: NonNullable<LuxFrameConfig['tile_style']>; label: string }> = [
   { value: 'center', label: 'Centered' },
   { value: 'corner', label: 'Icon in the corner' },
+  { value: 'state', label: 'Large state' },
 ];
 
 /** Corner radii in px; unset follows the theme. */

@@ -125,7 +125,7 @@ const widgetStyles = [
       font-size: 20px;
     }
 
-    @container style(--lf-tile-style: corner) {
+    @container style(--lf-tile-style: corner) or style(--lf-tile-style: state) {
       .tile {
         align-items: flex-start;
         justify-content: space-between;
@@ -140,6 +140,53 @@ const widgetStyles = [
 
       .words {
         width: 100%;
+      }
+    }
+
+    /* tile_style: state: the icon in a chip, and the state in large type. */
+    @container style(--lf-tile-style: state) {
+      .icon {
+        width: 44px;
+        height: 44px;
+        margin: 0;
+        border-radius: 14px;
+        --mdc-icon-size: 26px;
+      }
+
+      .icon svg {
+        width: 26px;
+        height: 26px;
+      }
+
+      .sub {
+        margin-top: 4px;
+        font-size: 24px;
+        font-weight: 600;
+        line-height: 1.1;
+        color: var(--lf-text);
+      }
+
+      .active .sub {
+        color: var(--lf-text-active);
+      }
+
+      :host([size='m']) .icon,
+      :host([size='l']) .icon {
+        width: 56px;
+        height: 56px;
+        border-radius: 18px;
+        --mdc-icon-size: 34px;
+      }
+
+      :host([size='m']) .icon svg,
+      :host([size='l']) .icon svg {
+        width: 34px;
+        height: 34px;
+      }
+
+      :host([size='m']) .sub,
+      :host([size='l']) .sub {
+        font-size: 36px;
       }
     }
   `,
@@ -386,7 +433,7 @@ export class LuxFrameSensorTile extends SizedTile {
         color: var(--lf-muted);
       }
 
-      @container style(--lf-tile-style: corner) {
+      @container style(--lf-tile-style: corner) or style(--lf-tile-style: state) {
         .tile {
           justify-content: flex-start;
         }
@@ -436,7 +483,7 @@ export class LuxFrameAlarmTile extends SizedTile {
         }
       }
 
-      @container style(--lf-tile-style: corner) {
+      @container style(--lf-tile-style: corner) or style(--lf-tile-style: state) {
         .icon {
           background: color-mix(in srgb, var(--icon-color) 18%, transparent);
         }
@@ -670,7 +717,7 @@ export class LuxFramePeopleTile extends SizedTile {
         text-overflow: ellipsis;
       }
 
-      @container style(--lf-tile-style: corner) {
+      @container style(--lf-tile-style: corner) or style(--lf-tile-style: state) {
         .people {
           align-items: center;
           justify-content: space-evenly;
@@ -730,7 +777,7 @@ export class LuxFrameVacuumTile extends SizedTile {
         }
       }
 
-      @container style(--lf-tile-style: corner) {
+      @container style(--lf-tile-style: corner) or style(--lf-tile-style: state) {
         .active .icon {
           background: color-mix(in srgb, var(--lf-accent) 18%, transparent);
         }
@@ -885,7 +932,7 @@ export class LuxFrameSelectTile extends SizedTile {
         scrollbar-width: none;
       }
 
-      @container style(--lf-tile-style: corner) {
+      @container style(--lf-tile-style: corner) or style(--lf-tile-style: state) {
         .options,
         :host([size='w']) .options {
           justify-content: flex-start;
