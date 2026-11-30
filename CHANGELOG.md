@@ -18,6 +18,10 @@ All notable changes to LuxFrame are recorded here. The format follows
   showing lit, to go straight to any page. Icons alone on a phone. Each kind
   of page has an icon; `icon` on a page, or This page in Customize, gives it
   another.
+- Tiles show their shape, softly shimmering, until Home Assistant has sent
+  its states, rather than "Not found"; so does a Home Assistant card while
+  it's built, and the calendar tile while its events load. Badges wait until
+  the states arrive. The shimmer stays still with reduced motion.
 
 ## [0.19.0] - 2026-11-29
 

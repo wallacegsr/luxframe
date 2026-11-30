@@ -1,5 +1,6 @@
 import { LitElement, css, html, nothing, type PropertyValues } from 'lit';
 import { define } from '../define';
+import '../skeleton';
 import { glass, tileBase } from '../theme';
 import type { CardTileConfig, HomeAssistant, TileSize } from '../types';
 
@@ -289,6 +290,8 @@ export class LuxFrameCardTile extends LitElement {
   protected render() {
     if (!this.config) return nothing;
     if (this._problem) return html`<div class="tile glass empty muted">${this._problem}</div>`;
+    // While Home Assistant builds the card, or loads a custom card's code.
+    if (!this._element) return html`<luxframe-skeleton></luxframe-skeleton>`;
     const glassy = this.config.glass !== false;
     // A card in its own look draws its shadows and glows past the tile, as
     // on a dashboard. Scrolling and cover's trimming still need the edge.

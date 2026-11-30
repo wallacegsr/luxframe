@@ -521,7 +521,13 @@ hass.connection = {
 if (params.has('xbloom')) {
   addXBloomStudio(hass, (next) => (card.hass = next));
 }
-card.hass = hass;
+// ?slow holds Home Assistant's states back a few seconds, to see tiles load.
+if (params.has('slow')) {
+  card.hass = { ...hass, states: {} };
+  setTimeout(() => (card.hass = hass), 4000);
+} else {
+  card.hass = hass;
+}
 document.body.append(card);
 
 // Just enough of Assist to try the sheet: "turn on/off <name>" works on

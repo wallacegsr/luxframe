@@ -13,6 +13,7 @@ import {
 import { define } from '../define';
 import { openView } from '../entity';
 import { icon } from '../icons';
+import { boneLineStyles, boneLines } from '../skeleton';
 import { glass, tileBase } from '../theme';
 import { formatClock } from '../time';
 import type { CalendarTileConfig, HomeAssistant, TileSize } from '../types';
@@ -82,6 +83,7 @@ export class LuxFrameCalendarTile extends LitElement {
   private _renderUpcoming() {
     const calendars = this._calendars;
     const events = (this._events ?? []).slice(0, SHOWN[this.size] ?? 1);
+    if (!this._events) return boneLines(SHOWN[this.size] === 1 ? 2 : 4);
     if (!events.length) {
       return html`<div class="quiet">
         ${icon('calendar', 30)}
@@ -154,6 +156,7 @@ export class LuxFrameCalendarTile extends LitElement {
   static styles = [
     tileBase,
     glass,
+    boneLineStyles,
     css`
       .tile {
         display: flex;

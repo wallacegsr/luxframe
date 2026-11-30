@@ -15,6 +15,7 @@ import {
 } from './entity';
 import { stateIcon } from './icon';
 import { Pending } from './pending';
+import { isLoading } from './skeleton';
 import { glass, tileBase } from './theme';
 import type { EntityRef, HassEntity, HomeAssistant, TileSize } from './types';
 
@@ -175,6 +176,8 @@ export class LuxFrameTile extends LitElement {
 
   protected render() {
     if (!this.entity) return nothing;
+    // Before Home Assistant's states arrive, its shape rather than "Not found".
+    if (isLoading(this.hass)) return html`<luxframe-skeleton></luxframe-skeleton>`;
     const { name, icon, area, stateObj } = resolve(this.hass, this.entity);
     const shownLevel = this._level.get(levelOf(stateObj) ?? undefined);
     const level = shownLevel ?? levelOf(stateObj);

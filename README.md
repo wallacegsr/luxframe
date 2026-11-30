@@ -491,6 +491,10 @@ Rows are never shorter than 120px, so on a short screen (a phone on its side)
 the tiles stay readable and the page scrolls.
 When the tablet stands upright, the grid uses `portrait_rows` instead, so
 tiles stay close to square. Tiles pack in order and fill gaps where they can.
+Until Home Assistant has sent its states, as when the tablet wakes or the
+dashboard first opens, each tile shows its shape, softly shimmering, rather
+than "Not found"; so does a Home Assistant card while it's built, and a
+calendar while its events load. Badges wait until there's something to show.
 
 Each tile takes a `size`:
 
@@ -1031,7 +1035,8 @@ npm run build      # typecheck, then write dist/luxframe.js
 
 Add `?wall` to the dev URL to put a sample wallpaper behind the pages, `?dark`
 to preview dark mode, `?icons` to draw icons where Home Assistant would
-(outside it, entity icons fall back to a first letter), `?theme=ha` to preview against
+(outside it, entity icons fall back to a first letter), `?slow` to hold the
+states back four seconds and see tiles load, `?theme=ha` to preview against
 a stand-in Home Assistant theme, or `?override` to see a `luxframe-*` variable
 take effect. The clock page shows the
 version and commit in its corner, and the browser console logs them too, so a

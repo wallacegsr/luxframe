@@ -5,6 +5,7 @@ import { findArea } from './data';
 import { define } from './define';
 import { domainOf, isActive, isGuardedCover, openDetail, openView, resolve, stateLabel, tapAction } from './entity';
 import { stateIcon } from './icon';
+import { isLoading } from './skeleton';
 import { icon } from './icons';
 import type { Badge, BadgeConfig, HassEntity, HomeAssistant, LuxFrameConfig, PageConfig } from './types';
 
@@ -356,7 +357,8 @@ export class LuxFrameBadges extends LitElement {
     const items = this.items.map((item) => ({ item, shows: conditionsMet(item.badge.visibility, this.hass) }));
     // A count badge with nothing to count is left out, but for editing.
     const shown = this.editing ? items : items.filter((i) => i.shows && badgeCount(this.hass, i.item.badge) !== 0);
-    if (!shown.length && !this.editing) return nothing;
+    // Nothing to say "Not found" about before Home Assistant's states arrive.
+    if ((!shown.length || isLoading(this.hass)) && !this.editing) return nothing;
     return html`
       ${shown.map(({ item, shows }) => this._renderBadge(item, shows))}
       ${this.editing

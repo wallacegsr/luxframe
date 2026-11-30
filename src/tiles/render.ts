@@ -1,5 +1,6 @@
 import { html } from 'lit';
 import { html as staticHtml, literal, type StaticValue } from 'lit/static-html.js';
+import { isLoading } from '../skeleton';
 import type { GridTileConfig, GridTileType, HomeAssistant, SwitchTileConfig, TileSize } from '../types';
 
 /** Tile kinds that are a plain element taking hass, config and size. */
@@ -27,7 +28,12 @@ const TILE_TAGS: Partial<Record<GridTileType, StaticValue>> = {
 
 /** Any LuxFrame tile, drawn as `size`; on a grid page or in the quick panel. */
 export function renderTile(hass: HomeAssistant | undefined, tile: GridTileConfig, size: TileSize) {
-  const tag = TILE_TAGS[tile.type ?? 'entity'];
+  const type = tile.type ?? 'entity';
+  // Until Home Assistant's states arrive, a tile shows its shape; a clock needs none.
+  if (isLoading(hass) && type !== 'clock' && type !== 'analog-clock') {
+    return html`<luxframe-skeleton size=${size}></luxframe-skeleton>`;
+  }
+  const tag = TILE_TAGS[type];
   if (tag) return staticHtml`<${tag} .hass=${hass} .config=${tile} size=${size}></${tag}>`;
   switch (tile.type ?? 'entity') {
     case 'clock':
