@@ -6,6 +6,12 @@ All notable changes to LuxFrame are recorded here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- The page bar and the page dots take the tiles' own glass, so they follow
+  the theme, tint and HA theme as the tiles do, rather than a darker glass
+  that showed LuxFrame's own purple under an HA theme.
+
 ## [0.20.4] - 2026-11-30
 
 ### Fixed

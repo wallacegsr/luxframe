@@ -1577,9 +1577,11 @@ export class LuxFrameCard extends LitElement {
         gap: 0;
         padding: 0 6px;
         border-radius: 999px;
-        background: color-mix(in srgb, var(--lf-sheet) 55%, transparent);
+        /* The tiles' own glass, so it follows the theme as they do. */
+        background: var(--lf-surface);
         -webkit-backdrop-filter: var(--lf-blur);
         backdrop-filter: var(--lf-blur);
+        box-shadow: var(--lf-shadow);
       }
 
       /* The page bar: each page's icon and name, in place of the dots. */
@@ -1601,10 +1603,11 @@ export class LuxFrameCard extends LitElement {
         border-radius: 24px;
         overflow-x: auto;
         scrollbar-width: none;
-        background: color-mix(in srgb, var(--lf-sheet) 62%, transparent);
+        /* The tiles' own glass, so it follows the theme as they do. */
+        background: var(--lf-surface);
         -webkit-backdrop-filter: var(--lf-blur);
         backdrop-filter: var(--lf-blur);
-        box-shadow: 0 8px 28px rgb(0 0 0 / 18%);
+        box-shadow: var(--lf-shadow);
       }
 
       .page-bar::-webkit-scrollbar {
