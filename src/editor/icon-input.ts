@@ -1,4 +1,4 @@
-import { LitElement, css, html, nothing } from 'lit';
+import { LitElement, css, html, nothing, type PropertyValues } from 'lit';
 import { define } from '../define';
 import { editorStyles } from './sheet';
 
@@ -72,16 +72,33 @@ async function customIcons(): Promise<IconEntry[]> {
  * then those whose name holds it, then those it describes, as "cup" does
  * mdi:coffee.
  */
+/**
+ * Whether Home Assistant has an icon by this name. Only names from a set
+ * that lists its icons can be checked; any other is taken on trust.
+ */
+export function isKnownIcon(icons: IconEntry[], name: string): boolean {
+  const full = name.startsWith('hass:') ? `mdi:${name.slice(5)}` : name;
+  const prefix = full.slice(0, full.indexOf(':') + 1);
+  if (!prefix) return false;
+  let listed = false;
+  for (const icon of icons) {
+    if (icon.name === full) return true;
+    listed ||= icon.name.startsWith(prefix);
+  }
+  return !listed;
+}
+
 export function matchIcons(icons: IconEntry[], query: string, limit = SHOWN): string[] {
   const q = query.trim().toLowerCase().replace(/\s+/g, '-');
   if (!q) return [];
-  const word = q.replace(/-/g, ' ');
+  // "cup" and "mdi:cup" both look among the keywords.
+  const word = q.slice(q.indexOf(':') + 1).replace(/-/g, ' ');
   const tiers: string[][] = [[], [], []];
   for (const { name, keywords } of icons) {
     const bare = name.slice(name.indexOf(':') + 1);
     if (name.startsWith(q) || bare.startsWith(q)) tiers[0].push(name);
     else if (name.includes(q)) tiers[1].push(name);
-    else if (tiers[2].length < limit && keywords?.some((k) => k.toLowerCase().includes(word))) tiers[2].push(name);
+    else if (word && tiers[2].length < limit && keywords?.some((k) => k.toLowerCase().includes(word))) tiers[2].push(name);
     if (tiers[0].length >= limit) break;
   }
   return tiers.flat().slice(0, limit);
@@ -110,6 +127,11 @@ export class LuxFrameIconInput extends LitElement {
     this.label = 'Icon';
   }
 
+  protected updated(changed: PropertyValues<this>) {
+    // Check a name already chosen as soon as the field shows it.
+    if (changed.has('value') && this.value) this._load();
+  }
+
   private _load() {
     if (this._icons) return;
     iconList().then((icons) => {
@@ -133,7 +155,10 @@ export class LuxFrameIconInput extends LitElement {
   private _key(e: KeyboardEvent) {
     const field = e.target as HTMLInputElement;
     if (e.key === 'Enter') {
-      this._commit(field.value);
+      // A name that's only begun, such as mdi:cof, takes the first match.
+      const typed = field.value.trim();
+      const first = this._icons && typed && !isKnownIcon(this._icons, typed) ? matchIcons(this._icons, typed, 1)[0] : undefined;
+      this._commit(first ?? typed);
       field.blur();
     } else if (e.key === 'Escape' && this._typed !== undefined) {
       e.stopPropagation();
@@ -146,6 +171,8 @@ export class LuxFrameIconInput extends LitElement {
     const text = this._typed ?? this.value ?? '';
     const found = this._typed !== undefined && this._icons ? matchIcons(this._icons, this._typed) : [];
     const draws = !!customElements.get('ha-icon');
+    const unknown = this._typed === undefined && !!this.value && !!this._icons && !isKnownIcon(this._icons, this.value);
+    const none = !!this._typed?.trim() && !!this._icons && !found.length;
     return html`
       <div class="field">
         ${draws && this.value ? html`<ha-icon class="now" .icon=${this.value}></ha-icon>` : nothing}
@@ -178,6 +205,8 @@ export class LuxFrameIconInput extends LitElement {
             )}
           </ul>`
         : nothing}
+      ${unknown ? html`<p class="note warn" role="status">Home Assistant has no icon called ${this.value}.</p>` : nothing}
+      ${none ? html`<p class="note">No icons match.</p>` : nothing}
     `;
   }
 
@@ -239,6 +268,16 @@ export class LuxFrameIconInput extends LitElement {
 
       .found button:active {
         background: color-mix(in srgb, var(--lf-text) 14%, transparent);
+      }
+
+      .note {
+        margin: 8px 0 0;
+        font-size: 14px;
+        color: var(--lf-muted);
+      }
+
+      .note.warn {
+        color: var(--lf-danger);
       }
 
       .found span {

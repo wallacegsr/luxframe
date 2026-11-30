@@ -236,7 +236,9 @@ an area, else one its title suggests ("Kitchen", "Bedroom", "Garden",
 "Energy"…), else its kind's. `icon` on a page gives it another, such as
 `mdi:sofa`.
 
-A page's name in the bar is its title, else its kind's. `bar_name` names it
+A page's name in the bar is its title, else the heading it shows: a page of
+tiles with no title shows its icon alone, and a full-screen page, such as
+the clock, its kind's name. `bar_name` names it
 in the bar alone, so a page of tiles can be called "Lights" there and still
 show no title of its own; its icon follows that name too. `in_bar: false`
 leaves a page out of the bar, though it's still a swipe away.
@@ -245,7 +247,9 @@ All of it is under Customize: the bar under **Pages**; a page's name, icon
 and place in the bar under **This page**. Its Icon field, like the quick
 panel's, finds icons as you type part of a name: "cof" or "mdi:cof" lists
 mdi:coffee, mdi:coffee-maker and the rest, and "cup" finds them too. It
-searches every icon Home Assistant has, with any custom icon sets.
+searches every icon Home Assistant has, with any custom icon sets. Enter
+takes the first match, and a name Home Assistant doesn't have is pointed
+out under the field.
 
 ```yaml
 type: custom:luxframe-card

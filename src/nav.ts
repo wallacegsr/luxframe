@@ -80,10 +80,22 @@ function suggestedMdi(page: PageConfig, hass: HomeAssistant | undefined): string
   return (PAGE_ICONS[page.type] ?? ['mdi:card-outline'])[0];
 }
 
-/** A page's name in the page bar: its own name there, its title, or its kind's. */
+/**
+ * The words under a page's icon in the page bar: its own name there, else
+ * the heading it shows. Pages of tiles show no heading until given a
+ * title, so untitled they show their icon alone; a full-screen page, which
+ * has no heading, its kind's name.
+ */
+export function pageBarText(page: PageConfig): string {
+  const own = page.bar_name?.trim() || (page as { title?: string }).title?.trim();
+  if (own) return own;
+  const heading = TITLE_DEFAULTS[page.type];
+  return heading ?? kindLabel(page);
+}
+
+/** A page's name, for its stop's label when the bar shows no words: as `pageBarText`, else its kind's. */
 export function pageName(page: PageConfig): string {
-  const title = (page as { title?: string }).title;
-  return page.bar_name?.trim() || title || TITLE_DEFAULTS[page.type] || kindLabel(page);
+  return pageBarText(page) || kindLabel(page);
 }
 
 /** A page's icon in the page bar. */

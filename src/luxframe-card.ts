@@ -16,7 +16,7 @@ import { normalizeTile, starterPages, tileLabel } from './editor/layout';
 import { clearLocal, describe, loadLocal, save, stableJson } from './editor/store';
 import { openMoreInfo, resolve, type DetailView } from './entity';
 import { kiosk, onKiosk, type KioskTheme } from './kiosk';
-import { hasPageBar, pageIcon, pageName } from './nav';
+import { hasPageBar, pageBarText, pageIcon, pageName } from './nav';
 import './quick/assist';
 import { compactDock, dockOf, normalizeDock, toDockItem } from './quick/dock';
 import './quick/panel';
@@ -1418,6 +1418,7 @@ export class LuxFrameCard extends LitElement {
               ${visible.map(({ page }, n) => {
                 if (page.in_bar === false) return nothing;
                 const name = pageName(page);
+                const text = pageBarText(page);
                 return html`<button
                   class=${n === this._index ? 'stop on' : 'stop'}
                   aria-label=${name}
@@ -1425,7 +1426,7 @@ export class LuxFrameCard extends LitElement {
                   aria-current=${n === this._index ? 'page' : 'false'}
                   @click=${() => this.goTo(n)}
                 >
-                  ${pageIcon(page, this.hass)}<span class="stop-name">${name}</span>
+                  ${pageIcon(page, this.hass)}${text ? html`<span class="stop-name">${text}</span>` : nothing}
                 </button>`;
               })}
             </nav>`

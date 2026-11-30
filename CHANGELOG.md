@@ -6,6 +6,15 @@ All notable changes to LuxFrame are recorded here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- An untitled page of tiles shows its icon alone in the page bar, rather
+  than "Tiles" under it.
+- An Icon field says when Home Assistant has no icon by the name in it,
+  such as mdi:house, and Enter takes the first match for a name only begun.
+  Typing with the `mdi:` prefix finds icons by keyword too, so "mdi:house"
+  suggests mdi:home.
+
 ## [0.20.2] - 2026-11-30
 
 ### Added

@@ -7,7 +7,7 @@ import { define } from '../define';
 import { zoomOf } from '../zoom';
 import { domainOf, resolve } from '../entity';
 import { icon, type IconName } from '../icons';
-import { hasPageBar, pageName } from '../nav';
+import { hasPageBar, pageBarText } from '../nav';
 import { cssUrl } from '../theme';
 import type {
   BadgeLook,
@@ -482,7 +482,7 @@ export class LuxFrameCustomize extends LitElement {
           <span class="line-text">Name<span class="sub">Shown only in the bar, so the page can stay untitled</span></span>
           <input
             type="text"
-            placeholder=${pageName({ ...page, bar_name: undefined } as PageConfig)}
+            placeholder=${pageBarText({ ...page, bar_name: undefined } as PageConfig) || 'None, the icon alone'}
             .value=${page.bar_name ?? ''}
             @change=${(e: Event) => this._setPage(this.page, { bar_name: (e.target as HTMLInputElement).value.trim() || undefined })}
           />
