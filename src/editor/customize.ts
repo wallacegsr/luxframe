@@ -34,7 +34,7 @@ const THEMES: Array<{ value: NonNullable<LuxFrameConfig['theme']>; label: string
 
 const NAVIGATION: Array<{ value: NonNullable<LuxFrameConfig['navigation']>; label: string }> = [
   { value: 'dots', label: 'Dots' },
-  { value: 'dock', label: 'A dock of every page' },
+  { value: 'bar', label: 'A bar of every page' },
 ];
 
 const TILE_STYLES: Array<{ value: NonNullable<LuxFrameConfig['tile_style']>; label: string }> = [
@@ -465,11 +465,11 @@ export class LuxFrameCustomize extends LitElement {
     return { badge_align: this.config!.badge_align ?? 'right', badge_style: this.config!.badge_style ?? 'pill' };
   }
 
-  /** With the dock, the page's icon in it. */
+  /** With the page bar, the page's icon in it. */
   private _renderDockIcon() {
     const page = this.config!.pages[this.page];
-    if (!page || this.config!.navigation !== 'dock') return nothing;
-    return html`<h3>In the dock</h3>
+    if (!page || this.config!.navigation !== 'bar') return nothing;
+    return html`<h3>In the page bar</h3>
       <div class="group">
         <label class="line tall">
           <span class="line-text">Icon<span class="sub">Any of Home Assistant's, such as mdi:sofa</span></span>

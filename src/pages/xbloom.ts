@@ -86,7 +86,7 @@ const FIT = css`
     padding-left: 16px !important;
   }
 
-  /* Room under the last card for the frame's page dots or dock. */
+  /* Room under the last card for the frame's page dots or page bar. */
   .content {
     padding-bottom: calc(var(--lf-nav-room, 48px) + 16px) !important;
   }
@@ -95,7 +95,7 @@ const FIT = css`
    * On a phone-sized screen the panel docks its tabs to the bottom with
    * position: fixed, which would float them over every page of the frame.
    * Here they stick to the bottom of this page instead, with room under them
-   * for the page dots or dock.
+   * for the page dots or page bar.
    */
   @media (max-width: 720px) {
     :host {

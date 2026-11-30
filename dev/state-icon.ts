@@ -31,6 +31,11 @@ function mdi(name = ''): unknown {
   if (name === 'mdi:cctv') return icon('camera');
   if (name === 'mdi:image-multiple') return icon('photo');
   if (name === 'mdi:palette') return icon('sun');
+  if (name === 'mdi:silverware-fork-knife') return icon('range');
+  if (name === 'mdi:view-grid-plus') return icon('sliders');
+  if (name === 'mdi:shield-home') return icon('shield');
+  if (name === 'mdi:lightning-bolt') return icon('bolt');
+  if (name === 'mdi:music') return icon('music');
   if (name === 'mdi:play') return icon('play');
   if (name === 'mdi:toggle-switch') return icon('power');
   if (name === 'mdi:lock-open-variant') return draw(EXTRA.unlock);

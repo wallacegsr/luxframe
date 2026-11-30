@@ -13,11 +13,12 @@ All notable changes to LuxFrame are recorded here. The format follows
   lists what's counted, with a button to turn them all off, lock them all
   or pause them all. Add one under **+ Badge**, or with `count: lights` in
   a badge's YAML.
-- A dock in place of the page dots, with `navigation: dock` or under
+- A page bar in place of the page dots, with `navigation: bar` or under
   Customize → Pages: each page's icon and name along the bottom, the one
-  showing lit, to go straight to any page. Icons alone on a phone. Each kind
-  of page has an icon; `icon` on a page, or This page in Customize, gives it
-  another.
+  showing lit, to go straight to any page. Icons alone on a phone. A page's
+  icon comes from the area its title names, or from words in its title
+  ("Kitchen", "Garden"), or its kind; `icon` on a page, or This page in
+  Customize, gives it another.
 - Tiles show their shape, softly shimmering, until Home Assistant has sent
   its states, rather than "Not found"; so does a Home Assistant card while
   it's built, and the calendar tile while its events load. Badges wait until

@@ -432,6 +432,11 @@ export class LuxFrameTile extends LitElement {
           min-height: 156px;
         }
 
+        /* Its placeholder, as tall as it will be. */
+        :host([subtitle='state']) luxframe-skeleton {
+          min-height: 156px;
+        }
+
         .glow {
           display: block;
           position: absolute;

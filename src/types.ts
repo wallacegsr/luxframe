@@ -30,6 +30,8 @@ export interface HassDevice {
 export interface HassArea {
   area_id: string;
   name: string;
+  /** The icon given it in Home Assistant's area settings. */
+  icon?: string | null;
 }
 
 export interface HomeAssistant {
@@ -507,7 +509,7 @@ export type PageConfig = (
   hidden?: boolean;
   /** The page the frame opens on and goes back to when idle. Default: the first. */
   home?: boolean;
-  /** Its icon in the dock, with `navigation: dock`, such as `mdi:sofa`. Default: one for its kind. */
+  /** Its icon in the page bar, with `navigation: bar`, such as `mdi:sofa`. Default: one for its kind. */
   icon?: string;
 };
 
@@ -553,9 +555,9 @@ export interface LuxFrameConfig {
   corner_radius?: number;
   /**
    * How to move between pages besides swiping: `dots` (default) along the
-   * bottom, or a `dock` of each page's icon and name.
+   * bottom, or a `bar` of each page's icon and name.
    */
-  navigation?: 'dots' | 'dock';
+  navigation?: 'dots' | 'bar';
   /** Badges on every page that has a title bar, after the page's own. */
   badges?: Badge[];
   /** Where badges sit in the title bar, on pages that don't say. Default `right`. */

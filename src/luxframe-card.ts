@@ -397,7 +397,7 @@ export class LuxFrameCard extends LitElement {
     this._measureTop();
     this.toggleAttribute('dark', this._isDark);
     this.toggleAttribute('ha-theme', this._shown?.theme === 'ha');
-    this.toggleAttribute('nav-dock', this._shown?.navigation === 'dock');
+    this.toggleAttribute('page-bar', this._shown?.navigation === 'bar');
     const style = this._shown?.style ?? 'auto';
     this.toggleAttribute('flat', style === 'flat' || (style === 'auto' && this._slow));
     if (changed.has('_config') || changed.has('_draft')) {
@@ -407,13 +407,13 @@ export class LuxFrameCard extends LitElement {
     if (changed.has('_index')) this._showStop();
   }
 
-  /** Scrolls the dock, when it has more pages than fit, to the one showing. */
+  /** Scrolls the page bar, when it has more pages than fit, to the one showing. */
   private _showStop(): void {
-    const dock = this.renderRoot.querySelector<HTMLElement>('.nav-dock');
-    const stop = dock?.querySelector<HTMLElement>('.stop.on');
-    if (!dock || !stop || dock.scrollWidth <= dock.clientWidth) return;
-    const left = stop.offsetLeft - (dock.clientWidth - stop.offsetWidth) / 2;
-    dock.scrollTo({ left: Math.max(0, left), behavior: 'smooth' });
+    const bar = this.renderRoot.querySelector<HTMLElement>('.page-bar');
+    const stop = bar?.querySelector<HTMLElement>('.stop.on');
+    if (!bar || !stop || bar.scrollWidth <= bar.clientWidth) return;
+    const left = stop.offsetLeft - (bar.clientWidth - stop.offsetWidth) / 2;
+    bar.scrollTo({ left: Math.max(0, left), behavior: 'smooth' });
   }
 
   private _applyTint(): void {
@@ -1412,8 +1412,8 @@ export class LuxFrameCard extends LitElement {
             `,
           )}
         </div>
-        ${visible.length > 1 && config.navigation === 'dock'
-          ? html`<nav class="nav-dock" aria-label="Pages">
+        ${visible.length > 1 && config.navigation === 'bar'
+          ? html`<nav class="page-bar" aria-label="Pages">
               ${visible.map(({ page }, n) => {
                 const name = pageName(page);
                 return html`<button
@@ -1422,7 +1422,7 @@ export class LuxFrameCard extends LitElement {
                   aria-current=${n === this._index ? 'page' : 'false'}
                   @click=${() => this.goTo(n)}
                 >
-                  ${pageIcon(page)}<span class="stop-name">${name}</span>
+                  ${pageIcon(page, this.hass)}<span class="stop-name">${name}</span>
                 </button>`;
               })}
             </nav>`
@@ -1578,12 +1578,12 @@ export class LuxFrameCard extends LitElement {
         backdrop-filter: var(--lf-blur);
       }
 
-      /* The dock: each page's icon and name, in place of the dots. */
-      :host([nav-dock]) {
+      /* The page bar: each page's icon and name, in place of the dots. */
+      :host([page-bar]) {
         --lf-nav-room: 96px;
       }
 
-      .nav-dock {
+      .page-bar {
         position: absolute;
         left: 50%;
         bottom: 12px;
@@ -1603,7 +1603,7 @@ export class LuxFrameCard extends LitElement {
         box-shadow: 0 8px 28px rgb(0 0 0 / 18%);
       }
 
-      .nav-dock::-webkit-scrollbar {
+      .page-bar::-webkit-scrollbar {
         display: none;
       }
 
@@ -1652,9 +1652,9 @@ export class LuxFrameCard extends LitElement {
         white-space: nowrap;
       }
 
-      /* On a phone the dock is icons alone, so more pages fit. */
+      /* On a phone the page bar is icons alone, so more pages fit. */
       @media (max-width: 599px), (max-height: 599px) {
-        :host([nav-dock]) {
+        :host([page-bar]) {
           --lf-nav-room: 72px;
         }
 

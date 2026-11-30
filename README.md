@@ -32,7 +32,7 @@ dashboard.
 
 LuxFrame is a single Lovelace card that fills a panel view. Pages swipe with
 native scroll-snap, so it feels right on touch and also works with a trackpad,
-the page dots (or a [dock](#the-dock) of every page), or the arrow keys.
+the page dots (or a [page bar](#the-page-bar)), or the arrow keys.
 
 ![The "At a glance" page: a calendar, what's playing, lights, the sun and a shopping list](docs/screenshots/glance.webp)
 
@@ -222,19 +222,22 @@ The frame opens on the first page, and goes back to it after `home_after`
 seconds without a touch (`0` turns that off); `home: true` on another page makes
 that one the start page instead.
 
-#### The dock
+#### The page bar
 
-`navigation: dock` puts a dock along the bottom in place of the page dots:
+`navigation: bar` puts a bar along the bottom in place of the page dots:
 each page's icon and name, the one showing lit. Tap one to go straight to
-that page. On a phone the dock shows the icons alone, and when there are
-more pages than fit, it scrolls, keeping the page showing in view. Each kind
-of page has its own icon; `icon` on a page gives it another, such as
-`mdi:sofa`. Both are under Customize: the dock under **Pages**, a page's
-icon under **This page**.
+that page. On a phone the bar shows the icons alone, and when there are
+more pages than fit, it scrolls, keeping the page showing in view.
+
+A page's icon is the area's icon from Home Assistant when its title names
+an area, else one its title suggests ("Kitchen", "Bedroom", "Garden",
+"Energy"…), else its kind's. `icon` on a page gives it another, such as
+`mdi:sofa`. Both are under Customize: the bar under **Pages**, a page's icon
+under **This page**.
 
 ```yaml
 type: custom:luxframe-card
-navigation: dock
+navigation: bar
 pages:
   - type: home
   - type: room
@@ -945,7 +948,7 @@ says in place of the entity's name and state.
 | `alerts`     | none                                       | [Alerts](#alerts): entities that raise a banner on every page. |
 | `height`     | `calc(100dvh - var(--header-height, 0px))` | Becomes `100dvh` when Kiosk Satellite hides HA's header. |
 | `quick_panel` | on: what's playing, nothing pinned        | `dock`, `pinned`, `brightness`, `media_player`; `false` turns the panel off. See [Quick panel](#quick-panel-and-assist). |
-| `navigation` | `dots`                                     | `dock` shows a [dock](#the-dock) of every page's icon and name in place of the page dots. Also under Customize → Pages. |
+| `navigation` | `dots`                                     | `bar` shows a [page bar](#the-page-bar) of every page's icon and name in place of the page dots. Also under Customize → Pages. |
 | `badges`     | none                                       | [Badges](#badges) on every page with a title bar.    |
 | `badge_align` | `right`                                   | `left`, `center` or `right`: where badges sit in the title bar. A page's own `badge_align` wins. |
 | `badge_style` | `pill`                                    | `plain` shows badges with no background. A page's own `badge_style` wins. |
@@ -1036,7 +1039,7 @@ npm run build      # typecheck, then write dist/luxframe.js
 Add `?wall` to the dev URL to put a sample wallpaper behind the pages, `?dark`
 to preview dark mode, `?icons` to draw icons where Home Assistant would
 (outside it, entity icons fall back to a first letter), `?slow` to hold the
-states back four seconds and see tiles load, `?theme=ha` to preview against
+states back four seconds and see tiles load, `?nav=bar` to show the page bar, `?theme=ha` to preview against
 a stand-in Home Assistant theme, or `?override` to see a `luxframe-*` variable
 take effect. The clock page shows the
 version and commit in its corner, and the browser console logs them too, so a

@@ -1,9 +1,10 @@
 import { html } from 'lit';
+import { findArea } from './data';
 import { TITLE_DEFAULTS, kindLabel } from './editor/layout';
 import { icon, type IconName } from './icons';
-import type { PageConfig } from './types';
+import type { HomeAssistant, PageConfig } from './types';
 
-// The dock along the bottom, with `navigation: dock`: each page's icon and
+// The page bar along the bottom, with `navigation: bar`: each page's icon and
 // name, in place of the page dots.
 
 /** Each kind of page's icon: Home Assistant's, and LuxFrame's own where that isn't there. */
@@ -21,16 +22,57 @@ const PAGE_ICONS: Record<PageConfig['type'], [string, IconName]> = {
   xbloom: ['mdi:coffee', 'drop'],
 };
 
-/** A page's name in the dock: its title, or its kind's. */
+/**
+ * Words in a page's title and the icon they suggest, so pages of one kind,
+ * such as several pages of tiles, can be told apart by icon alone.
+ */
+const TITLE_ICONS: Array<[RegExp, string]> = ([
+  ['kitchen|dining|cook', 'mdi:silverware-fork-knife'],
+  ['bed|nursery|kids|guest', 'mdi:bed'],
+  ['living|lounge|family|den\\b', 'mdi:sofa'],
+  ['bath|shower|toilet', 'mdi:shower'],
+  ['office|study|desk|work', 'mdi:desk'],
+  ['garage', 'mdi:garage'],
+  ['garden|yard|patio|porch|deck|outside|outdoor', 'mdi:flower'],
+  ['laundry|utility', 'mdi:washing-machine'],
+  ['tv|media|cinema|theat|movie', 'mdi:television'],
+  ['music|speaker|audio', 'mdi:music'],
+  ['light', 'mdi:lightbulb-group'],
+  ['climate|heat|cool|temperature', 'mdi:thermostat'],
+  ['security|alarm|lock', 'mdi:shield-home'],
+  ['energy|power|solar', 'mdi:lightning-bolt'],
+  ['camera', 'mdi:cctv'],
+  ['coffee|brew', 'mdi:coffee'],
+  ['glance|overview|home|everywhere|dashboard', 'mdi:home'],
+  ['widget|card', 'mdi:view-grid-plus'],
+] as const).map(([words, mdi]) => [new RegExp(`\\b(?:${words})`), mdi]);
+
+/**
+ * A page's Home Assistant icon: its own `icon`; the icon of the area its
+ * title names; one its title suggests; else its kind's.
+ */
+export function pageMdi(page: PageConfig, hass: HomeAssistant | undefined): string {
+  if (page.icon) return page.icon;
+  const title = ((page as { title?: string }).title ?? '').trim();
+  if (title) {
+    const area = findArea(hass, title);
+    if (area?.icon) return area.icon;
+    const lower = title.toLowerCase();
+    const match = TITLE_ICONS.find(([words]) => words.test(lower));
+    if (match) return match[1];
+  }
+  return (PAGE_ICONS[page.type] ?? ['mdi:card-outline'])[0];
+}
+
+/** A page's name in the page bar: its title, or its kind's. */
 export function pageName(page: PageConfig): string {
   const title = (page as { title?: string }).title;
   return title || TITLE_DEFAULTS[page.type] || kindLabel(page);
 }
 
-/** A page's icon in the dock. */
-export function pageIcon(page: PageConfig) {
-  const [mdi, own] = PAGE_ICONS[page.type] ?? ['mdi:card-outline', 'grid'];
+/** A page's icon in the page bar. */
+export function pageIcon(page: PageConfig, hass: HomeAssistant | undefined) {
   return customElements.get('ha-icon')
-    ? html`<ha-icon .icon=${page.icon ?? mdi}></ha-icon>`
-    : icon(own, 24);
+    ? html`<ha-icon .icon=${pageMdi(page, hass)}></ha-icon>`
+    : icon((PAGE_ICONS[page.type] ?? ['', 'grid'])[1], 24);
 }

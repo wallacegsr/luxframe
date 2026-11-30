@@ -541,7 +541,7 @@ export class LuxFrameGrid extends LitElement {
       :host {
         display: flex;
         flex-direction: column;
-        /* Keep the last row clear of the page dots or dock. */
+        /* Keep the last row clear of the page dots or page bar. */
         padding-bottom: max(var(--lf-pad), var(--lf-nav-room, 48px));
       }
 

@@ -103,16 +103,16 @@ export class LuxFrameSkeleton extends LitElement {
     glass,
     shimmer,
     css`
+      /* At least a tile's height, so it holds its place where nothing else
+         sets its height, as in a room's list. */
       :host {
-        container: lf-skeleton / size;
+        min-height: 120px;
       }
 
       .tile {
         display: flex;
         flex-direction: column;
         justify-content: space-between;
-        /* As tall as a tile, where nothing else sets its height: a room's list. */
-        min-height: 88px;
         padding: 16px 18px;
       }
 
@@ -136,13 +136,6 @@ export class LuxFrameSkeleton extends LitElement {
       .state {
         width: 38%;
         height: 18px;
-      }
-
-      /* A short tile has room for the words alone. */
-      @container lf-skeleton (max-height: 110px) {
-        .chip {
-          display: none;
-        }
       }
     `,
   ];
