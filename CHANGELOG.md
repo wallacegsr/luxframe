@@ -6,6 +6,8 @@ All notable changes to LuxFrame are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.20.1] - 2026-11-30
+
 ### Added
 
 - A page's name in the page bar can differ from its title: `bar_name` names
@@ -842,7 +844,8 @@ All notable changes to LuxFrame are recorded here. The format follows
 - The editor adds the new tiles (Widgets and Rooms) and pages (Weather,
   Calendar, Cameras, Photos, Night, Clock).
 
-[Unreleased]: https://github.com/wallacegsr/luxframe/compare/v0.20.0...HEAD
+[Unreleased]: https://github.com/wallacegsr/luxframe/compare/v0.20.1...HEAD
+[0.20.1]: https://github.com/wallacegsr/luxframe/compare/v0.20.0...v0.20.1
 [0.20.0]: https://github.com/wallacegsr/luxframe/compare/v0.19.0...v0.20.0
 [0.19.0]: https://github.com/wallacegsr/luxframe/compare/v0.18.0...v0.19.0
 [0.18.0]: https://github.com/wallacegsr/luxframe/compare/v0.17.9...v0.18.0
