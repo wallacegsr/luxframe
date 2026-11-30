@@ -6,6 +6,11 @@ All notable changes to LuxFrame are recorded here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- A page with its title turned off, such as an xBloom page, shows its icon
+  alone in the page bar, rather than its kind's name.
+
 ## [0.20.3] - 2026-11-30
 
 ### Fixed

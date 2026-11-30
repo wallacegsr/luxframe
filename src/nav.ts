@@ -83,14 +83,16 @@ function suggestedMdi(page: PageConfig, hass: HomeAssistant | undefined): string
 /**
  * The words under a page's icon in the page bar: its own name there, else
  * the heading it shows. Pages of tiles show no heading until given a
- * title, so untitled they show their icon alone; a full-screen page, which
- * has no heading, its kind's name.
+ * title, and any page can have its heading turned off, so those show their
+ * icon alone; a full-screen page, which has no heading, its kind's name.
  */
 export function pageBarText(page: PageConfig): string {
-  const own = page.bar_name?.trim() || (page as { title?: string }).title?.trim();
+  const own = page.bar_name?.trim();
   if (own) return own;
-  const heading = TITLE_DEFAULTS[page.type];
-  return heading ?? kindLabel(page);
+  // An empty title is a page with its heading turned off, as on an xBloom page.
+  const title = (page as { title?: string }).title;
+  if (title !== undefined) return title.trim();
+  return TITLE_DEFAULTS[page.type] ?? kindLabel(page);
 }
 
 /** A page's name, for its stop's label when the bar shows no words: as `pageBarText`, else its kind's. */

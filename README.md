@@ -237,7 +237,8 @@ an area, else one its title suggests ("Kitchen", "Bedroom", "Garden",
 `mdi:sofa`.
 
 A page's name in the bar is its title, else the heading it shows: a page of
-tiles with no title shows its icon alone, and a full-screen page, such as
+tiles with no title, or any page with its title turned off, shows its icon
+alone, and a full-screen page, such as
 the clock, its kind's name. `bar_name` names it
 in the bar alone, so a page of tiles can be called "Lights" there and still
 show no title of its own; its icon follows that name too. `in_bar: false`
