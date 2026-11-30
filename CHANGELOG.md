@@ -6,6 +6,21 @@ All notable changes to LuxFrame are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Tapping a light's, fan's, shade's, lock's or switch's tile shows its
+  everyday controls in a popover beside the tile, with the page dimmed
+  behind: brightness, speed or position, on and off, Open, Stop and Close,
+  Lock or Unlock. A light group lists its lights, each with its own switch.
+  **More controls** opens the full details, as a tap did before; anything
+  else still opens them straight away.
+
+### Changed
+
+- Editing a tile's settings while editing the phone's layout changes the
+  phone's: its size there, Move earlier and Move later in the phone's order,
+  and **Hide on the phone** (or Show) beside Remove tile.
+
 ## [0.18.0] - 2026-11-29
 
 ### Added

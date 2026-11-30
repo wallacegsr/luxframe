@@ -6,7 +6,17 @@ import { define } from '../define';
 import { normalizeTile, tileLabel } from '../editor/layout';
 import { pageStyles } from '../theme';
 import { renderTile } from '../tiles/render';
-import { deviceScreen, orderOnPhone, phoneQuery, placeTiles, withPhone, type Placed, type Screen } from '../screens';
+import {
+  deviceScreen,
+  gridColumns,
+  gridRows,
+  orderOnPhone,
+  phoneQuery,
+  placeTiles,
+  withPhone,
+  type Placed,
+  type Screen,
+} from '../screens';
 import { MAX_ROWS, shapeOf, sizeFor, spanOf } from '../sizes';
 import type { GridPageConfig, GridTileConfig, HomeAssistant, TileSize } from '../types';
 import { zoomOf } from '../zoom';
@@ -390,11 +400,6 @@ export class LuxFrameGrid extends LitElement {
     return (this.screen ?? deviceScreen()) === 'phone';
   }
 
-  /** A phone held upright; a phone's layout shown on a tablet is drawn upright. */
-  private _upright(): boolean {
-    return this.screen === 'phone' && !phoneQuery.matches ? true : this._portrait.matches;
-  }
-
   /**
    * The page's tiles as this screen lays them out. Kept between renders, so
    * a tile given its phone size keeps the same config object through state
@@ -411,16 +416,7 @@ export class LuxFrameGrid extends LitElement {
   }
 
   private _columns(): number {
-    if (this._onPhone() && this._upright()) return Math.max(1, this.config?.phone_columns ?? 2);
-    return Math.max(1, this.config?.columns ?? 4);
-  }
-
-  private _rows(): number {
-    const landscape = this.config?.rows ?? 3;
-    if (this._onPhone() && this._upright()) return Math.max(1, this.config?.phone_rows ?? 5);
-    // A tablet stood upright has room for more rows; without them every tile
-    // would stretch tall.
-    return Math.max(1, this._upright() ? (this.config?.portrait_rows ?? landscape + 2) : landscape);
+    return gridColumns(this.config, this.screen);
   }
 
   private _renderEditControls(index: number, label: string, span: [number, number], phone: boolean, off: boolean) {
@@ -470,7 +466,7 @@ export class LuxFrameGrid extends LitElement {
   protected render() {
     if (!this.config) return nothing;
     const columns = this._columns();
-    const rows = this._rows();
+    const rows = gridRows(this.config, this.screen);
     const drag = this._drag;
     const resize = this._resize;
     const placed = this._placed();

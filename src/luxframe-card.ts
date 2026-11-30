@@ -2,6 +2,7 @@ import { LitElement, css, html, nothing, type PropertyValues } from 'lit';
 import { activeAlerts, alertOf } from './alerts';
 import { badgeItems, compactBadge, normalizeBadge } from './badges';
 import { define } from './define';
+import { hasPopover, type Anchor } from './detail/popover';
 import './editor/badge-editor';
 import './editor/dock-editor';
 import './editor/customize';
@@ -20,8 +21,9 @@ import './quick/panel';
 import { readBrightness, veilOpacity, writeBrightness } from './screen';
 import { detectFlat } from './perf';
 import type { GotoTarget } from './tiles/goto';
-import { deviceScreen, type Screen } from './screens';
+import { deviceScreen, gridColumns, orderOnPhone, placeTiles, withPhone, type Screen } from './screens';
 import { controls, tokens } from './theme';
+import { zoomOf } from './zoom';
 import { newerInstalled } from './update';
 import { averageColor, backgroundUrl } from './tint';
 import type {
@@ -151,6 +153,7 @@ export class LuxFrameCard extends LitElement {
     _hideHeader: { state: true },
     _top: { state: true },
     _detail: { state: true },
+    _popover: { state: true },
     _editing: { state: true },
     _editScreen: { state: true },
     _draft: { state: true },
@@ -181,6 +184,8 @@ export class LuxFrameCard extends LitElement {
   /** The entity whose detail view is open over the pages. */
   /** What the detail sheet shows: an entity's controls, or a widget's fuller view. */
   declare _detail?: { entityId?: string; view?: DetailView };
+  /** A light's, shade's or switch's everyday controls, beside the tile they were opened from. */
+  declare _popover?: { entityId: string; anchor: Anchor };
   /** Rearranging on the tablet: pages show `_draft` until Done or Cancel. */
   declare _editing: boolean;
   /** Whose layout grid pages show while editing: this screen's, or the other kind's. */
@@ -482,6 +487,7 @@ export class LuxFrameCard extends LitElement {
   private _goHome(smooth = true): void {
     if (this._editing) return;
     this._detail = undefined;
+    this._popover = undefined;
     this._quick = false;
     this._assist = false;
     this.goTo(this._homeIndex, smooth);
@@ -500,9 +506,24 @@ export class LuxFrameCard extends LitElement {
     e.preventDefault(); // claimed: the opener won't fall back to HA's dialog
     e.stopPropagation();
     if (this._editing) return;
-    const { entityId, view } = (e as CustomEvent<{ entityId?: string; view?: DetailView }>).detail;
-    this._detail = { entityId, view };
+    const { entityId, view, anchor } = (e as CustomEvent<{ entityId?: string; view?: DetailView; anchor?: Element }>)
+      .detail;
+    this._popover = undefined;
+    const box = anchor && entityId && !this._quick && hasPopover(this.hass?.states[entityId]) ? this._anchorBox(anchor) : undefined;
+    if (box) this._popover = { entityId: entityId!, anchor: box };
+    else this._detail = { entityId, view };
   };
+
+  /** Where an element sits in the frame, in the frame's own pixels however it's scaled. */
+  private _anchorBox(el: Element): Anchor | undefined {
+    const frame = this.renderRoot.querySelector('.frame');
+    if (!frame) return undefined;
+    const f = frame.getBoundingClientRect();
+    const r = el.getBoundingClientRect();
+    const zoom = zoomOf(frame);
+    if (!r.width || !r.height) return undefined;
+    return { x: (r.left - f.left) / zoom, y: (r.top - f.top) / zoom, width: r.width / zoom, height: r.height / zoom };
+  }
 
   /** A tile asking for a page: the first visible one of that type or title. */
   private _onGoto = (e: Event): void => {
@@ -521,11 +542,12 @@ export class LuxFrameCard extends LitElement {
 
   private _onMore(e: CustomEvent<{ entityId: string }>): void {
     this._detail = undefined;
+    this._popover = undefined;
     openMoreInfo(this, e.detail.entityId);
   }
 
   private _onKey = (e: KeyboardEvent): void => {
-    if (this._detail || this._sheet || this._quick || this._assist) return;
+    if (this._detail || this._popover || this._sheet || this._quick || this._assist) return;
     if (e.composedPath()[0] instanceof HTMLInputElement) return;
     if (e.key === 'ArrowRight') this.goTo(this._index + 1);
     else if (e.key === 'ArrowLeft') this.goTo(this._index - 1);
@@ -613,7 +635,7 @@ export class LuxFrameCard extends LitElement {
   private _pullArm(from: 'edge' | 'page', x: number, y: number, id: number, at: number, path: Element[]): void {
     if (this._edge?.pulling || !this._quickConfig || this._editing) return;
     if (from === 'page') {
-      if (this._quick || this._detail || this._sheet || this._assist) return;
+      if (this._quick || this._detail || this._popover || this._sheet || this._assist) return;
       if (this._ownsVertical(path)) return;
     }
     const track = this.renderRoot.querySelector('.track');
@@ -775,6 +797,7 @@ export class LuxFrameCard extends LitElement {
   private _startEditing = (): void => {
     if (this._editing || !this._config) return;
     this._detail = undefined;
+    this._popover = undefined;
     this._holdPage();
     this._draft = structuredClone(this._config);
     this._editScreen = deviceScreen();
@@ -949,13 +972,30 @@ export class LuxFrameCard extends LitElement {
     this._sheet = { kind: 'badge-add', page };
   };
 
+  /** Whether tiles are being arranged for the phone, while editing. */
+  private _editingPhone(): boolean {
+    return this._editing && this._editScreen === 'phone';
+  }
+
   private _tileSheetEvent(page: number, index: number, e: CustomEvent): void {
-    const tiles = [...(this._gridAt(page)?.tiles ?? [])];
+    let tiles = [...(this._gridAt(page)?.tiles ?? [])];
     switch (e.type) {
       case 'change':
         tiles[index] = e.detail.tile;
         break;
+      case 'hide':
+        tiles[index] = withPhone(tiles[index], { hidden: !normalizeTile(tiles[index]).phone?.hidden || undefined });
+        break;
       case 'move': {
+        if (this._editingPhone()) {
+          // In the phone's order; the tile stays where it is in `tiles`.
+          const order = placeTiles(tiles, 'phone').map((p) => p.from);
+          const at = order.indexOf(index);
+          order.splice(at, 1);
+          order.splice(at + (e.detail as number), 0, index);
+          tiles = orderOnPhone(tiles, order);
+          break;
+        }
         const to = index + (e.detail as number);
         const [tile] = tiles.splice(index, 1);
         tiles.splice(to, 0, tile);
@@ -1192,15 +1232,20 @@ export class LuxFrameCard extends LitElement {
     const tile = tiles[sheet.index];
     if (tile === undefined) return nothing;
     const on = (e: CustomEvent) => this._tileSheetEvent(sheet.page, sheet.index, e);
+    const phone = this._editingPhone();
+    // Its place among the tiles as the screen being edited orders them.
+    const at = phone ? placeTiles(tiles, 'phone').findIndex((p) => p.from === sheet.index) : sheet.index;
     return html`<luxframe-sheet heading=${tileLabel(this.hass, tile)} @close=${close}>
       <luxframe-tile-editor
         .hass=${this.hass}
         .tile=${tile}
-        ?first=${sheet.index === 0}
-        ?last=${sheet.index === tiles.length - 1}
-        .columns=${this._gridAt(sheet.page)?.columns ?? 4}
+        ?phone=${phone}
+        ?first=${at === 0}
+        ?last=${at === tiles.length - 1}
+        .columns=${gridColumns(this._gridAt(sheet.page), this._editScreen)}
         @change=${on}
         @move=${on}
+        @hide=${on}
         @remove=${on}
         @replace=${on}
       ></luxframe-tile-editor>
@@ -1370,6 +1415,18 @@ export class LuxFrameCard extends LitElement {
               @close=${() => (this._detail = undefined)}
               @more=${this._onMore}
             ></luxframe-detail>`
+          : nothing}
+        ${this._popover
+          ? html`<luxframe-popover
+              .hass=${this.hass}
+              .entityId=${this._popover.entityId}
+              .anchor=${this._popover.anchor}
+              @close=${() => (this._popover = undefined)}
+              @more=${(e: CustomEvent<{ entityId: string }>) => {
+                this._popover = undefined;
+                this._detail = { entityId: e.detail.entityId };
+              }}
+            ></luxframe-popover>`
           : nothing}
         ${this._quickConfig && !this._editing
           ? html`<div

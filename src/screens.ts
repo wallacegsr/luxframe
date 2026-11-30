@@ -1,5 +1,5 @@
 import { normalizeTile } from './editor/layout';
-import type { GridTileConfig, PhoneTileLayout } from './types';
+import type { GridPageConfig, GridTileConfig, PhoneTileLayout } from './types';
 
 // A grid page can lay its tiles out differently on a phone: each tile may
 // carry `phone: { size, order, hidden }`, and the page `phone_columns` and
@@ -61,4 +61,30 @@ export function orderOnPhone(tiles: Array<GridTileConfig | string>, order: numbe
   const next = [...tiles];
   order.forEach((from, i) => (next[from] = withPhone(next[from], { order: from === i ? undefined : i + 1 })));
   return next;
+}
+
+const portraitQuery = window.matchMedia('(orientation: portrait)');
+
+/**
+ * Whether a grid is drawn upright: the screen is, or it's a phone's layout
+ * shown on a tablet (`screen` set to `phone`), which is drawn as if held upright.
+ */
+export function isUpright(screen?: Screen): boolean {
+  return screen === 'phone' && !phoneQuery.matches ? true : portraitQuery.matches;
+}
+
+/** How many columns a grid page has on a screen: `screen`, or the one it's on. */
+export function gridColumns(config: GridPageConfig | undefined, screen?: Screen): number {
+  if ((screen ?? deviceScreen()) === 'phone' && isUpright(screen)) return Math.max(1, config?.phone_columns ?? 2);
+  return Math.max(1, config?.columns ?? 4);
+}
+
+/** How many rows of a grid page fit on one screen: `screen`, or the one it's on. */
+export function gridRows(config: GridPageConfig | undefined, screen?: Screen): number {
+  const landscape = config?.rows ?? 3;
+  const upright = isUpright(screen);
+  if ((screen ?? deviceScreen()) === 'phone' && upright) return Math.max(1, config?.phone_rows ?? 5);
+  // A tablet stood upright has room for more rows; without them every tile
+  // would stretch tall.
+  return Math.max(1, upright ? (config?.portrait_rows ?? landscape + 2) : landscape);
 }

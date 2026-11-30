@@ -162,8 +162,9 @@ export class LuxFrameTile extends LitElement {
     window.setTimeout(() => (this._flash = false), 350);
   }
 
+  /** Its controls: in a popover beside the tile when they fit in one, else the detail view. */
   private _detail(): void {
-    if (this.entity) openDetail(this, resolve(this.hass, this.entity).id);
+    if (this.entity) openDetail(this, resolve(this.hass, this.entity).id, this);
   }
 
   private _key(region: Region, e: KeyboardEvent): void {

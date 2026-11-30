@@ -50,7 +50,7 @@ minutes without a touch the frame returns to its start page. See [Pages](#pages)
 </tr></table>
 
 **Tiles and widgets.** Any entity becomes a glass tile that lights up when
-it's on: tap the icon to switch it, anywhere else for its details. Beside
+it's on: tap the icon to switch it, anywhere else for its controls. Beside
 them sit widgets: what's playing, a clock, the weather, a calendar, a to-do
 list, the sun, a room, a camera, and:
 
@@ -633,7 +633,13 @@ spins faster the higher its speed.
   a tap anywhere on the tile, and so does a light switch tile (`switch`).
   Editing a light's or switch's tile, **A tap → Turns it on and off** makes it
   one.
-- **Tap the name**, or anywhere else on the tile, to open its details.
+- **Tap the name**, or anywhere else on the tile, for its controls. A light,
+  fan, shade, lock or switch shows its everyday controls in a small popover
+  beside the tile, with the page dimmed behind: brightness, speed or position,
+  on and off, Open, Stop and Close, Lock or Unlock. A light group lists its
+  lights, each with a switch of its own. **More controls** opens its full
+  [details](#detail-pages); a tap outside, or Escape, closes it. Anything else,
+  and any tile in the quick panel, opens its details straight away.
 - **Drag up or down** on a dimmable light, a shade or a fan to set its level.
   A full tile height covers 0–100%.
 - **Tap a photo** tile or the photos page on its right half to skip ahead, or
@@ -652,7 +658,8 @@ spins faster the higher its speed.
 
 ### Detail pages
 
-Details open on a LuxFrame glass page over the frame:
+Details open on a LuxFrame glass page over the frame, from a tile or from
+**More controls** in its popover:
 
 - **Light**: a tall brightness slider in the bulb's color, white and color
   swatches, hue and warmth sliders, and Turn on/off.

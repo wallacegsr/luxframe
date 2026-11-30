@@ -204,10 +204,12 @@ export function isGuardedCover(stateObj: HassEntity): boolean {
 /**
  * Opens an entity's detail view: the frame claims the event and shows its own
  * page. Nothing claims it outside a frame, so Home Assistant's dialog opens.
+ * With `anchor`, the tile it was opened from, a light, shade or switch shows
+ * its everyday controls in a popover beside that tile instead.
  */
-export function openDetail(from: HTMLElement, entityId: string): void {
+export function openDetail(from: HTMLElement, entityId: string, anchor?: Element): void {
   const event = new CustomEvent('luxframe-open-detail', {
-    detail: { entityId },
+    detail: { entityId, anchor },
     bubbles: true,
     composed: true,
     cancelable: true,

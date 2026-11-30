@@ -3,6 +3,7 @@ import { LitElement, css, html, nothing, type PropertyValues } from 'lit';
 import { define } from '../define';
 import { energySensors, SOURCES } from '../energy';
 import { domainOf, resolve } from '../entity';
+import { withPhone } from '../screens';
 import { MAX_ROWS, sizeFor, sizeOf, spanOf } from '../sizes';
 import type { ButtonTileConfig, CardTileConfig, EnergyTileConfig, GridTileConfig, HomeAssistant, PhotoTileConfig, TileSize } from '../types';
 import { normalizeTile, tileLabel } from './layout';
@@ -38,6 +39,10 @@ const SIZES: Array<{ size: TileSize; label: string; w: number; h: number }> = [
  * One tile's settings: its size (a preset, or any width and height in grid
  * cells), its name, what it shows, where it sits, and removing it. Fires `change` with the new tile, `replace` to choose what it
  * shows, `move` with -1 or 1, and `remove`.
+ *
+ * With `phone`, its size and place are the phone's: a size goes under the
+ * tile's `phone`, `move` is in the phone's order, and `hide` leaves it off the
+ * phone (or puts it back).
  */
 export class LuxFrameTileEditor extends LitElement {
   static properties = {
@@ -46,6 +51,7 @@ export class LuxFrameTileEditor extends LitElement {
     first: { type: Boolean },
     last: { type: Boolean },
     columns: { type: Number },
+    phone: { type: Boolean },
     _yaml: { state: true },
     _error: { state: true },
     _mode: { state: true },
@@ -58,6 +64,8 @@ export class LuxFrameTileEditor extends LitElement {
   declare last: boolean;
   /** The grid's width in columns, the widest a tile can be. */
   declare columns: number;
+  /** Editing the phone's layout: size, place and hiding apply to the phone alone. */
+  declare phone: boolean;
   /** A card tile's YAML while it's being edited, before Apply. */
   declare _yaml?: string;
   declare _error?: string;
@@ -73,6 +81,7 @@ export class LuxFrameTileEditor extends LitElement {
     this.first = false;
     this.last = false;
     this.columns = 4;
+    this.phone = false;
     this._mode = 'visual';
   }
 
@@ -242,6 +251,15 @@ export class LuxFrameTileEditor extends LitElement {
     this.dispatchEvent(new CustomEvent(name, { detail }));
   }
 
+  /** Sets the tile's size; on the phone, its phone size, cleared when it draws as the tablet's would. */
+  private _setSize(size: ReturnType<typeof sizeFor>): void {
+    if (!this.phone) return this._set({ size });
+    const { phone: _, ...tablet } = normalizeTile(this.tile!);
+    const [w, h] = spanOf(tablet, this.columns);
+    const [nw, nh] = spanOf({ ...tablet, size }, this.columns);
+    this._fire('change', { tile: withPhone(this.tile!, { size: w === nw && h === nh ? undefined : size }) });
+  }
+
   /** Sets fields on the tile; a plain entity tile stays a bare id when it can. */
   private _set(changes: Partial<Record<string, unknown>>): void {
     const next: Record<string, unknown> = { ...normalizeTile(this.tile!), ...changes };
@@ -265,8 +283,11 @@ export class LuxFrameTileEditor extends LitElement {
   protected render() {
     if (!this.tile) return nothing;
     const tile = normalizeTile(this.tile);
-    const size = sizeOf(tile);
-    const [w, h] = spanOf(tile, this.columns);
+    // On the phone, the size it has there.
+    const placed = this.phone && tile.phone?.size ? { ...tile, size: tile.phone.size } : tile;
+    const size = sizeOf(placed);
+    const [w, h] = spanOf(placed, this.columns);
+    const hidden = this.phone && !!tile.phone?.hidden;
     const kind = tile.type ?? 'entity';
     const named = NAMED.has(kind);
     const entity = 'entity' in tile ? tile.entity : undefined;
@@ -274,13 +295,13 @@ export class LuxFrameTileEditor extends LitElement {
     const fallbackName = entity ? resolve(this.hass, entity).name : tileLabel(this.hass, tile);
 
     return html`
-      <h3>Size</h3>
-      <div class="row" role="group" aria-label="Size">
+      <h3>${this.phone ? 'Size on the phone' : 'Size'}</h3>
+      <div class="row" role="group" aria-label=${this.phone ? 'Size on the phone' : 'Size'}>
         ${SIZES.map(
           (s) => html`<button
             class="chip size ${size === s.size ? 'on' : ''}"
             aria-pressed=${size === s.size}
-            @click=${() => this._set({ size: s.size })}
+            @click=${() => this._setSize(s.size)}
           >
             <span class="shape" style="--w: ${s.w}; --h: ${s.h}" aria-hidden="true"></span>
             ${s.label}
@@ -288,9 +309,12 @@ export class LuxFrameTileEditor extends LitElement {
         )}
       </div>
       <div class="settings">
-        ${this._stepper('Width', w, Math.max(1, this.columns), (v) => this._set({ size: sizeFor(v, h) }))}
-        ${this._stepper('Height', h, MAX_ROWS, (v) => this._set({ size: sizeFor(w, v) }))}
+        ${this._stepper('Width', w, Math.max(1, this.columns), (v) => this._setSize(sizeFor(v, h)))}
+        ${this._stepper('Height', h, MAX_ROWS, (v) => this._setSize(sizeFor(w, v)))}
       </div>
+      ${this.phone
+        ? html`<p class="muted hint">Its size and place here are the phone's; the tablet keeps its own.</p>`
+        : nothing}
 
       ${named
         ? html`<h3>Name</h3>
@@ -338,13 +362,18 @@ export class LuxFrameTileEditor extends LitElement {
         <button class="chip" @click=${() => this._fire('replace')}>Change…</button>
       </div>
 
-      <h3>Position</h3>
+      <h3>${this.phone ? 'Position on the phone' : 'Position'}</h3>
       <div class="row">
         <button class="chip" ?disabled=${this.first} @click=${() => this._fire('move', -1)}>Move earlier</button>
         <button class="chip" ?disabled=${this.last} @click=${() => this._fire('move', 1)}>Move later</button>
       </div>
 
       <div class="row end">
+        ${this.phone
+          ? html`<button class="chip" @click=${() => this._fire('hide')}>
+              ${hidden ? 'Show on the phone' : 'Hide on the phone'}
+            </button>`
+          : nothing}
         <button class="chip danger" @click=${() => this._fire('remove')}>Remove tile</button>
       </div>
     `;
