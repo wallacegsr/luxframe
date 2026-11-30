@@ -11,6 +11,9 @@ All notable changes to LuxFrame are recorded here. The format follows
 - The page bar and the page dots take the tiles' own glass, so they follow
   the theme, tint and HA theme as the tiles do, rather than a darker glass
   that showed LuxFrame's own purple under an HA theme.
+- Under an HA theme, sheets and popovers take the theme's dialog or card
+  background, and a flat style (as on a slower tablet) no longer swaps the
+  theme's tile color for LuxFrame's own. `--luxframe-sheet` still wins.
 
 ## [0.20.4] - 2026-11-30
 

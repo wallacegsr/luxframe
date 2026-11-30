@@ -110,11 +110,15 @@ export const tokens = css`
   :host([flat]) {
     --lf-blur: var(--luxframe-blur, none);
     --lf-blur-strong: var(--luxframe-blur-strong, none);
+  }
+
+  /* Solid glass of LuxFrame's own; an HA theme's tiles and sheets come from the theme, flat or not. */
+  :host([flat]:not([ha-theme])) {
     --lf-surface: var(--luxframe-surface, color-mix(in srgb, var(--lf-tint) 62%, rgb(70 66 62)));
     --lf-sheet: var(--luxframe-sheet, color-mix(in srgb, var(--lf-tint) 32%, rgb(24 24 24)));
   }
 
-  :host([dark][flat]) {
+  :host([dark][flat]:not([ha-theme])) {
     --lf-surface: var(--luxframe-surface, color-mix(in srgb, var(--lf-tint) 32%, rgb(34 34 38)));
     --lf-sheet: var(--luxframe-sheet, color-mix(in srgb, var(--lf-tint) 22%, rgb(16 16 18)));
   }
@@ -134,6 +138,11 @@ export const tokens = css`
       color-mix(in srgb, var(--lf-accent) 22%, var(--lf-surface))
     );
     --lf-blur: var(--luxframe-blur, var(--ha-card-backdrop-filter, none));
+    /* Sheets and popovers, as the theme draws its own dialogs. */
+    --lf-sheet: var(
+      --luxframe-sheet,
+      var(--ha-dialog-surface-background, var(--card-background-color))
+    );
     --lf-shadow: var(--luxframe-shadow, var(--ha-card-box-shadow, none));
     --lf-text: var(--luxframe-text, var(--primary-text-color));
     --lf-muted: var(--luxframe-muted, var(--secondary-text-color));
