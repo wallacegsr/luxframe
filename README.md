@@ -228,6 +228,8 @@ that one the start page instead.
 each page's icon and name, the one showing lit. Tap one to go straight to
 that page. On a phone the bar shows the icons alone, and when there are
 more pages than fit, it scrolls, keeping the page showing in view.
+`navigation: icons` shows the icons alone everywhere; a page's name is
+still read out, and shows when you point at it with a mouse.
 
 A page's icon is the area's icon from Home Assistant when its title names
 an area, else one its title suggests ("Kitchen", "Bedroom", "Garden",
@@ -240,7 +242,10 @@ show no title of its own; its icon follows that name too. `in_bar: false`
 leaves a page out of the bar, though it's still a swipe away.
 
 All of it is under Customize: the bar under **Pages**; a page's name, icon
-and place in the bar under **This page**.
+and place in the bar under **This page**. Its Icon field, like the quick
+panel's, finds icons as you type part of a name: "cof" or "mdi:cof" lists
+mdi:coffee, mdi:coffee-maker and the rest, and "cup" finds them too. It
+searches every icon Home Assistant has, with any custom icon sets.
 
 ```yaml
 type: custom:luxframe-card
@@ -960,7 +965,7 @@ says in place of the entity's name and state.
 | `alerts`     | none                                       | [Alerts](#alerts): entities that raise a banner on every page. |
 | `height`     | `calc(100dvh - var(--header-height, 0px))` | Becomes `100dvh` when Kiosk Satellite hides HA's header. |
 | `quick_panel` | on: what's playing, nothing pinned        | `dock`, `pinned`, `brightness`, `media_player`; `false` turns the panel off. See [Quick panel](#quick-panel-and-assist). |
-| `navigation` | `dots`                                     | `bar` shows a [page bar](#the-page-bar) of every page's icon and name in place of the page dots. Also under Customize → Pages. |
+| `navigation` | `dots`                                     | `bar` shows a [page bar](#the-page-bar) of every page's icon and name in place of the page dots; `icons` shows the icons alone. Also under Customize → Pages. |
 | `badges`     | none                                       | [Badges](#badges) on every page with a title bar.    |
 | `badge_align` | `right`                                   | `left`, `center` or `right`: where badges sit in the title bar. A page's own `badge_align` wins. |
 | `badge_style` | `pill`                                    | `plain` shows badges with no background. A page's own `badge_style` wins. |
@@ -1051,7 +1056,7 @@ npm run build      # typecheck, then write dist/luxframe.js
 Add `?wall` to the dev URL to put a sample wallpaper behind the pages, `?dark`
 to preview dark mode, `?icons` to draw icons where Home Assistant would
 (outside it, entity icons fall back to a first letter), `?slow` to hold the
-states back four seconds and see tiles load, `?nav=bar` to show the page bar, `?theme=ha` to preview against
+states back four seconds and see tiles load, `?nav=bar` (or `?nav=icons`) to show the page bar, `?theme=ha` to preview against
 a stand-in Home Assistant theme, or `?override` to see a `luxframe-*` variable
 take effect. The clock page shows the
 version and commit in its corner, and the browser console logs them too, so a

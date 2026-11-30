@@ -16,7 +16,7 @@ import { normalizeTile, starterPages, tileLabel } from './editor/layout';
 import { clearLocal, describe, loadLocal, save, stableJson } from './editor/store';
 import { openMoreInfo, resolve, type DetailView } from './entity';
 import { kiosk, onKiosk, type KioskTheme } from './kiosk';
-import { pageIcon, pageName } from './nav';
+import { hasPageBar, pageIcon, pageName } from './nav';
 import './quick/assist';
 import { compactDock, dockOf, normalizeDock, toDockItem } from './quick/dock';
 import './quick/panel';
@@ -397,7 +397,8 @@ export class LuxFrameCard extends LitElement {
     this._measureTop();
     this.toggleAttribute('dark', this._isDark);
     this.toggleAttribute('ha-theme', this._shown?.theme === 'ha');
-    this.toggleAttribute('page-bar', this._shown?.navigation === 'bar');
+    if (hasPageBar(this._shown)) this.setAttribute('page-bar', this._shown!.navigation!);
+    else this.removeAttribute('page-bar');
     const style = this._shown?.style ?? 'auto';
     this.toggleAttribute('flat', style === 'flat' || (style === 'auto' && this._slow));
     if (changed.has('_config') || changed.has('_draft')) {
@@ -1412,14 +1413,15 @@ export class LuxFrameCard extends LitElement {
             `,
           )}
         </div>
-        ${visible.length > 1 && config.navigation === 'bar'
-          ? html`<nav class="page-bar" aria-label="Pages">
+        ${visible.length > 1 && hasPageBar(config)
+          ? html`<nav class=${config.navigation === 'icons' ? 'page-bar icons' : 'page-bar'} aria-label="Pages">
               ${visible.map(({ page }, n) => {
                 if (page.in_bar === false) return nothing;
                 const name = pageName(page);
                 return html`<button
                   class=${n === this._index ? 'stop on' : 'stop'}
                   aria-label=${name}
+                  title=${name}
                   aria-current=${n === this._index ? 'page' : 'false'}
                   @click=${() => this.goTo(n)}
                 >
@@ -1653,13 +1655,27 @@ export class LuxFrameCard extends LitElement {
         white-space: nowrap;
       }
 
+      /* With navigation: icons, the bar is icons alone everywhere. */
+      :host([page-bar='icons']) {
+        --lf-nav-room: 80px;
+      }
+
+      .icons .stop {
+        min-width: 56px;
+        height: 52px;
+      }
+
+      .icons .stop-name {
+        display: none;
+      }
+
       /* On a phone the page bar is icons alone, so more pages fit. */
       @media (max-width: 599px), (max-height: 599px) {
         :host([page-bar]) {
           --lf-nav-room: 72px;
         }
 
-        .stop {
+        .page-bar .stop {
           min-width: 48px;
           height: 46px;
           padding: 0 8px;

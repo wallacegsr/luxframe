@@ -7,7 +7,7 @@ import { define } from '../define';
 import { zoomOf } from '../zoom';
 import { domainOf, resolve } from '../entity';
 import { icon, type IconName } from '../icons';
-import { pageName } from '../nav';
+import { hasPageBar, pageName } from '../nav';
 import { cssUrl } from '../theme';
 import type {
   BadgeLook,
@@ -23,6 +23,7 @@ import type {
 } from '../types';
 import { PAGE_KINDS, TITLE_DEFAULTS, kindLabel, pageLabel, suggestPages } from './layout';
 import { editorStyles } from './sheet';
+import './icon-input';
 import './photo-settings';
 import type { PhotoSettings } from './photo-settings';
 
@@ -36,6 +37,7 @@ const THEMES: Array<{ value: NonNullable<LuxFrameConfig['theme']>; label: string
 const NAVIGATION: Array<{ value: NonNullable<LuxFrameConfig['navigation']>; label: string }> = [
   { value: 'dots', label: 'Dots' },
   { value: 'bar', label: 'A bar of every page' },
+  { value: 'icons', label: 'A bar of icons alone' },
 ];
 
 const TILE_STYLES: Array<{ value: NonNullable<LuxFrameConfig['tile_style']>; label: string }> = [
@@ -469,7 +471,7 @@ export class LuxFrameCustomize extends LitElement {
   /** With the page bar, the page's icon in it. */
   private _renderBarIcon() {
     const page = this.config!.pages[this.page];
-    if (!page || this.config!.navigation !== 'bar') return nothing;
+    if (!page || !hasPageBar(this.config)) return nothing;
     const shown = page.in_bar !== false;
     return html`<h3>In the page bar</h3>
       <div class="group">
@@ -485,15 +487,14 @@ export class LuxFrameCustomize extends LitElement {
             @change=${(e: Event) => this._setPage(this.page, { bar_name: (e.target as HTMLInputElement).value.trim() || undefined })}
           />
         </label>
-        <label class="line tall">
-          <span class="line-text">Icon<span class="sub">Any of Home Assistant's, such as mdi:sofa</span></span>
-          <input
-            type="text"
+        <div class="line tall">
+          <span class="line-text">Icon<span class="sub">Type part of a name, such as sofa, to find one</span></span>
+          <luxframe-icon-input
             placeholder="For its kind of page"
-            .value=${page.icon ?? ''}
-            @change=${(e: Event) => this._setPage(this.page, { icon: (e.target as HTMLInputElement).value.trim() || undefined })}
-          />
-        </label>`
+            .value=${page.icon}
+            @icon-change=${(e: CustomEvent<string>) => this._setPage(this.page, { icon: e.detail || undefined })}
+          ></luxframe-icon-input>
+        </div>`
           : nothing}
       </div>`;
   }

@@ -7,6 +7,7 @@ import type { HomeAssistant, QuickDockConfig } from '../types';
 import './card-visual';
 import { tileLabel } from './layout';
 import { editorStyles } from './sheet';
+import './icon-input';
 
 /**
  * One dock item's settings: its name and icon, whether it opens first, a
@@ -212,17 +213,13 @@ export class LuxFrameDockEditor extends LitElement {
       <p class="hint muted">${this._opens(item)}</p>
 
       <h3>Icon</h3>
-      <input
-        type="text"
-        aria-label="Icon"
-        autocapitalize="off"
-        spellcheck="false"
+      <luxframe-icon-input
         placeholder="mdi:coffee"
-        .value=${item.icon ?? ''}
-        @change=${(e: Event) => this._set({ icon: (e.target as HTMLInputElement).value.trim() })}
-      />
+        .value=${item.icon}
+        @icon-change=${(e: CustomEvent<string>) => this._set({ icon: e.detail })}
+      ></luxframe-icon-input>
       <p class="hint muted">
-        Any Material Design icon. Left empty, it shows
+        Type part of a name, such as coffee, to find one. Left empty, it shows
         ${kind === 'media' ? 'a speaker, or the artwork playing' : 'its own'}.
       </p>
 

@@ -5,7 +5,11 @@ import { icon, type IconName } from './icons';
 import type { HomeAssistant, PageConfig } from './types';
 
 // The page bar along the bottom, with `navigation: bar`: each page's icon and
-// name, in place of the page dots.
+// name, in place of the page dots; with `navigation: icons`, the icons alone.
+
+/** Whether the frame shows the page bar rather than dots. */
+export const hasPageBar = (config: { navigation?: string } | undefined): boolean =>
+  config?.navigation === 'bar' || config?.navigation === 'icons';
 
 /** Each kind of page's icon: Home Assistant's, and LuxFrame's own where that isn't there. */
 const PAGE_ICONS: Record<PageConfig['type'], [string, IconName]> = {

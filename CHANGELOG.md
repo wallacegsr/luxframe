@@ -6,6 +6,15 @@ All notable changes to LuxFrame are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `navigation: icons` shows the page bar's icons without their names, as
+  "A bar of icons alone" under Customize → Pages.
+- The Icon fields, for a page in the page bar and for a quick panel item,
+  list the icons matching what you type: "cof" finds mdi:coffee and
+  mdi:coffee-maker, and "cup" finds them by keyword. They search every icon
+  Home Assistant has, with any custom icon sets.
+
 ## [0.20.1] - 2026-11-30
 
 ### Added

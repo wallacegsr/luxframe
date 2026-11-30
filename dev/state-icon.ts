@@ -122,3 +122,31 @@ class DevIcon extends LitElement {
 
 customElements.define('ha-state-icon', DevStateIcon);
 customElements.define('ha-icon', DevIcon);
+
+// Home Assistant serves its icon list at /static/mdi/iconList.json, which the
+// icon field searches; stand in for it with a few icons, some named for words.
+const ICON_LIST = [
+  ['coffee', ['cup', 'drink', 'tea']],
+  ['coffee-maker', ['espresso', 'machine']],
+  ['coffee-outline', ['cup', 'drink', 'tea']],
+  ['coffee-to-go', ['takeaway', 'cup']],
+  ['cog', ['settings', 'gear']],
+  ['sofa', ['couch', 'living room']],
+  ['sofa-outline', ['couch', 'living room']],
+  ['home', ['house']],
+  ['lightbulb', ['idea', 'bulb', 'light']],
+  ['lightbulb-group', ['bulbs', 'lights']],
+  ['fan', []],
+  ['television', ['tv']],
+  ['bed', ['bedroom', 'sleep']],
+  ['shower', ['bathroom']],
+  ['silverware-fork-knife', ['kitchen', 'dining', 'cutlery']],
+  ['cctv', ['camera', 'security']],
+  ['flower', ['garden']],
+].map(([name, keywords]) => ({ name, keywords }));
+
+const realFetch = window.fetch.bind(window);
+window.fetch = (input: RequestInfo | URL, init?: RequestInit) =>
+  String(input) === '/static/mdi/iconList.json'
+    ? Promise.resolve(new Response(JSON.stringify(ICON_LIST), { headers: { 'Content-Type': 'application/json' } }))
+    : realFetch(input, init);

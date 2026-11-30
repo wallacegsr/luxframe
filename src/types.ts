@@ -562,9 +562,9 @@ export interface LuxFrameConfig {
   corner_radius?: number;
   /**
    * How to move between pages besides swiping: `dots` (default) along the
-   * bottom, or a `bar` of each page's icon and name.
+   * bottom, a `bar` of each page's icon and name, or a bar of `icons` alone.
    */
-  navigation?: 'dots' | 'bar';
+  navigation?: 'dots' | 'bar' | 'icons';
   /** Badges on every page that has a title bar, after the page's own. */
   badges?: Badge[];
   /** Where badges sit in the title bar, on pages that don't say. Default `right`. */
