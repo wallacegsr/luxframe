@@ -13,6 +13,11 @@ All notable changes to LuxFrame are recorded here. The format follows
   lists what's counted, with a button to turn them all off, lock them all
   or pause them all. Add one under **+ Badge**, or with `count: lights` in
   a badge's YAML.
+- A dock in place of the page dots, with `navigation: dock` or under
+  Customize → Pages: each page's icon and name along the bottom, the one
+  showing lit, to go straight to any page. Icons alone on a phone. Each kind
+  of page has an icon; `icon` on a page, or This page in Customize, gives it
+  another.
 
 ## [0.19.0] - 2026-11-29
 

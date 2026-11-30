@@ -207,7 +207,7 @@ export class LuxFrameHomePage extends LitElement {
     sectionLabel,
     css`
       :host {
-        padding-bottom: max(var(--lf-pad), 48px);
+        padding-bottom: max(var(--lf-pad), var(--lf-nav-room, 48px));
       }
 
       h3 {

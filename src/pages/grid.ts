@@ -541,8 +541,8 @@ export class LuxFrameGrid extends LitElement {
       :host {
         display: flex;
         flex-direction: column;
-        /* Keep the last row clear of the page dots. */
-        padding-bottom: max(var(--lf-pad), 48px);
+        /* Keep the last row clear of the page dots or dock. */
+        padding-bottom: max(var(--lf-pad), var(--lf-nav-room, 48px));
       }
 
       .head {
@@ -552,7 +552,7 @@ export class LuxFrameGrid extends LitElement {
       /* Inside a page of its own: room around the cells for the edit handles. */
       :host([bare]),
       :host([bare][editing]) {
-        padding: 10px 10px max(var(--lf-pad), 48px);
+        padding: 10px 10px max(var(--lf-pad), var(--lf-nav-room, 48px));
         margin: -10px -10px 0;
       }
 

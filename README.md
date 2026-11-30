@@ -32,7 +32,7 @@ dashboard.
 
 LuxFrame is a single Lovelace card that fills a panel view. Pages swipe with
 native scroll-snap, so it feels right on touch and also works with a trackpad,
-the page dots, or the arrow keys.
+the page dots (or a [dock](#the-dock) of every page), or the arrow keys.
 
 ![The "At a glance" page: a calendar, what's playing, lights, the sun and a shopping list](docs/screenshots/glance.webp)
 
@@ -221,6 +221,27 @@ Any page can have `hidden: true` to keep it in the config but out of the frame.
 The frame opens on the first page, and goes back to it after `home_after`
 seconds without a touch (`0` turns that off); `home: true` on another page makes
 that one the start page instead.
+
+#### The dock
+
+`navigation: dock` puts a dock along the bottom in place of the page dots:
+each page's icon and name, the one showing lit. Tap one to go straight to
+that page. On a phone the dock shows the icons alone, and when there are
+more pages than fit, it scrolls, keeping the page showing in view. Each kind
+of page has its own icon; `icon` on a page gives it another, such as
+`mdi:sofa`. Both are under Customize: the dock under **Pages**, a page's
+icon under **This page**.
+
+```yaml
+type: custom:luxframe-card
+navigation: dock
+pages:
+  - type: home
+  - type: room
+    title: Kitchen
+    icon: mdi:silverware-fork-knife
+  - type: cameras
+```
 
 ### Home page
 
@@ -920,6 +941,7 @@ says in place of the entity's name and state.
 | `alerts`     | none                                       | [Alerts](#alerts): entities that raise a banner on every page. |
 | `height`     | `calc(100dvh - var(--header-height, 0px))` | Becomes `100dvh` when Kiosk Satellite hides HA's header. |
 | `quick_panel` | on: what's playing, nothing pinned        | `dock`, `pinned`, `brightness`, `media_player`; `false` turns the panel off. See [Quick panel](#quick-panel-and-assist). |
+| `navigation` | `dots`                                     | `dock` shows a [dock](#the-dock) of every page's icon and name in place of the page dots. Also under Customize → Pages. |
 | `badges`     | none                                       | [Badges](#badges) on every page with a title bar.    |
 | `badge_align` | `right`                                   | `left`, `center` or `right`: where badges sit in the title bar. A page's own `badge_align` wins. |
 | `badge_style` | `pill`                                    | `plain` shows badges with no background. A page's own `badge_style` wins. |

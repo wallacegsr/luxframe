@@ -122,7 +122,7 @@ export class LuxFrameCalendarPage extends LitElement {
     glass,
     css`
       :host {
-        padding-bottom: max(var(--lf-pad), 48px);
+        padding-bottom: max(var(--lf-pad), var(--lf-nav-room, 48px));
       }
 
       /* Inside a detail sheet, which has its own padding and title. */

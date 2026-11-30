@@ -32,6 +32,11 @@ const THEMES: Array<{ value: NonNullable<LuxFrameConfig['theme']>; label: string
   { value: 'ha', label: 'HA theme' },
 ];
 
+const NAVIGATION: Array<{ value: NonNullable<LuxFrameConfig['navigation']>; label: string }> = [
+  { value: 'dots', label: 'Dots' },
+  { value: 'dock', label: 'A dock of every page' },
+];
+
 const TILE_STYLES: Array<{ value: NonNullable<LuxFrameConfig['tile_style']>; label: string }> = [
   { value: 'center', label: 'Centered' },
   { value: 'corner', label: 'Icon in the corner' },
@@ -200,7 +205,7 @@ export class LuxFrameCustomize extends LitElement {
    */
   private _setPage(
     index: number,
-    changes: Partial<GridPageConfig> & PhotoSettings & { hidden?: boolean; home?: boolean },
+    changes: Partial<GridPageConfig> & PhotoSettings & { hidden?: boolean; home?: boolean; icon?: string },
     exact = false,
   ): void {
     const pages = [...this.config!.pages];
@@ -460,6 +465,24 @@ export class LuxFrameCustomize extends LitElement {
     return { badge_align: this.config!.badge_align ?? 'right', badge_style: this.config!.badge_style ?? 'pill' };
   }
 
+  /** With the dock, the page's icon in it. */
+  private _renderDockIcon() {
+    const page = this.config!.pages[this.page];
+    if (!page || this.config!.navigation !== 'dock') return nothing;
+    return html`<h3>In the dock</h3>
+      <div class="group">
+        <label class="line tall">
+          <span class="line-text">Icon<span class="sub">Any of Home Assistant's, such as mdi:sofa</span></span>
+          <input
+            type="text"
+            placeholder="For its kind of page"
+            .value=${page.icon ?? ''}
+            @change=${(e: Event) => this._setPage(this.page, { icon: (e.target as HTMLInputElement).value.trim() || undefined })}
+          />
+        </label>
+      </div>`;
+  }
+
   private _renderThisPage() {
     const page = this.config!.pages[this.page];
     if (!page) return nothing;
@@ -587,6 +610,12 @@ export class LuxFrameCustomize extends LitElement {
               ${suggestions.length} ${suggestions.length === 1 ? 'room' : 'rooms'} from Home Assistant
             </button>`
           : nothing}
+      </div>
+      <h3>Moving between pages</h3>
+      <div class="group">
+        ${this._select('Shown along the bottom', NAVIGATION, this.config!.navigation ?? 'dots', (v) =>
+          this._set({ navigation: v === 'dots' ? undefined : (v as LuxFrameConfig['navigation']) }),
+          'Pages also change with a swipe')}
       </div>
       <h3>When nobody’s touching it</h3>
       <div class="group">
@@ -844,7 +873,7 @@ export class LuxFrameCustomize extends LitElement {
   private _renderSection(section: CustomizeSection) {
     switch (section) {
       case 'page':
-        return this._renderThisPage();
+        return html`${this._renderDockIcon()}${this._renderThisPage()}`;
       case 'pages':
         return this._renderPages();
       case 'quick':

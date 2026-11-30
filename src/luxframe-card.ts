@@ -1,6 +1,7 @@
 import { LitElement, css, html, nothing, type PropertyValues } from 'lit';
 import { activeAlerts, alertOf } from './alerts';
 import { badgeItems, compactBadge, normalizeBadge } from './badges';
+import { pageIcon, pageName } from './nav';
 import { COUNTS, isCountKind } from './counts';
 import { define } from './define';
 import { hasPopover, type Anchor } from './detail/popover';
@@ -396,12 +397,23 @@ export class LuxFrameCard extends LitElement {
     this._measureTop();
     this.toggleAttribute('dark', this._isDark);
     this.toggleAttribute('ha-theme', this._shown?.theme === 'ha');
+    this.toggleAttribute('nav-dock', this._shown?.navigation === 'dock');
     const style = this._shown?.style ?? 'auto';
     this.toggleAttribute('flat', style === 'flat' || (style === 'auto' && this._slow));
     if (changed.has('_config') || changed.has('_draft')) {
       this.goTo(Math.min(this._index, this._pages.length - 1), false);
       this._applyTint();
     }
+    if (changed.has('_index')) this._showStop();
+  }
+
+  /** Scrolls the dock, when it has more pages than fit, to the one showing. */
+  private _showStop(): void {
+    const dock = this.renderRoot.querySelector<HTMLElement>('.nav-dock');
+    const stop = dock?.querySelector<HTMLElement>('.stop.on');
+    if (!dock || !stop || dock.scrollWidth <= dock.clientWidth) return;
+    const left = stop.offsetLeft - (dock.clientWidth - stop.offsetWidth) / 2;
+    dock.scrollTo({ left: Math.max(0, left), behavior: 'smooth' });
   }
 
   private _applyTint(): void {
@@ -1400,7 +1412,21 @@ export class LuxFrameCard extends LitElement {
             `,
           )}
         </div>
-        ${visible.length > 1
+        ${visible.length > 1 && config.navigation === 'dock'
+          ? html`<nav class="nav-dock" aria-label="Pages">
+              ${visible.map(({ page }, n) => {
+                const name = pageName(page);
+                return html`<button
+                  class=${n === this._index ? 'stop on' : 'stop'}
+                  aria-label=${name}
+                  aria-current=${n === this._index ? 'page' : 'false'}
+                  @click=${() => this.goTo(n)}
+                >
+                  ${pageIcon(page)}<span class="stop-name">${name}</span>
+                </button>`;
+              })}
+            </nav>`
+          : visible.length > 1
           ? html`
               <nav class="dots">
                 ${visible.map(
@@ -1550,6 +1576,97 @@ export class LuxFrameCard extends LitElement {
         background: color-mix(in srgb, var(--lf-sheet) 55%, transparent);
         -webkit-backdrop-filter: var(--lf-blur);
         backdrop-filter: var(--lf-blur);
+      }
+
+      /* The dock: each page's icon and name, in place of the dots. */
+      :host([nav-dock]) {
+        --lf-nav-room: 96px;
+      }
+
+      .nav-dock {
+        position: absolute;
+        left: 50%;
+        bottom: 12px;
+        transform: translateX(-50%);
+        z-index: 2;
+        display: flex;
+        gap: 2px;
+        max-width: calc(100% - 24px);
+        padding: 6px;
+        box-sizing: border-box;
+        border-radius: 24px;
+        overflow-x: auto;
+        scrollbar-width: none;
+        background: color-mix(in srgb, var(--lf-sheet) 62%, transparent);
+        -webkit-backdrop-filter: var(--lf-blur);
+        backdrop-filter: var(--lf-blur);
+        box-shadow: 0 8px 28px rgb(0 0 0 / 18%);
+      }
+
+      .nav-dock::-webkit-scrollbar {
+        display: none;
+      }
+
+      .stop {
+        flex: none;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 3px;
+        min-width: 68px;
+        height: 60px;
+        padding: 0 10px;
+        border: 0;
+        border-radius: 18px;
+        background: none;
+        color: var(--lf-muted);
+        font: 500 12px var(--lf-font);
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+        --mdc-icon-size: 24px;
+        transition:
+          background var(--lf-move),
+          color var(--lf-move),
+          transform var(--lf-fast);
+      }
+
+      .stop svg {
+        width: 24px;
+        height: 24px;
+      }
+
+      .stop:active {
+        transform: scale(0.94);
+      }
+
+      .stop.on {
+        background: color-mix(in srgb, var(--lf-text) 12%, transparent);
+        color: var(--lf-text);
+      }
+
+      .stop-name {
+        max-width: 88px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      /* On a phone the dock is icons alone, so more pages fit. */
+      @media (max-width: 599px), (max-height: 599px) {
+        :host([nav-dock]) {
+          --lf-nav-room: 72px;
+        }
+
+        .stop {
+          min-width: 48px;
+          height: 46px;
+          padding: 0 8px;
+        }
+
+        .stop-name {
+          display: none;
+        }
       }
 
       .dot {

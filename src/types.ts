@@ -507,6 +507,8 @@ export type PageConfig = (
   hidden?: boolean;
   /** The page the frame opens on and goes back to when idle. Default: the first. */
   home?: boolean;
+  /** Its icon in the dock, with `navigation: dock`, such as `mdi:sofa`. Default: one for its kind. */
+  icon?: string;
 };
 
 /** Something that shows a banner on every page while it needs attention. */
@@ -549,6 +551,11 @@ export interface LuxFrameConfig {
   tile_style?: 'center' | 'corner' | 'state';
   /** How round the corners of tiles, panels and sheets are, in px; 0 is square. Defaults to the theme's: 22, or the HA theme's card radius. */
   corner_radius?: number;
+  /**
+   * How to move between pages besides swiping: `dots` (default) along the
+   * bottom, or a `dock` of each page's icon and name.
+   */
+  navigation?: 'dots' | 'dock';
   /** Badges on every page that has a title bar, after the page's own. */
   badges?: Badge[];
   /** Where badges sit in the title bar, on pages that don't say. Default `right`. */

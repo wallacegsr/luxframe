@@ -86,16 +86,16 @@ const FIT = css`
     padding-left: 16px !important;
   }
 
-  /* Room under the last card for the frame's page dots. */
+  /* Room under the last card for the frame's page dots or dock. */
   .content {
-    padding-bottom: 64px !important;
+    padding-bottom: calc(var(--lf-nav-room, 48px) + 16px) !important;
   }
 
   /*
    * On a phone-sized screen the panel docks its tabs to the bottom with
    * position: fixed, which would float them over every page of the frame.
    * Here they stick to the bottom of this page instead, with room under them
-   * for the page dots.
+   * for the page dots or dock.
    */
   @media (max-width: 720px) {
     :host {
@@ -117,7 +117,7 @@ const FIT = css`
       left: auto !important;
       right: auto !important;
       bottom: 0;
-      padding-bottom: calc(38px + env(safe-area-inset-bottom, 0px)) !important;
+      padding-bottom: calc(var(--lf-nav-room, 48px) - 10px + env(safe-area-inset-bottom, 0px)) !important;
     }
   }
 `;

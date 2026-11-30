@@ -23,6 +23,14 @@ function mdi(name = ''): unknown {
   if (name === 'mdi:coffee') return draw(EXTRA.coffee);
   if (name.includes('lightbulb')) return icon('bulb');
   if (name === 'mdi:fan') return icon('fan');
+  if (name === 'mdi:home') return icon('room');
+  if (name === 'mdi:sofa') return icon('room');
+  if (name === 'mdi:view-dashboard') return icon('grid');
+  if (name === 'mdi:clock-outline') return icon('clock');
+  if (name === 'mdi:calendar') return icon('calendar');
+  if (name === 'mdi:cctv') return icon('camera');
+  if (name === 'mdi:image-multiple') return icon('photo');
+  if (name === 'mdi:palette') return icon('sun');
   if (name === 'mdi:play') return icon('play');
   if (name === 'mdi:toggle-switch') return icon('power');
   if (name === 'mdi:lock-open-variant') return draw(EXTRA.unlock);
