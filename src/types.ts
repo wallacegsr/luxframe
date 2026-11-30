@@ -514,6 +514,10 @@ export type PageConfig = (
   home?: boolean;
   /** Its icon in the page bar, with `navigation: bar`, such as `mdi:sofa`. Default: one for its kind. */
   icon?: string;
+  /** Its name in the page bar, in place of its title, so a page can go untitled and still be named there. */
+  bar_name?: string;
+  /** `false` leaves it out of the page bar; it's still a swipe away. */
+  in_bar?: boolean;
 };
 
 /** Something that shows a banner on every page while it needs attention. */

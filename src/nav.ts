@@ -65,7 +65,7 @@ export function pageMdi(page: PageConfig, hass: HomeAssistant | undefined): stri
 const chosen = new WeakMap<PageConfig, { areas: HomeAssistant['areas']; mdi: string }>();
 
 function suggestedMdi(page: PageConfig, hass: HomeAssistant | undefined): string {
-  const title = ((page as { title?: string }).title ?? '').trim();
+  const title = (page.bar_name ?? (page as { title?: string }).title ?? '').trim();
   if (title) {
     const area = findArea(hass, title);
     if (area?.icon) return area.icon;
@@ -76,10 +76,10 @@ function suggestedMdi(page: PageConfig, hass: HomeAssistant | undefined): string
   return (PAGE_ICONS[page.type] ?? ['mdi:card-outline'])[0];
 }
 
-/** A page's name in the page bar: its title, or its kind's. */
+/** A page's name in the page bar: its own name there, its title, or its kind's. */
 export function pageName(page: PageConfig): string {
   const title = (page as { title?: string }).title;
-  return title || TITLE_DEFAULTS[page.type] || kindLabel(page);
+  return page.bar_name?.trim() || title || TITLE_DEFAULTS[page.type] || kindLabel(page);
 }
 
 /** A page's icon in the page bar. */

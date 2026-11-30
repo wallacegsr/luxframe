@@ -1415,6 +1415,7 @@ export class LuxFrameCard extends LitElement {
         ${visible.length > 1 && config.navigation === 'bar'
           ? html`<nav class="page-bar" aria-label="Pages">
               ${visible.map(({ page }, n) => {
+                if (page.in_bar === false) return nothing;
                 const name = pageName(page);
                 return html`<button
                   class=${n === this._index ? 'stop on' : 'stop'}

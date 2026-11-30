@@ -6,6 +6,13 @@ All notable changes to LuxFrame are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- A page's name in the page bar can differ from its title: `bar_name` names
+  it in the bar alone, so a page with no title no longer shows as "Tiles".
+  `in_bar: false` leaves a page out of the bar. Both are under Customize →
+  This page.
+
 ## [0.20.0] - 2026-11-29
 
 ### Added

@@ -232,14 +232,26 @@ more pages than fit, it scrolls, keeping the page showing in view.
 A page's icon is the area's icon from Home Assistant when its title names
 an area, else one its title suggests ("Kitchen", "Bedroom", "Garden",
 "Energy"…), else its kind's. `icon` on a page gives it another, such as
-`mdi:sofa`. Both are under Customize: the bar under **Pages**, a page's icon
-under **This page**.
+`mdi:sofa`.
+
+A page's name in the bar is its title, else its kind's. `bar_name` names it
+in the bar alone, so a page of tiles can be called "Lights" there and still
+show no title of its own; its icon follows that name too. `in_bar: false`
+leaves a page out of the bar, though it's still a swipe away.
+
+All of it is under Customize: the bar under **Pages**; a page's name, icon
+and place in the bar under **This page**.
 
 ```yaml
 type: custom:luxframe-card
 navigation: bar
 pages:
   - type: home
+  - type: grid
+    bar_name: Lights
+    tiles: []
+  - type: clock
+    in_bar: false
   - type: room
     title: Kitchen
     icon: mdi:silverware-fork-knife

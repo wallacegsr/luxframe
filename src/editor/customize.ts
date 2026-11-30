@@ -7,6 +7,7 @@ import { define } from '../define';
 import { zoomOf } from '../zoom';
 import { domainOf, resolve } from '../entity';
 import { icon, type IconName } from '../icons';
+import { pageName } from '../nav';
 import { cssUrl } from '../theme';
 import type {
   BadgeLook,
@@ -205,7 +206,7 @@ export class LuxFrameCustomize extends LitElement {
    */
   private _setPage(
     index: number,
-    changes: Partial<GridPageConfig> & PhotoSettings & { hidden?: boolean; home?: boolean; icon?: string },
+    changes: Partial<GridPageConfig> & PhotoSettings & { hidden?: boolean; home?: boolean; icon?: string; bar_name?: string; in_bar?: boolean },
     exact = false,
   ): void {
     const pages = [...this.config!.pages];
@@ -469,8 +470,21 @@ export class LuxFrameCustomize extends LitElement {
   private _renderBarIcon() {
     const page = this.config!.pages[this.page];
     if (!page || this.config!.navigation !== 'bar') return nothing;
+    const shown = page.in_bar !== false;
     return html`<h3>In the page bar</h3>
       <div class="group">
+        ${this._switch('Show it in the page bar', shown, (on) => this._setPage(this.page, { in_bar: on ? undefined : false }, true),
+          shown ? undefined : 'Still a swipe away')}
+        ${shown
+          ? html`<label class="line tall">
+          <span class="line-text">Name<span class="sub">Shown only in the bar, so the page can stay untitled</span></span>
+          <input
+            type="text"
+            placeholder=${pageName({ ...page, bar_name: undefined } as PageConfig)}
+            .value=${page.bar_name ?? ''}
+            @change=${(e: Event) => this._setPage(this.page, { bar_name: (e.target as HTMLInputElement).value.trim() || undefined })}
+          />
+        </label>
         <label class="line tall">
           <span class="line-text">Icon<span class="sub">Any of Home Assistant's, such as mdi:sofa</span></span>
           <input
@@ -479,7 +493,8 @@ export class LuxFrameCustomize extends LitElement {
             .value=${page.icon ?? ''}
             @change=${(e: Event) => this._setPage(this.page, { icon: (e.target as HTMLInputElement).value.trim() || undefined })}
           />
-        </label>
+        </label>`
+          : nothing}
       </div>`;
   }
 
