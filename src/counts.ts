@@ -100,7 +100,7 @@ export const COUNTS: Record<CountKind, CountDef> = {
 export const COUNT_KINDS = Object.keys(COUNTS) as CountKind[];
 
 export function isCountKind(value: unknown): value is CountKind {
-  return typeof value === 'string' && value in COUNTS;
+  return typeof value === 'string' && Object.prototype.hasOwnProperty.call(COUNTS, value);
 }
 
 /** What a count badge counts: a kind, in one room or the whole home. */

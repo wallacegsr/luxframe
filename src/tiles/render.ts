@@ -31,7 +31,7 @@ export function renderTile(hass: HomeAssistant | undefined, tile: GridTileConfig
   const type = tile.type ?? 'entity';
   // Until Home Assistant's states arrive, a tile shows its shape; a clock needs none.
   if (isLoading(hass) && type !== 'clock' && type !== 'analog-clock') {
-    return html`<luxframe-skeleton size=${size}></luxframe-skeleton>`;
+    return html`<luxframe-skeleton></luxframe-skeleton>`;
   }
   const tag = TILE_TAGS[type];
   if (tag) return staticHtml`<${tag} .hass=${hass} .config=${tile} size=${size}></${tag}>`;

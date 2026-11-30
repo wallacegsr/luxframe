@@ -53,6 +53,18 @@ const TITLE_ICONS: Array<[RegExp, string]> = ([
  */
 export function pageMdi(page: PageConfig, hass: HomeAssistant | undefined): string {
   if (page.icon) return page.icon;
+  // The frame draws the bar on every update; work it out again only when the
+  // page or the areas change.
+  const known = chosen.get(page);
+  if (known && known.areas === hass?.areas) return known.mdi;
+  const mdi = suggestedMdi(page, hass);
+  chosen.set(page, { areas: hass?.areas, mdi });
+  return mdi;
+}
+
+const chosen = new WeakMap<PageConfig, { areas: HomeAssistant['areas']; mdi: string }>();
+
+function suggestedMdi(page: PageConfig, hass: HomeAssistant | undefined): string {
   const title = ((page as { title?: string }).title ?? '').trim();
   if (title) {
     const area = findArea(hass, title);

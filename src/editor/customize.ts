@@ -466,7 +466,7 @@ export class LuxFrameCustomize extends LitElement {
   }
 
   /** With the page bar, the page's icon in it. */
-  private _renderDockIcon() {
+  private _renderBarIcon() {
     const page = this.config!.pages[this.page];
     if (!page || this.config!.navigation !== 'bar') return nothing;
     return html`<h3>In the page bar</h3>
@@ -873,7 +873,7 @@ export class LuxFrameCustomize extends LitElement {
   private _renderSection(section: CustomizeSection) {
     switch (section) {
       case 'page':
-        return html`${this._renderDockIcon()}${this._renderThisPage()}`;
+        return html`${this._renderBarIcon()}${this._renderThisPage()}`;
       case 'pages':
         return this._renderPages();
       case 'quick':

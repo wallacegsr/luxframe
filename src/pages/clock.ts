@@ -131,7 +131,8 @@ export class LuxFrameClock extends LitElement {
       .build {
         position: absolute;
         right: 16px;
-        bottom: 14px;
+        /* Above the page bar, when there is one. */
+        bottom: var(--lf-nav-room, 14px);
         font-size: 11px;
         color: var(--lf-faint);
       }

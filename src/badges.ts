@@ -5,8 +5,8 @@ import { findArea } from './data';
 import { define } from './define';
 import { domainOf, isActive, isGuardedCover, openDetail, openView, resolve, stateLabel, tapAction } from './entity';
 import { stateIcon } from './icon';
-import { isLoading } from './skeleton';
 import { icon } from './icons';
+import { isLoading } from './skeleton';
 import type { Badge, BadgeConfig, HassEntity, HomeAssistant, LuxFrameConfig, PageConfig } from './types';
 
 /** Where a badge lives: the page's own list, the frame's list, or a room's `sensors`. */
@@ -279,9 +279,20 @@ export class LuxFrameBadges extends LitElement {
     const glyph = customElements.get('ha-icon')
       ? html`<ha-icon .icon=${badge.icon ?? def.mdi}></ha-icon>`
       : icon(def.glyph, 20);
+    return this._button(
+      item,
+      `count ${n ? 'on' : ''} ${shows && n ? '' : 'unmet'} ${showIcon ? '' : 'no-icon'}`,
+      label,
+      html`${showIcon ? html`<span class="icon">${glyph}</span>` : nothing}<span class="label">${label}</span>`,
+      `--lf-count-tint: ${def.tint}`,
+    );
+  }
+
+  /** A badge's button: a tap, and a hold that starts editing. */
+  private _button(item: BadgeItem, classes: string, label: string, content: unknown, style = '') {
     return html`<button
-      class="badge count ${n ? 'on' : ''} ${shows && n ? '' : 'unmet'} ${showIcon ? '' : 'no-icon'}"
-      style="--lf-count-tint: ${def.tint}"
+      class="badge ${classes}"
+      style=${style}
       aria-label=${label}
       @pointerdown=${this._down}
       @pointermove=${this._move}
@@ -291,8 +302,7 @@ export class LuxFrameBadges extends LitElement {
       @contextmenu=${(e: Event) => e.preventDefault()}
       @click=${() => this._tap(item)}
     >
-      ${showIcon ? html`<span class="icon">${glyph}</span>` : nothing}
-      <span class="label">${label}</span>
+      ${content}
     </button>`;
   }
 
@@ -337,20 +347,13 @@ export class LuxFrameBadges extends LitElement {
           : label
             ? html`<span class="label">${label}</span>`
             : nothing;
-    return html`<button
-      class="badge ${active ? 'on' : ''} ${runs ? 'runs' : ''} ${done ? 'done' : ''} ${shows ? '' : 'unmet'}
-        ${text === nothing ? 'bare' : ''} ${showIcon ? '' : 'no-icon'}"
-      aria-label=${runs ? `${name}${done ? ', done' : ''}` : `${name}: ${state}`}
-      @pointerdown=${this._down}
-      @pointermove=${this._move}
-      @pointerup=${this._up}
-      @pointercancel=${this._up}
-      @pointerleave=${this._up}
-      @contextmenu=${(e: Event) => e.preventDefault()}
-      @click=${() => this._tap(item)}
-    >
-      ${showIcon ? html`<span class="icon">${iconHtml}</span>` : nothing} ${text}
-    </button>`;
+    return this._button(
+      item,
+      `${active ? 'on' : ''} ${runs ? 'runs' : ''} ${done ? 'done' : ''} ${shows ? '' : 'unmet'}
+        ${text === nothing ? 'bare' : ''} ${showIcon ? '' : 'no-icon'}`,
+      runs ? `${name}${done ? ', done' : ''}` : `${name}: ${state}`,
+      html`${showIcon ? html`<span class="icon">${iconHtml}</span>` : nothing} ${text}`,
+    );
   }
 
   protected render() {

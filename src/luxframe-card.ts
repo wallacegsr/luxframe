@@ -1,7 +1,6 @@
 import { LitElement, css, html, nothing, type PropertyValues } from 'lit';
 import { activeAlerts, alertOf } from './alerts';
 import { badgeItems, compactBadge, normalizeBadge } from './badges';
-import { pageIcon, pageName } from './nav';
 import { COUNTS, isCountKind } from './counts';
 import { define } from './define';
 import { hasPopover, type Anchor } from './detail/popover';
@@ -17,6 +16,7 @@ import { normalizeTile, starterPages, tileLabel } from './editor/layout';
 import { clearLocal, describe, loadLocal, save, stableJson } from './editor/store';
 import { openMoreInfo, resolve, type DetailView } from './entity';
 import { kiosk, onKiosk, type KioskTheme } from './kiosk';
+import { pageIcon, pageName } from './nav';
 import './quick/assist';
 import { compactDock, dockOf, normalizeDock, toDockItem } from './quick/dock';
 import './quick/panel';

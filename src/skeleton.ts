@@ -8,7 +8,10 @@ import type { HomeAssistant } from './types';
 
 /** Whether Home Assistant's states have yet to arrive. */
 export function isLoading(hass: HomeAssistant | undefined): boolean {
-  return !hass?.states || Object.keys(hass.states).length === 0;
+  if (!hass?.states) return true;
+  // Every tile asks on every update, so stop at the first state.
+  for (const _ in hass.states) return false;
+  return true;
 }
 
 /** The shimmer on a placeholder's bars; give the bars the class `bone`. */
@@ -71,25 +74,10 @@ export const boneLineStyles = [
   `,
 ];
 
-/**
- * A tile still loading: an icon's place and two lines of text, in the tile's
- * glass, shimmering. With `bare` it's only the inside, for a tile that draws
- * its own glass.
- */
+/** A tile still loading: an icon's place and two lines of text, in the tile's glass, shimmering. */
 export class LuxFrameSkeleton extends LitElement {
-  static properties = {
-    bare: { type: Boolean, reflect: true },
-  };
-
-  declare bare: boolean;
-
-  constructor() {
-    super();
-    this.bare = false;
-  }
-
   protected render() {
-    return html`<div class="tile ${this.bare ? '' : 'glass'}" role="status" aria-label="Loading">
+    return html`<div class="tile glass" role="img" aria-label="Loading">
       <div class="bone chip"></div>
       <div class="words">
         <div class="bone name"></div>

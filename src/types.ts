@@ -348,7 +348,10 @@ export interface BadgeConfig {
   count?: CountKind;
   /** With `count`, counts in this area only, by its name or id. */
   area?: string;
-  /** Shown before the state; a run-something badge shows it alone. */
+  /**
+   * Shown before the state; a run-something badge shows it alone. On a
+   * count badge, the words after the number.
+   */
   name?: string;
   icon?: string;
   /**
