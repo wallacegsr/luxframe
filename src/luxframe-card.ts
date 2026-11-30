@@ -1,6 +1,7 @@
 import { LitElement, css, html, nothing, type PropertyValues } from 'lit';
 import { activeAlerts, alertOf } from './alerts';
 import { badgeItems, compactBadge, normalizeBadge } from './badges';
+import { COUNTS, isCountKind } from './counts';
 import { define } from './define';
 import { hasPopover, type Anchor } from './detail/popover';
 import './editor/badge-editor';
@@ -30,6 +31,7 @@ import type {
   Badge,
   BadgeConfig,
   BadgeLook,
+  CountKind,
   GridPageConfig,
   GridTileConfig,
   HomeAssistant,
@@ -1040,6 +1042,13 @@ export class LuxFrameCard extends LitElement {
     }
   }
 
+  /** Adds a badge to a page and goes straight on to its settings: a tap, a name, every page. */
+  private _addBadge(page: number, badge: Badge): void {
+    const badges = [...this._badgesOf(page, 'page'), badge];
+    this._setBadges(page, 'page', badges);
+    this._sheet = { kind: 'badge', page, scope: 'page', index: badges.length - 1 };
+  }
+
   private _picked(tile: GridTileConfig | string, edit = false): void {
     const sheet = this._sheet;
     if (sheet?.kind === 'dock-add' && this._draft) {
@@ -1070,11 +1079,7 @@ export class LuxFrameCard extends LitElement {
     }
     if (sheet?.kind === 'badge-add') {
       const entity = typeof tile === 'string' ? tile : 'entity' in tile ? tile.entity : undefined;
-      if (!entity) return;
-      const badges = [...this._badgesOf(sheet.page, 'page'), entity];
-      this._setBadges(sheet.page, 'page', badges);
-      // Straight on to its settings: a tap, a name, every page.
-      this._sheet = { kind: 'badge', page: sheet.page, scope: 'page', index: badges.length - 1 };
+      if (entity) this._addBadge(sheet.page, entity);
       return;
     }
     if (!sheet || (sheet.kind !== 'add' && sheet.kind !== 'replace')) return;
@@ -1195,6 +1200,8 @@ export class LuxFrameCard extends LitElement {
     }
     if (sheet.kind === 'badge-add') {
       return html`<luxframe-sheet heading="Add a badge" @close=${close}>
+        <luxframe-count-picker @pick=${(e: CustomEvent<CountKind>) => this._addBadge(sheet.page, { count: e.detail })}>
+        </luxframe-count-picker>
         <luxframe-picker .hass=${this.hass} entities-only
           @pick=${(e: CustomEvent) => this._picked(e.detail.tile)}></luxframe-picker>
       </luxframe-sheet>`;
@@ -1205,7 +1212,9 @@ export class LuxFrameCard extends LitElement {
       if (raw === undefined) return nothing;
       const badge = normalizeBadge(raw);
       const on = (e: CustomEvent) => this._badgeSheetEvent(sheet, e);
-      const heading = badge.name ?? (badge.entity ? resolve(this.hass, badge.entity).name : (badge.action ?? 'Badge'));
+      const heading = isCountKind(badge.count)
+        ? `Count: ${COUNTS[badge.count].title.toLowerCase()}`
+        : (badge.name ?? (badge.entity ? resolve(this.hass, badge.entity).name : (badge.action ?? 'Badge')));
       return html`<luxframe-sheet heading=${heading} @close=${close}>
         <luxframe-badge-editor
           .hass=${this.hass}

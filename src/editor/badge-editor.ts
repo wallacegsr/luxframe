@@ -1,9 +1,10 @@
 import { parseYaml, toYaml, yamlError } from './yaml';
 import { LitElement, css, html, nothing, type PropertyValues } from 'lit';
-import { TOGGLEABLE, badgeRuns, badgeState } from '../badges';
+import { TOGGLEABLE, badgeCount, badgeRuns, badgeState } from '../badges';
+import { COUNTS, COUNT_KINDS, countLabel, isCountKind } from '../counts';
 import { define } from '../define';
 import { domainOf, resolve } from '../entity';
-import type { BadgeConfig, HomeAssistant } from '../types';
+import type { BadgeConfig, CountKind, HomeAssistant } from '../types';
 import { editorStyles } from './sheet';
 
 /**
@@ -127,9 +128,54 @@ export class LuxFrameBadgeEditor extends LitElement {
     this._fire('change', next);
   }
 
+  /** A count badge's own settings: what it counts, where, and its words. */
+  private _renderCount(badge: BadgeConfig & { count: CountKind }) {
+    const areas = Object.values(this.hass?.areas ?? {}).sort((a, b) => a.name.localeCompare(b.name));
+    const n = badgeCount(this.hass, badge) ?? 0;
+    const showIcon = badge.show_icon !== false;
+    return html`
+      <h3>Counts</h3>
+      <div class="row" role="group" aria-label="Counts">
+        ${COUNT_KINDS.map(
+          (kind) => html`<button class="chip ${badge.count === kind ? 'on' : ''}" aria-pressed=${badge.count === kind}
+            @click=${() => this._set({ count: kind })}>${COUNTS[kind].title}</button>`,
+        )}
+      </div>
+      <p class="hint muted">Now: ${countLabel(badge.count, n, badge.name)}${n ? '' : ', so it’s hidden'}</p>
+
+      <h3>Where</h3>
+      <select
+        aria-label="Where"
+        @change=${(e: Event) => this._set({ area: (e.target as HTMLSelectElement).value || undefined })}
+      >
+        <option value="" ?selected=${!badge.area}>The whole home</option>
+        ${areas.map(
+          (a) => html`<option value=${a.area_id}
+            ?selected=${badge.area === a.area_id || badge.area?.toLowerCase() === a.name.toLowerCase()}>${a.name}</option>`,
+        )}
+      </select>
+
+      <h3>Words</h3>
+      <input
+        type="text"
+        aria-label="Words"
+        placeholder=${COUNTS[badge.count].words[1]}
+        .value=${badge.name ?? ''}
+        @change=${(e: Event) => this._set({ name: (e.target as HTMLInputElement).value.trim() })}
+      />
+
+      <h3>Shows</h3>
+      <div class="row" role="group" aria-label="Shows">
+        <button class="chip ${showIcon ? 'on' : ''}" aria-pressed=${showIcon}
+          @click=${() => this._set({ show_icon: showIcon ? false : undefined })}>Icon</button>
+      </div>
+    `;
+  }
+
   protected render() {
     const badge = this.badge;
     if (!badge) return nothing;
+    const count = isCountKind(badge.count) ? this._renderCount(badge as BadgeConfig & { count: CountKind }) : undefined;
     const runs = badgeRuns(badge);
     const domain = badge.entity ? domainOf(badge.entity) : '';
     const entityName = badge.entity ? resolve(this.hass, badge.entity).name : (badge.action ?? '');
@@ -138,7 +184,7 @@ export class LuxFrameBadgeEditor extends LitElement {
     const tap = badge.tap ?? 'details';
 
     return html`
-      <h3>Name</h3>
+      ${count ?? html`<h3>Name</h3>
       <input
         type="text"
         aria-label="Name"
@@ -169,7 +215,7 @@ export class LuxFrameBadgeEditor extends LitElement {
             </div>
             ${toggleable && guarded && tap === 'toggle'
               ? html`<p class="hint muted">Locks, garage doors and gates still open their details first.</p>`
-              : nothing}`}
+              : nothing}`}`}
 
       <h3>Shows on</h3>
       <div class="row" role="group" aria-label="Shows on">
@@ -270,4 +316,28 @@ export class LuxFrameBadgeEditor extends LitElement {
   ];
 }
 
+/** The counts a new badge can be, above the entity picker. Fires `pick` with the kind. */
+export class LuxFrameCountPicker extends LitElement {
+  protected render() {
+    return html`<h3>A count</h3>
+      <div class="row">
+        ${COUNT_KINDS.map(
+          (kind) => html`<button class="chip"
+            @click=${() => this.dispatchEvent(new CustomEvent('pick', { detail: kind }))}>${COUNTS[kind].title}</button>`,
+        )}
+      </div>
+      <h3>An entity</h3>`;
+  }
+
+  static styles = [
+    editorStyles,
+    css`
+      :host {
+        margin-bottom: 8px;
+      }
+    `,
+  ];
+}
+
 define('luxframe-badge-editor', LuxFrameBadgeEditor);
+define('luxframe-count-picker', LuxFrameCountPicker);

@@ -408,6 +408,36 @@ dashboard; when there are more than fit, swipe along them to see the rest.
 When the tablet stands upright, they move to a line under the title. A room's `sensors` show
 as badges first.
 
+#### Count badges
+
+A count badge says how many things need a look: "3 lights on", "1
+unlocked", "2 open". It hides while there are none, and a tap lists them as
+tiles, with a button to turn them all off, lock them all or pause them all.
+One turned off stays in the list until it closes, so it can be turned back
+on. Add one under **+ Badge** while editing, or in YAML:
+
+```yaml
+badges:
+  - count: lights           # the whole home
+  - count: unlocked
+  - count: open
+    area: Downstairs        # one area only, by its name or id
+```
+
+| `count`    | Counts |
+| ---------- | ------ |
+| `lights`   | Lights that are on. Light groups are left out, so a light isn't counted twice. |
+| `fans`     | Fans that are on. |
+| `switches` | Switches that are on. |
+| `unlocked` | Locks that aren't locked, or are jammed. |
+| `open`     | Door, window and garage door sensors that are open, and garage doors, gates, doors and windows that are covers. Blinds and shades aren't counted. |
+| `playing`  | Media players that are playing. |
+
+Entities Home Assistant hides, and a device's settings and diagnostics, are
+left out. `name` puts other words after the number, `icon` another icon, and
+`visibility` and `show_icon` work as on other badges. While editing, a count
+with nothing to count shows faded, so it can still be found.
+
 `badge_align` places them: `right` (the default), `left`, just after the
 title, or `center`, in the middle of the page. `badge_style: plain` drops the
 soft cell behind each badge, leaving the icon and text on the page; an active

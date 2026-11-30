@@ -1,5 +1,6 @@
 import { LitElement, css, html, nothing, type PropertyValues } from 'lit';
 import '../chart';
+import { COUNTS, counted, type CountQuery } from '../counts';
 import { entitiesInArea, findArea } from '../data';
 import { define } from '../define';
 import { domainOf, openDetail } from '../entity';
@@ -258,5 +259,87 @@ export class LuxFrameRoomView extends LitElement {
   ];
 }
 
+/**
+ * What a count badge counts, as tiles. One turned off stays in the list
+ * while it's open, so it can be turned back on; the button acts on all
+ * those still counted.
+ */
+export class LuxFrameCountView extends LitElement {
+  static properties = {
+    hass: { attribute: false },
+    query: { attribute: false },
+  };
+
+  declare hass?: HomeAssistant;
+  declare query?: CountQuery;
+
+  /** Everything counted since the view opened, in the order first seen. */
+  private _seen: string[] = [];
+  private _for?: CountQuery;
+
+  protected willUpdate(): void {
+    if (this.query !== this._for) {
+      this._for = this.query;
+      this._seen = [];
+    }
+    if (!this.query) return;
+    const now = counted(this.hass, this.query).filter((id) => !this._seen.includes(id));
+    if (now.length) this._seen = [...this._seen, ...now];
+  }
+
+  protected render() {
+    const query = this.query;
+    const def = query && COUNTS[query.count];
+    if (!query || !def) return nothing;
+    const current = counted(this.hass, query);
+    const ids = this._seen.filter((id) => this.hass?.states[id]);
+    return html`
+      ${def.all && current.length
+        ? html`<div class="row">
+            <button class="chip on" @click=${() => this.hass?.callService(def.all!.domain, def.all!.service, { entity_id: current })}>
+              ${icon(def.glyph, 20)} ${current.length === 1 ? def.all.label.replace(/ them all/, ' it') : def.all.label}
+            </button>
+          </div>`
+        : nothing}
+      ${ids.length
+        ? html`<div class="tiles">
+            ${ids.map((id) => html`<luxframe-tile subtitle="state" .hass=${this.hass} .entity=${id}></luxframe-tile>`)}
+          </div>`
+        : html`<div class="muted empty">${def.none}</div>`}
+    `;
+  }
+
+  static styles = [
+    viewBase,
+    css`
+      .row {
+        display: flex;
+        justify-content: center;
+      }
+
+      .chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .tiles {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+        grid-auto-rows: minmax(140px, auto);
+        gap: var(--lf-gap, 12px);
+        padding-bottom: 24px;
+      }
+
+      .empty {
+        padding: 32px;
+        font-size: 17px;
+        text-align: center;
+      }
+    `,
+  ];
+}
+
 define('luxframe-energy-view', LuxFrameEnergyView);
+define('luxframe-count-view', LuxFrameCountView);
 define('luxframe-room-view', LuxFrameRoomView);

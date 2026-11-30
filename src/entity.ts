@@ -1,3 +1,4 @@
+import type { CountQuery } from './counts';
 import type { EntityRef, GridTileConfig, HassEntity, HomeAssistant } from './types';
 
 const INACTIVE = new Set(['off', 'closed', 'locked', 'idle', 'standby', 'unavailable', 'unknown']);
@@ -217,11 +218,13 @@ export function openDetail(from: HTMLElement, entityId: string, anchor?: Element
   if (from.dispatchEvent(event)) openMoreInfo(from, entityId);
 }
 
-/** A view that isn't one entity's: a room, a calendar, the energy flow. */
+/** A view that isn't one entity's: a room, a calendar, the energy flow, what a count badge counts. */
 export interface DetailView {
   title: string;
   /** The tile whose fuller view it is. */
-  tile: GridTileConfig;
+  tile?: GridTileConfig;
+  /** Or the count badge's. */
+  count?: CountQuery;
 }
 
 /**

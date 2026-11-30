@@ -22,6 +22,11 @@ const draw = (paths: unknown) =>
 function mdi(name = ''): unknown {
   if (name === 'mdi:coffee') return draw(EXTRA.coffee);
   if (name.includes('lightbulb')) return icon('bulb');
+  if (name === 'mdi:fan') return icon('fan');
+  if (name === 'mdi:play') return icon('play');
+  if (name === 'mdi:toggle-switch') return icon('power');
+  if (name === 'mdi:lock-open-variant') return draw(EXTRA.unlock);
+  if (name === 'mdi:door-open') return draw(EXTRA.garage);
   if (name.includes('night')) return icon('moon');
   if (/snow|hail/.test(name)) return icon('snow');
   if (/rain|pour|lightning/.test(name)) return icon('drop');

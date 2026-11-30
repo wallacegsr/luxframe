@@ -153,7 +153,10 @@ export class LuxFrameDetail extends LitElement {
   }
 
   private _renderView() {
-    if (this.view) return renderWidgetView(this.hass, this.view.tile);
+    if (this.view?.count) {
+      return html`<luxframe-count-view .hass=${this.hass} .query=${this.view.count}></luxframe-count-view>`;
+    }
+    if (this.view?.tile) return renderWidgetView(this.hass, this.view.tile);
     return renderEntityView(this.hass, this.entityId ? this.hass?.states[this.entityId] : undefined);
   }
 

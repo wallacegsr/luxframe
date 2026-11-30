@@ -6,6 +6,14 @@ All notable changes to LuxFrame are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Count badges: "3 lights on", "1 unlocked", "2 open", "1 playing", for
+  the whole home or one area, hidden while there's nothing to count. A tap
+  lists what's counted, with a button to turn them all off, lock them all
+  or pause them all. Add one under **+ Badge**, or with `count: lights` in
+  a badge's YAML.
+
 ## [0.19.0] - 2026-11-29
 
 ### Added

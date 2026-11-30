@@ -1,8 +1,11 @@
 import { LitElement, css, html, nothing } from 'lit';
 import { conditionsMet } from './conditions';
+import { COUNTS, countLabel, counted, isCountKind } from './counts';
+import { findArea } from './data';
 import { define } from './define';
-import { domainOf, isActive, isGuardedCover, openDetail, resolve, stateLabel, tapAction } from './entity';
+import { domainOf, isActive, isGuardedCover, openDetail, openView, resolve, stateLabel, tapAction } from './entity';
 import { stateIcon } from './icon';
+import { icon } from './icons';
 import type { Badge, BadgeConfig, HassEntity, HomeAssistant, LuxFrameConfig, PageConfig } from './types';
 
 /** Where a badge lives: the page's own list, the frame's list, or a room's `sensors`. */
@@ -34,6 +37,11 @@ export function compactBadge(badge: BadgeConfig): Badge {
 /** Whether a tap runs something: an action, or a scene, script or button. */
 export function badgeRuns(badge: BadgeConfig): boolean {
   return !!badge.action || (!!badge.entity && RUNS.has(domainOf(badge.entity)));
+}
+
+/** How many a count badge counts now, or undefined for any other badge. */
+export function badgeCount(hass: HomeAssistant | undefined, badge: BadgeConfig): number | undefined {
+  return isCountKind(badge.count) ? counted(hass, { count: badge.count, area: badge.area }).length : undefined;
 }
 
 /** The pages with a title bar, where badges show. */
@@ -225,6 +233,13 @@ export class LuxFrameBadges extends LitElement {
     const stateObj = badge.entity ? hass?.states[badge.entity] : undefined;
     if (!hass) return;
 
+    if (isCountKind(badge.count)) {
+      const area = badge.area ? (findArea(hass, badge.area)?.name ?? badge.area) : undefined;
+      const title = COUNTS[badge.count].title;
+      openView(this, { title: area ? `${title} in ${area}` : title, count: { count: badge.count, area: badge.area } });
+      return;
+    }
+
     if (badge.action) {
       const [domain, service] = badge.action.split('.');
       if (!domain || !service) return;
@@ -254,8 +269,36 @@ export class LuxFrameBadges extends LitElement {
     this._doneTimer = window.setTimeout(() => (this._done = undefined), DONE_MS);
   }
 
+  /** "3 lights on", tinted the color of what it counts. */
+  private _renderCount(item: BadgeItem, shows: boolean, n: number) {
+    const { badge } = item;
+    const def = COUNTS[badge.count!];
+    const label = countLabel(badge.count!, n, badge.name);
+    const showIcon = badge.show_icon !== false;
+    const glyph = customElements.get('ha-icon')
+      ? html`<ha-icon .icon=${badge.icon ?? def.mdi}></ha-icon>`
+      : icon(def.glyph, 20);
+    return html`<button
+      class="badge count ${n ? 'on' : ''} ${shows && n ? '' : 'unmet'} ${showIcon ? '' : 'no-icon'}"
+      style="--lf-count-tint: ${def.tint}"
+      aria-label=${label}
+      @pointerdown=${this._down}
+      @pointermove=${this._move}
+      @pointerup=${this._up}
+      @pointercancel=${this._up}
+      @pointerleave=${this._up}
+      @contextmenu=${(e: Event) => e.preventDefault()}
+      @click=${() => this._tap(item)}
+    >
+      ${showIcon ? html`<span class="icon">${glyph}</span>` : nothing}
+      <span class="label">${label}</span>
+    </button>`;
+  }
+
   private _renderBadge(item: BadgeItem, shows: boolean) {
     const { badge } = item;
+    const n = badgeCount(this.hass, badge);
+    if (n !== undefined) return this._renderCount(item, shows, n);
     const hass = this.hass;
     const stateObj = badge.entity ? hass?.states[badge.entity] : undefined;
     const runs = badgeRuns(badge);
@@ -311,7 +354,8 @@ export class LuxFrameBadges extends LitElement {
 
   protected render() {
     const items = this.items.map((item) => ({ item, shows: conditionsMet(item.badge.visibility, this.hass) }));
-    const shown = this.editing ? items : items.filter((i) => i.shows);
+    // A count badge with nothing to count is left out, but for editing.
+    const shown = this.editing ? items : items.filter((i) => i.shows && badgeCount(this.hass, i.item.badge) !== 0);
     if (!shown.length && !this.editing) return nothing;
     return html`
       ${shown.map(({ item, shows }) => this._renderBadge(item, shows))}
@@ -435,6 +479,20 @@ export class LuxFrameBadges extends LitElement {
     .on .icon,
     .runs .icon {
       color: var(--lf-accent);
+    }
+
+    /* A count wears the color of what it counts: lights yellow, locks blue. */
+    .count.on {
+      background: var(--lf-badge-on-bg, color-mix(in srgb, var(--lf-count-tint) 22%, transparent));
+    }
+
+    .count.on .icon {
+      color: var(--lf-count-tint);
+    }
+
+    .icon svg {
+      width: 20px;
+      height: 20px;
     }
 
     .done {

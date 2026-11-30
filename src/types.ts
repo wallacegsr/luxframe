@@ -333,8 +333,19 @@ export type GridTileType = NonNullable<GridTileConfig['type']>;
  * A small pill in a page's title bar: an entity's icon and state, or a button
  * that runs something. A bare entity id is the short form.
  */
+/** What a count badge counts. */
+export type CountKind = 'lights' | 'fans' | 'switches' | 'unlocked' | 'open' | 'playing';
+
 export interface BadgeConfig {
   entity?: string;
+  /**
+   * Instead of an entity: how many lights are on, locks unlocked, doors
+   * and windows open, players playing. Hidden while there are none; a tap
+   * lists them.
+   */
+  count?: CountKind;
+  /** With `count`, counts in this area only, by its name or id. */
+  area?: string;
   /** Shown before the state; a run-something badge shows it alone. */
   name?: string;
   icon?: string;

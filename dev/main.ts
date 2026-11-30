@@ -56,6 +56,7 @@ const config: LuxFrameConfig = {
     {
       type: 'grid',
       title: 'At a glance',
+      badges: [{ count: 'lights' }, { count: 'fans' }, { count: 'unlocked' }, { count: 'open' }, { count: 'playing' }],
       tiles: [
         { type: 'calendar' },
         { type: 'now-playing' },
