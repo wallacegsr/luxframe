@@ -6,6 +6,13 @@ All notable changes to LuxFrame are recorded here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Under an HA theme, the dimming behind a popover or a detail sheet takes
+  the theme's background color, rather than LuxFrame's own purple tint in
+  dark mode. A `tint`, a `luxframe-tint` or a LuxFrame wallpaper still
+  sets it.
+
 ## [0.20.5] - 2026-11-30
 
 ### Fixed

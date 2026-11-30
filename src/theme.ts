@@ -21,7 +21,8 @@ export function cssUrl(address: string): string {
 // The glass takes on the background's color through --lf-tint: the card's
 // `tint` option (--lf-tint-config), else a theme's luxframe-tint, else the
 // average color of the background image (--lf-tint-auto), else a default
-// matched to the built-in gradient.
+// matched to the built-in gradient, or under `theme: ha` the theme's own
+// background color.
 export const tokens = css`
   :host {
     --lf-backdrop: var(
@@ -125,6 +126,11 @@ export const tokens = css`
 
   /* theme: ha borrows the active Home Assistant theme's own variables. */
   :host([ha-theme]) {
+    /* The theme's own background, not LuxFrame's, for the dimming behind a popover or sheet. */
+    --lf-tint: var(
+      --lf-tint-config,
+      var(--luxframe-tint, var(--lf-tint-auto, var(--primary-background-color, #000)))
+    );
     --lf-backdrop: var(
       --luxframe-backdrop,
       var(--lovelace-background, var(--primary-background-color))
