@@ -9,7 +9,7 @@ import '../now-playing';
 import { MIN_BRIGHTNESS } from '../screen';
 import { controls, cssUrl } from '../theme';
 import { renderTile } from '../tiles/render';
-import type { HomeAssistant, QuickDockConfig, QuickPanelConfig, TileSize } from '../types';
+import type { HomeAssistant, MediaStyle, QuickDockConfig, QuickPanelConfig, TileSize } from '../types';
 import { dockEntity, dockIcon, dockKind, dockLabel, dockOf, dockShows, normalizeDock } from './dock';
 
 const CLOSE_DISTANCE = 80;
@@ -51,6 +51,7 @@ export class LuxFrameQuickPanel extends LitElement {
     brightness: { type: Number },
     assist: { type: Boolean },
     offset: { type: Number },
+    mediaStyle: { attribute: false },
     _dy: { state: true },
     _closing: { state: true },
     _drop: { state: true },
@@ -63,6 +64,8 @@ export class LuxFrameQuickPanel extends LitElement {
   declare assist: boolean;
   /** How far the panel still sits above its open position, while being pulled. */
   declare offset: number;
+  /** How what's playing looks. */
+  declare mediaStyle?: MediaStyle;
   declare _dy: number;
   declare _closing: boolean;
   /** Opened by a tap rather than pulled: it drops in by itself. */
@@ -322,16 +325,16 @@ export class LuxFrameQuickPanel extends LitElement {
   private _renderStage(item: QuickDockConfig) {
     switch (dockKind(item)) {
       case 'media':
-        return html`<luxframe-now-playing class="card media" .hass=${this.hass} .entity=${this.config?.media_player}>
+        return html`<luxframe-now-playing class="card media" .hass=${this.hass} .look=${this.mediaStyle} .entity=${this.config?.media_player}>
         </luxframe-now-playing>`;
       case 'entity':
         // A speaker shows what it's playing; a tap there opens it in full.
         if (domainOf(item.entity!) === 'media_player') {
-          return html`<luxframe-now-playing class="card media" .hass=${this.hass} .entity=${item.entity}>
+          return html`<luxframe-now-playing class="card media" .hass=${this.hass} .look=${this.mediaStyle} .entity=${item.entity}>
           </luxframe-now-playing>`;
         }
         return html`<div class="card view">
-          ${renderEntityView(this.hass, this.hass?.states[item.entity!])}
+          ${renderEntityView(this.hass, this.hass?.states[item.entity!], this.mediaStyle)}
         </div>`;
       case 'card':
         return html`<luxframe-stage-card class="card bare" .hass=${this.hass} .card=${item.card}

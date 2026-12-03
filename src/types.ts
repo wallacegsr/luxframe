@@ -558,6 +558,12 @@ export interface LuxFrameConfig {
    * the state in large type at the bottom, glowing when it's on.
    */
   tile_style?: 'center' | 'corner' | 'state';
+  /**
+   * How what's playing looks in the quick panel and a speaker's details:
+   * `standard` (default), or `cassette`, a tape with the artwork for its
+   * label whose reels turn while it plays.
+   */
+  media_style?: MediaStyle;
   /** How round the corners of tiles, panels and sheets are, in px; 0 is square. Defaults to the theme's: 22, or the HA theme's card radius. */
   corner_radius?: number;
   /**
@@ -578,6 +584,8 @@ export interface LuxFrameConfig {
   /** Entities that show a banner on every page while they need attention: a door left open, a leak, the alarm. */
   alerts?: Array<string | AlertConfig>;
 }
+
+export type MediaStyle = 'standard' | 'cassette';
 
 export interface QuickPanelConfig {
   /** Defaults to whichever speaker is playing, Music Assistant's first. */

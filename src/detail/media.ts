@@ -4,7 +4,9 @@ import { icon } from '../icons';
 import { MEDIA, favoriteButton, formatTime, isMusicAssistant, massUpNext, mediaPosition, supports } from '../media';
 import { Pending, near } from '../pending';
 import { controls, sectionLabel, cssUrl } from '../theme';
-import type { HassEntity, HomeAssistant } from '../types';
+import type { HassEntity, HomeAssistant, MediaStyle } from '../types';
+import { deckStatus, deckStyles } from '../cassette';
+import '../cassette';
 import './media-library';
 import './media-speakers';
 
@@ -25,12 +27,14 @@ const SEEK_STEP = 10;
  * shuffle and repeat, and volume. With Music Assistant, a heart that adds
  * the song to its favorites and what's up next. Beside it, the speakers
  * (group them, set each one's volume, move the music) and, with Music
- * Assistant, the library to play from.
+ * Assistant, the library to play from. `look: cassette` shows what's
+ * playing as a tape, with the time on a readout under it.
  */
 export class LuxFrameMediaDetail extends LitElement {
   static properties = {
     hass: { attribute: false },
     stateObj: { attribute: false },
+    look: {},
     _tab: { state: true },
     _seek: { state: true },
     _faved: { state: true },
@@ -39,6 +43,7 @@ export class LuxFrameMediaDetail extends LitElement {
 
   declare hass?: HomeAssistant;
   declare stateObj?: HassEntity;
+  declare look?: MediaStyle;
   declare _tab: Tab;
   /** Where the finger is on the progress bar, in seconds, while it's down. */
   declare _seek?: number;
@@ -256,34 +261,56 @@ export class LuxFrameMediaDetail extends LitElement {
     const canPlayPause = playing ? supports(s, MEDIA.PAUSE) : supports(s, MEDIA.PLAY);
     const tab: Tab = mass ? this._tab : 'speakers';
     if (tab === 'library') this._libraryOpened = true;
+    const tape = this.look === 'cassette';
+    const heartButton = heart
+      ? html`<button
+          class="round small plain heart ${faved ? 'faved' : ''}"
+          aria-label=${faved ? 'Added to favorites' : 'Add to favorites'}
+          aria-pressed=${faved}
+          ?disabled=${!active || faved}
+          @click=${() => {
+            this.hass?.callService('button', 'press', { entity_id: heart });
+            this._faved = this._song();
+          }}
+        >
+          ${icon(faved ? 'heart-filled' : 'heart', 28)}
+        </button>`
+      : nothing;
 
     return html`
       <div class="layout">
-        <section class="now" aria-label="Now playing">
+        <section class="now ${tape ? 'deck' : ''}" aria-label="Now playing">
           <div class="cover">
-            <div class="art" style=${art ? `background-image: ${cssUrl(art)}` : ''}>
-              ${art ? nothing : icon('music', 56)}
-            </div>
+            ${tape
+              ? html`<luxframe-cassette
+                  class="tape"
+                  .art=${art}
+                  .song=${title}
+                  .artist=${artist}
+                  ?playing=${playing}
+                  .progress=${duration && position !== undefined ? position / duration : undefined}
+                ></luxframe-cassette>`
+              : html`<div class="art" style=${art ? `background-image: ${cssUrl(art)}` : ''}>
+                  ${art ? nothing : icon('music', 56)}
+                </div>`}
           </div>
-          <div class="heading">
+          ${tape
+            ? html`<div class="readout">
+                <div class="cell">
+                  <span class="tag ${playing ? 'lit' : ''}">${deckStatus(s.state)}</span>
+                  <span class="clock">${active && position !== undefined ? formatTime(position) : '-:--'}${duration && active
+                    ? html`<small>${formatTime(duration)}</small>`
+                    : nothing}</span>
+                </div>
+                ${heartButton}
+              </div>`
+            : nothing}
+          <div class="heading" ?hidden=${tape}>
             <div class="titles">
               <div class="title">${title}</div>
               ${artist ? html`<div class="line muted">${artist}</div>` : nothing}
             </div>
-            ${heart
-              ? html`<button
-                  class="round small plain heart ${faved ? 'faved' : ''}"
-                  aria-label=${faved ? 'Added to favorites' : 'Add to favorites'}
-                  aria-pressed=${faved}
-                  ?disabled=${!active || faved}
-                  @click=${() => {
-                    this.hass?.callService('button', 'press', { entity_id: heart });
-                    this._faved = this._song();
-                  }}
-                >
-                  ${icon(faved ? 'heart-filled' : 'heart', 28)}
-                </button>`
-              : nothing}
+            ${tape ? nothing : heartButton}
           </div>
           ${active && (duration || reported !== undefined) ? this._renderProgress(position, duration) : nothing}
           <div class="transport" role="group" aria-label="Playback">
@@ -338,6 +365,7 @@ export class LuxFrameMediaDetail extends LitElement {
   static styles = [
     controls,
     sectionLabel,
+    deckStyles,
     css`
     :host {
       flex: 1;
@@ -475,6 +503,89 @@ export class LuxFrameMediaDetail extends LitElement {
       .layout {
         grid-template-rows: auto minmax(0, 1fr);
       }
+    }
+
+    /* As a tape: the cassette in place of the artwork, as wide as fits. */
+    @supports (container-type: size) {
+      .deck .cover {
+        flex-basis: min(353px, 63cqw);
+      }
+
+      .tape {
+        width: min(100cqw, 158cqh, 560px);
+      }
+    }
+
+    /* A short screen upright: the tape across the top, as wide as fits. */
+    @media (orientation: portrait) and (max-height: 960px) {
+      .deck .cover {
+        grid-column: 1 / -1;
+        width: auto;
+      }
+
+      .deck .tape {
+        width: min(100%, 52vh, 480px);
+      }
+    }
+
+    /* A short screen on its side: the tape beside the readout, as the artwork sits beside the title. */
+    @media (orientation: landscape) and (max-height: 680px) {
+      .deck .cover {
+        width: clamp(150px, 32vh, 260px);
+      }
+
+      .deck .tape {
+        width: 100%;
+      }
+
+      .deck .readout {
+        grid-column: 2;
+        align-self: center;
+      }
+    }
+
+    .heading[hidden] {
+      display: none;
+    }
+
+    /* The counter under it draws the line. */
+    .deck .readout {
+      padding-bottom: 0;
+      border-bottom: 0;
+    }
+
+    .readout .heart {
+      margin-bottom: -6px;
+    }
+
+    /* The tape's counter: a ruled line with a marker, the times on the readout. */
+    .deck .progress {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .deck .progress .time {
+      display: none;
+    }
+
+    .deck .rail {
+      height: 10px;
+      margin-top: -5px;
+      border-radius: 0;
+      background:
+        linear-gradient(color-mix(in srgb, var(--lf-text) 45%, transparent), color-mix(in srgb, var(--lf-text) 45%, transparent)) 0 50% / 100% 2px no-repeat,
+        repeating-linear-gradient(90deg, color-mix(in srgb, var(--lf-text) 35%, transparent) 0 1px, transparent 1px 12px) 0 100% / 100% 6px no-repeat;
+    }
+
+    .deck .fill {
+      background: none;
+    }
+
+    .deck .knob {
+      width: 5px;
+      height: 22px;
+      margin: -11px 0 0 -2.5px;
+      border-radius: 2px;
+      background: var(--lf-accent);
     }
 
     .heading {

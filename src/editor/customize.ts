@@ -46,6 +46,11 @@ const TILE_STYLES: Array<{ value: NonNullable<LuxFrameConfig['tile_style']>; lab
   { value: 'state', label: 'Large state' },
 ];
 
+const MEDIA_STYLES: Array<{ value: NonNullable<LuxFrameConfig['media_style']>; label: string }> = [
+  { value: 'standard', label: 'Artwork' },
+  { value: 'cassette', label: 'Cassette' },
+];
+
 /** Corner radii in px; unset follows the theme. */
 const CORNERS: Array<{ value: number | undefined; label: string }> = [
   { value: undefined, label: 'From theme' },
@@ -805,6 +810,8 @@ export class LuxFrameCustomize extends LitElement {
             this._set({ tile_style: v === 'center' ? undefined : (v as LuxFrameConfig['tile_style']) }))}
           ${this._select('Corners', corners, config.corner_radius === undefined ? '' : String(config.corner_radius), (v) =>
             this._set({ corner_radius: v === '' ? undefined : Number(v) }))}
+          ${this._select('What\'s playing', MEDIA_STYLES, config.media_style ?? 'standard', (v) =>
+            this._set({ media_style: v === 'standard' ? undefined : (v as LuxFrameConfig['media_style']) }))}
         </div>
         <h3>Badges, every page</h3>
         <div class="group">

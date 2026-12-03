@@ -6,6 +6,15 @@ All notable changes to LuxFrame are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `media_style: cassette` shows what's playing in the quick panel and a
+  speaker's details as a tape: the artwork is its label, the title is
+  written across the top, and the reels turn while it plays, winding the
+  tape across as the song goes on. A readout under it shows whether it's
+  playing, the time and the speaker. Speakers and Library are unchanged.
+  Also under Customize → Look → Tiles.
+
 ## [0.20.6] - 2026-11-30
 
 ### Fixed

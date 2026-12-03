@@ -2,7 +2,7 @@ import { LitElement, css, html, nothing } from 'lit';
 import { define } from '../define';
 import { domainOf, resolve, type DetailView } from '../entity';
 import { controls } from '../theme';
-import type { HassEntity, HomeAssistant } from '../types';
+import type { HassEntity, HomeAssistant, MediaStyle } from '../types';
 import { renderWidgetView } from './views';
 import { zoomOf } from '../zoom';
 
@@ -15,7 +15,11 @@ const CONTROLS = 'button, input, luxframe-slider, luxframe-chart, luxframe-confi
 const FILLS = new Set(['media_player', 'camera', 'weather', 'calendar', 'todo']);
 
 /** The controls for an entity's kind: a light's brightness and color, a lock's button. */
-export function renderEntityView(hass: HomeAssistant | undefined, stateObj: HassEntity | undefined) {
+export function renderEntityView(
+  hass: HomeAssistant | undefined,
+  stateObj: HassEntity | undefined,
+  mediaStyle?: MediaStyle,
+) {
   if (!stateObj) return html`<div class="missing">This device isn't in Home Assistant anymore.</div>`;
   switch (domainOf(stateObj.entity_id)) {
     case 'light':
@@ -29,7 +33,7 @@ export function renderEntityView(hass: HomeAssistant | undefined, stateObj: Hass
     case 'lock':
       return html`<luxframe-lock-detail .hass=${hass} .stateObj=${stateObj}></luxframe-lock-detail>`;
     case 'media_player':
-      return html`<luxframe-media-detail .hass=${hass} .stateObj=${stateObj}></luxframe-media-detail>`;
+      return html`<luxframe-media-detail .hass=${hass} .stateObj=${stateObj} .look=${mediaStyle}></luxframe-media-detail>`;
     case 'sensor':
     case 'binary_sensor':
       return html`<luxframe-sensor-detail .hass=${hass} .stateObj=${stateObj}></luxframe-sensor-detail>`;
@@ -76,6 +80,7 @@ export class LuxFrameDetail extends LitElement {
     hass: { attribute: false },
     entityId: { attribute: false },
     view: { attribute: false },
+    mediaStyle: { attribute: false },
     _dy: { state: true },
     _closing: { state: true },
   };
@@ -84,6 +89,8 @@ export class LuxFrameDetail extends LitElement {
   declare entityId?: string;
   /** A widget's fuller view, in place of an entity's controls. */
   declare view?: DetailView;
+  /** How a speaker's details show what's playing. */
+  declare mediaStyle?: MediaStyle;
   declare _dy: number;
   declare _closing: boolean;
 
@@ -157,7 +164,7 @@ export class LuxFrameDetail extends LitElement {
       return html`<luxframe-count-view .hass=${this.hass} .query=${this.view.count}></luxframe-count-view>`;
     }
     if (this.view?.tile) return renderWidgetView(this.hass, this.view.tile);
-    return renderEntityView(this.hass, this.entityId ? this.hass?.states[this.entityId] : undefined);
+    return renderEntityView(this.hass, this.entityId ? this.hass?.states[this.entityId] : undefined, this.mediaStyle);
   }
 
   protected render() {

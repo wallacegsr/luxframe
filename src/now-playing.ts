@@ -2,10 +2,12 @@ import { LitElement, css, html, nothing } from 'lit';
 import { define } from './define';
 import { openDetail, resolve } from './entity';
 import { icon } from './icons';
-import { MEDIA, pickPlayer, supports } from './media';
+import './cassette';
+import { deckStyles, deckStatus } from './cassette';
+import { MEDIA, formatTime, mediaPosition, pickPlayer, supports } from './media';
 import { Pending, near } from './pending';
 import { controls, cssUrl } from './theme';
-import type { HomeAssistant, TileSize } from './types';
+import type { HomeAssistant, MediaStyle, TileSize } from './types';
 
 /**
  * What a speaker is playing: artwork, title, artist, previous / play-pause /
@@ -14,24 +16,46 @@ import type { HomeAssistant, TileSize } from './types';
  * on the artwork or title opens the speaker's details.
  *
  * `size` trims it for small tiles: `s` keeps the artwork and play/pause, `w`
- * drops the volume.
+ * drops the volume. `look: cassette` shows it as a tape, with the time
+ * and speaker on a readout under it.
  */
 export class LuxFrameNowPlaying extends LitElement {
   static properties = {
     hass: { attribute: false },
     entity: {},
     size: { reflect: true },
+    look: { reflect: true },
   };
 
   declare hass?: HomeAssistant;
   declare entity?: string;
   declare size: TileSize;
+  declare look?: MediaStyle;
 
   private _volume = new Pending<number>(this);
+  private _timer?: number;
 
   constructor() {
     super();
     this.size = 'm';
+  }
+
+  connectedCallback(): void {
+    super.connectedCallback();
+    // The tape's clock and reels move on by themselves while it plays.
+    this._timer = window.setInterval(() => {
+      if (this._cassette && pickPlayer(this.hass, this.entity)?.state === 'playing') this.requestUpdate();
+    }, 1000);
+  }
+
+  disconnectedCallback(): void {
+    super.disconnectedCallback();
+    window.clearInterval(this._timer);
+  }
+
+  /** Shown as a tape: only where there's room for one. */
+  private get _cassette(): boolean {
+    return this.look === 'cassette' && (this.size === 'm' || this.size === 'l');
   }
 
   private _call(entityId: string, service: string, data: Record<string, unknown> = {}): void {
@@ -91,25 +115,15 @@ export class LuxFrameNowPlaying extends LitElement {
       `;
     }
 
-    return html`
-      <button class="now" data-swipe @click=${() => openDetail(this, id)}>
-        <div class="art" style=${art ? `background-image: ${cssUrl(art)}` : ''}>
-          ${art ? nothing : icon('speaker', 30)}
-        </div>
-        <div class="info">
-          <div class="title">${title}</div>
-          ${artist ? html`<div class="muted line">${artist}</div>` : nothing}
-          <div class="muted line small-text">${name}</div>
-        </div>
-      </button>
-      <div class="transport" role="group" aria-label="Playback">
-        <button class="round" aria-label="Previous" ?disabled=${!active || !supports(player, MEDIA.PREVIOUS)}
-          @click=${() => this._call(id, 'media_previous_track')}>${icon('previous')}</button>
-        ${playPause}
-        <button class="round" aria-label="Next" ?disabled=${!active || !supports(player, MEDIA.NEXT)}
-          @click=${() => this._call(id, 'media_next_track')}>${icon('next')}</button>
-      </div>
-      ${this.size === 'w'
+    const transport = html`<div class="transport" role="group" aria-label="Playback">
+      <button class="round" aria-label="Previous" ?disabled=${!active || !supports(player, MEDIA.PREVIOUS)}
+        @click=${() => this._call(id, 'media_previous_track')}>${icon('previous')}</button>
+      ${playPause}
+      <button class="round" aria-label="Next" ?disabled=${!active || !supports(player, MEDIA.NEXT)}
+        @click=${() => this._call(id, 'media_next_track')}>${icon('next')}</button>
+    </div>`;
+    const volumeRow =
+      this.size === 'w'
         ? nothing
         : html`<div class="volume">
             ${icon('speaker', 22)}
@@ -125,12 +139,56 @@ export class LuxFrameNowPlaying extends LitElement {
                 this._call(id, 'volume_set', { volume_level: e.detail / 100 });
               }}
             ></luxframe-slider>
-          </div>`}
+          </div>`;
+
+    if (this._cassette) {
+      const duration = typeof a.media_duration === 'number' && a.media_duration > 0 ? a.media_duration : undefined;
+      const position = active ? mediaPosition(player) : undefined;
+      return html`
+        <button class="tape" data-swipe aria-label="${name}: ${title}" @click=${() => openDetail(this, id)}>
+          <luxframe-cassette
+            .art=${art}
+            .song=${title}
+            .artist=${artist}
+            ?playing=${playing}
+            .progress=${duration && position !== undefined ? position / duration : undefined}
+          ></luxframe-cassette>
+        </button>
+        <div class="readout">
+          <div class="cell">
+            <span class="tag ${playing ? 'lit' : ''}">${deckStatus(player.state)}</span>
+            <span class="clock">${position !== undefined ? formatTime(position) : '-:--'}${duration
+              ? html`<small>${formatTime(duration)}</small>`
+              : nothing}</span>
+          </div>
+          <div class="cell end">
+            <span class="tag">Speaker</span>
+            <span class="value">${name}</span>
+          </div>
+        </div>
+        ${transport} ${volumeRow}
+      `;
+    }
+
+    return html`
+      <button class="now" data-swipe @click=${() => openDetail(this, id)}>
+        <div class="art" style=${art ? `background-image: ${cssUrl(art)}` : ''}>
+          ${art ? nothing : icon('speaker', 30)}
+        </div>
+        <div class="info">
+          <div class="title">${title}</div>
+          ${artist ? html`<div class="muted line">${artist}</div>` : nothing}
+          <div class="muted line small-text">${name}</div>
+        </div>
+      </button>
+      ${transport}
+      ${volumeRow}
     `;
   }
 
   static styles = [
     controls,
+    deckStyles,
     css`
     :host {
       display: flex;
@@ -146,6 +204,22 @@ export class LuxFrameNowPlaying extends LitElement {
       flex-direction: row;
       align-items: center;
       justify-content: space-between;
+    }
+
+    /* The tape opens the speaker's details, like the artwork does. */
+    .tape {
+      display: block;
+      width: 100%;
+      max-width: 560px;
+      margin: 0 auto;
+      padding: 0;
+      border-radius: 18px;
+      background: none;
+      transition: transform var(--lf-fast);
+    }
+
+    .tape:active {
+      transform: scale(0.98);
     }
 
     .empty {

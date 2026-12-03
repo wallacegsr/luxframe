@@ -289,6 +289,9 @@ export class LuxFrameCard extends LitElement {
     if (config.tile_style && !['center', 'corner', 'state'].includes(config.tile_style)) {
       throw new Error(`Unknown tile_style "${config.tile_style}". Use center, corner or state.`);
     }
+    if (config.media_style && !['standard', 'cassette'].includes(config.media_style)) {
+      throw new Error(`Unknown media_style "${config.media_style}". Use standard or cassette.`);
+    }
     if (config.corner_radius !== undefined && !(typeof config.corner_radius === 'number' && config.corner_radius >= 0)) {
       throw new Error('corner_radius is a number of pixels, 0 or more.');
     }
@@ -1449,6 +1452,7 @@ export class LuxFrameCard extends LitElement {
         ${this._detail
           ? html`<luxframe-detail
               .hass=${this.hass}
+              .mediaStyle=${config.media_style}
               .entityId=${this._detail.entityId}
               .view=${this._detail.view}
               @close=${() => (this._detail = undefined)}
@@ -1488,6 +1492,7 @@ export class LuxFrameCard extends LitElement {
         ${this._quick && this._quickConfig
           ? html`<luxframe-quick-panel
               .hass=${this.hass}
+              .mediaStyle=${config.media_style}
               .config=${this._quickConfig}
               .brightness=${this._brightness}
               .offset=${this._pull}
