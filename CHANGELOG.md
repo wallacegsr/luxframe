@@ -6,6 +6,8 @@ All notable changes to LuxFrame are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.21.0] - 2026-12-03
+
 ### Added
 
 - `media_style: cassette` shows what's playing in the quick panel and a
@@ -902,7 +904,8 @@ All notable changes to LuxFrame are recorded here. The format follows
 - The editor adds the new tiles (Widgets and Rooms) and pages (Weather,
   Calendar, Cameras, Photos, Night, Clock).
 
-[Unreleased]: https://github.com/wallacegsr/luxframe/compare/v0.20.6...HEAD
+[Unreleased]: https://github.com/wallacegsr/luxframe/compare/v0.21.0...HEAD
+[0.21.0]: https://github.com/wallacegsr/luxframe/compare/v0.20.6...v0.21.0
 [0.20.6]: https://github.com/wallacegsr/luxframe/compare/v0.20.5...v0.20.6
 [0.20.5]: https://github.com/wallacegsr/luxframe/compare/v0.20.4...v0.20.5
 [0.20.4]: https://github.com/wallacegsr/luxframe/compare/v0.20.3...v0.20.4
