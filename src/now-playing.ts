@@ -222,6 +222,25 @@ export class LuxFrameNowPlaying extends LitElement {
       transform: scale(0.98);
     }
 
+    /*
+     * In the quick panel (a size container), the tape leaves room for the
+     * rest, so the panel fits on the screen without scrolling: on its side,
+     * the dock, readout, buttons and volume beside it; upright, the
+     * brightness, pinned tiles and Ask under it too. A tape is 63% as tall
+     * as it's wide; 92% is the panel's tallest.
+     */
+    @container (orientation: landscape) {
+      .tape {
+        max-width: clamp(180px, (92cqh - 430px) * 100 / 63, 560px);
+      }
+    }
+
+    @container (orientation: portrait) {
+      .tape {
+        max-width: clamp(180px, (92cqh - 720px) * 100 / 63, 560px);
+      }
+    }
+
     .empty {
       display: grid;
       place-items: center;

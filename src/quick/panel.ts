@@ -454,10 +454,12 @@ export class LuxFrameQuickPanel extends LitElement {
   static styles = [
     controls,
     css`
+    /* A size container, so what it shows can fit itself to the screen's height. */
     :host {
       position: absolute;
       inset: 0;
       z-index: 8;
+      container-type: size;
       color: var(--lf-text);
       font-family: var(--lf-font);
     }

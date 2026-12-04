@@ -6,6 +6,12 @@ All notable changes to LuxFrame are recorded here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- With `media_style: cassette`, the quick panel could run a little past the
+  screen's height, so it scrolled and took two swipes up to put away. The
+  tape now sizes itself to leave room for the rest, so the panel fits.
+
 ## [0.21.0] - 2026-12-03
 
 ### Added
