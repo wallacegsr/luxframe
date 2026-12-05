@@ -28,6 +28,37 @@ if (params.has('override')) {
   document.documentElement.style.setProperty('--luxframe-accent', '#32d74b');
 }
 
+/**
+ * ?pictures: a first page of tiles with pictures, and the living room's
+ * picture as if set in its area settings. The pictures are Rudy Mens'
+ * (github.com/ruudmens/home-assistant-dashboard, MIT): put them in dev/ruud,
+ * which git leaves out.
+ */
+function picturesPage(): LuxFrameConfig['pages'] {
+  if (!params.has('pictures')) return [];
+  return [
+    {
+      type: 'grid',
+      title: 'Pictures',
+      tiles: [
+        { entity: 'light.floor_lamp', size: 'm', image: './ruud/lights-on.jpg', image_off: './ruud/lights-off.jpg' },
+        { type: 'switch', entity: 'light.kitchen', image: './ruud/carport-lights-on.jpg' },
+        { entity: 'cover.blinds', name: 'Curtains', image: './ruud/curtains-open.png', image_off: './ruud/curtains-closed.png' },
+        { entity: 'climate.living_room', name: 'Heat pump', image: './ruud/heatpump-on.png', image_off: './ruud/heatpump-off.png', image_fit: 'contain' },
+        { type: 'room', area: 'living_room' },
+        { type: 'room', area: 'bedroom', image: './ruud/bedroom_lights_on.png', image_off: './ruud/bedroom_lights_off.png' },
+        {
+          entity: 'vacuum.robbie',
+          image: './ruud/robot-vacuum.jpg',
+          images: { cleaning: './ruud/robot-vacuum-cleaning.png' },
+        },
+        { entity: 'media_player.living_room', name: 'TV', image: './ruud/tv-on.png', image_off: './ruud/tv-off.png' },
+        { entity: 'lock.front_door', name: 'Car', image: './ruud/car.png', image_fit: 'contain' },
+      ],
+    },
+  ];
+}
+
 const config: LuxFrameConfig = {
   type: 'custom:luxframe-card',
   home_after: 0,
@@ -56,6 +87,7 @@ const config: LuxFrameConfig = {
     ],
   },
   pages: [
+    ...picturesPage(),
     {
       type: 'grid',
       title: 'At a glance',
@@ -334,6 +366,8 @@ let dashboard: { views: Array<{ type: string; cards: LuxFrameConfig[] }> } = {
   views: [{ type: 'panel', cards: [config] }],
 };
 hass.user = { name: 'Dev', is_admin: !params.has('guest') };
+// As if the living room had a picture in its area settings.
+if (params.has('pictures') && hass.areas?.living_room) hass.areas.living_room.picture = './ruud/livingroom-2.png';
 hass.callWS = (async (message: Record<string, any>) => {
   console.log('callWS', message.type, message.url_path);
   await new Promise((r) => setTimeout(r, 300));
@@ -366,7 +400,27 @@ hass.callWS = (async (message: Record<string, any>) => {
   if (message.type === 'media_source/browse_media') {
     const immich = mockImmich(String(message.media_content_id));
     if (immich) return immich;
-    if (!String(message.media_content_id).endsWith('/photos')) return { children: [] };
+    const id = String(message.media_content_id);
+    // The media folder: the photos, and Rudy Mens' pictures with ?pictures.
+    if (id === 'media-source://media_source/local') {
+      return {
+        title: 'My media',
+        children: [
+          { title: 'photos', media_content_id: `${id}/photos`, media_class: 'directory', can_expand: true },
+          ...(params.has('pictures')
+            ? [{ title: 'ruud', media_content_id: `${id}/ruud`, media_class: 'directory', can_expand: true }]
+            : []),
+        ],
+      };
+    }
+    if (id.endsWith('/ruud')) {
+      const files = ['lights-on.jpg', 'lights-off.jpg', 'livingroom-2.png', 'bedroom_lights_on.png', 'curtains-open.png', 'tv-on.png'];
+      return {
+        title: 'ruud',
+        children: files.map((f) => ({ title: f, media_content_id: `${id}/${f}`, media_class: 'image', media_content_type: 'image/png' })),
+      };
+    }
+    if (!id.endsWith('/photos')) return { children: [] };
     return {
       children: [1, 2, 3].map((n) => ({
         media_content_id: `media-source://media_source/local/photos/${n}.svg`,
@@ -378,6 +432,7 @@ hass.callWS = (async (message: Record<string, any>) => {
   if (message.type === 'media_source/resolve_media') {
     const id = String(message.media_content_id);
     if (id.startsWith('media-source://immich/')) return { url: `./photos/${id.split('|')[4]}` };
+    if (id.includes('/local/ruud/')) return { url: `./ruud/${id.split('/').pop()}` };
     return { url: `./photos/${String(message.media_content_id).split('/').pop()}` };
   }
   const music = mockMusicWS(message, hass);

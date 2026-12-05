@@ -208,7 +208,7 @@ views:
 | `grid`   | `tiles`, `columns` (default 4), `rows` (default 3), `portrait_rows` (default `rows` + 2), `phone_columns` (default 2), `phone_rows` (default 5), `title` |
 | `home`   | The [whole home at a glance](#home-page). `title` (default "Home"; empty for none), `areas` (default: every area), `scenes` (default: the first eight; `[]` for none) |
 | `clock`  | `weather` (a `weather.*` entity), `greeting` (default `true`)                |
-| `room`   | `title`, `entities` (ids or `{entity, name, icon}`), `sensors` (shown as badges beside the title) |
+| `room`   | `title`, `entities` (ids or `{entity, name, icon}`, with [pictures](#pictures-on-tiles) if you like), `sensors` (shown as badges beside the title) |
 | `scenes` | `title` (default "Scenes"), `scenes` (scene or script ids, or objects)       |
 | `weather` | `entity` (default: your first weather entity). Now, the next 12 hours and the week. |
 | `calendar` | `entities` (default: every calendar), `days` (default 7), `title`. An agenda by day. |
@@ -563,8 +563,8 @@ tiles:
 
 | Tile type      | Options                                   | Default size |
 | -------------- | ----------------------------------------- | ------------ |
-| `entity`       | `entity`, `name`, `icon`. A bare entity id is shorthand for this. | `s` |
-| `switch`       | `entity` (a light, switch, fan or `input_boolean`), `name`, `icon`. A light switch: a tap anywhere turns it on or off, a drag up or down dims it, and a dimmed light shows its level as a fill. | `s` |
+| `entity`       | `entity`, `name`, `icon`, [pictures](#pictures-on-tiles). A bare entity id is shorthand for this. | `s` |
+| `switch`       | `entity` (a light, switch, fan or `input_boolean`), `name`, `icon`, [pictures](#pictures-on-tiles). A light switch: a tap anywhere turns it on or off, a drag up or down dims it, and a dimmed light shows its level as a fill. | `s` |
 | `thermostat`   | `entity` (a `climate.*`), `name`. Glass, with what it's doing in the mode's color; medium and large tiles add mode buttons. | `m` |
 | `weather`      | `entity` (default: your first weather entity). A tap opens the next hours and the week. | `s` |
 | `clock`        |                                           | `s`          |
@@ -575,7 +575,7 @@ tiles:
 | `photo`        | `folder` or `album` (an [Immich album](#photos-from-immich)), `interval` (seconds, default 30). Tap the right half for the next photo, the left half to go back. | `m` |
 | `sun`          | `entity` (default `sun.sun`). Next sunrise or sunset; an arc on bigger tiles. A tap opens the day from dawn to dusk. | `s` |
 | `todo`         | `entity` (a `todo.*`). Tap a circle to tick an item off; tap the tile to add items and see the done ones. | `m` |
-| `room`         | `area` (id or name). Temperature and lights; the icon switches the room's lights, the rest opens the page with the room's name, or the room in a sheet when there isn't one. | `s` |
+| `room`         | `area` (id or name), `image`, `image_off`. Temperature and lights over the [area's picture](#pictures-on-tiles); the icon switches the room's lights, the rest opens the page with the room's name, or the room in a sheet when there isn't one. | `s` |
 | `button`       | `entity` (a script, scene, button or automation) or `action` (a service, such as `light.turn_off`) with `data`; `name`, `icon`, `confirm` (`true` asks for a second tap). Runs it, and says when it last ran. | `s` |
 | `sensor`       | `entity`, `name`, `hours` (default 24). The value over a graph of its recent past. | `s` |
 | `alarm`        | `entity` (an `alarm_control_panel.*`), `name`. Armed or not on a shield. | `s` |
@@ -595,6 +595,77 @@ number or choice helper, or button. **Add tile → Rooms** adds a room tile.
 Under **Add tile → Widgets**, the ones that show one device (a light switch,
 action button, camera, sensor, alarm panel, timer, vacuum, number or choice)
 ask which next; **People** and **Energy now** find theirs.
+
+#### Pictures on tiles
+
+A tile can show a picture of your own: a photo of the room, the lamp lit and
+unlit, the curtains open and closed. Over a photo the words turn white and
+sit at the bottom, like a caption, and going from one picture to the next
+fades rather than flashes.
+
+```yaml
+tiles:
+  - type: entity
+    entity: light.floor_lamp
+    size: m
+    image: /local/pictures/lamp-on.jpg
+    image_off: /local/pictures/lamp-off.jpg
+  - type: switch
+    entity: light.kitchen
+    image: /local/pictures/kitchen.jpg     # dimmed while it's off
+  - type: entity
+    entity: vacuum.robbie
+    image: /local/pictures/robot.jpg
+    images:
+      cleaning: /local/pictures/robot-cleaning.png
+  - type: entity
+    entity: climate.heat_pump
+    image: /local/pictures/heatpump-on.png
+    image_off: /local/pictures/heatpump-off.png
+    image_fit: contain                     # a cut-out, in place of the icon
+```
+
+| Option      | What it does |
+| ----------- | ------------ |
+| `image`     | The picture. With no `image_off`, it's dimmed while the device is off: a light off, curtains closed, a lock locked, a speaker idle. |
+| `image_off` | The picture while it's off. |
+| `images`    | A picture for a state, by the state's name in Home Assistant, such as `cleaning`, `open`, `heat` or `playing`. One for the state it's in comes first. |
+| `image_fit` | `cover` (default) fills the tile, shaded under the words. `contain` shows the whole picture in place of the icon, larger than an icon: for a cut-out on a see-through background, such as a PNG of a car. |
+
+A picture's address is one of these:
+
+- `/local/…` for a file in Home Assistant's `www` folder: `/config/www/rooms/kitchen.jpg`
+  is `/local/rooms/kitchen.jpg`. Restart Home Assistant once after making the
+  `www` folder, or it isn't served. Anyone who can reach Home Assistant can
+  open what's in `www` without signing in, so keep private photos in the
+  media folder instead.
+- `media-source://media_source/local/…` for a picture in Home Assistant's media
+  folder, as **Choose from media…** writes it. LuxFrame asks Home Assistant
+  for its address, and asks again before that runs out.
+- A web address.
+
+On the tablet, an entity or switch tile's editor has a **Picture** field:
+type an address, or tap **Choose from media…** to pick one from Home
+Assistant's media folders. A preview shows it, and says so when it doesn't
+load. Once there's a picture, **When it's off** and the fit (**Fills the
+tile** or **In place of the icon**) appear under it.
+
+A room tile, and each room on the [home page](#home-page), shows the picture
+set for its area in Home Assistant (**Settings → Areas, labels & zones**, then
+the area's settings), dimmed while the room's lights are off. `image` on a
+room tile shows another instead, and `image_off` one for when its lights are
+off; both are in the room tile's editor too.
+
+On a [room page](#pages), an entity takes the same options, in YAML for now:
+
+```yaml
+- type: room
+  title: Living room
+  entities:
+    - entity: light.floor_lamp
+      image: /local/pictures/lamp-on.jpg
+      image_off: /local/pictures/lamp-off.jpg
+```
 
 #### Photos from Immich
 

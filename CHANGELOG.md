@@ -6,6 +6,22 @@ All notable changes to LuxFrame are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Pictures on tiles: `image` on an entity or switch tile shows a picture of
+  your own behind its words, which turn white and sit at the bottom like a
+  caption. `image_off` shows another while it's off (without one, the
+  picture dims), `images` one for a state, such as `cleaning` or `open`, and
+  `image_fit: contain` puts a cut-out in place of the icon instead. A
+  picture can be in Home Assistant's `www` folder (`/local/…`) or its media.
+  Entities on a room page take the same options.
+- A room tile, and each room on the home page, shows the picture set for
+  its area in Home Assistant, dimmed while its lights are off; `image` and
+  `image_off` on a room tile show others.
+- In a tile's editor, a **Picture** field with a preview and **Choose from
+  media…**, which browses Home Assistant's media folders. A picture that
+  doesn't load is pointed out under the field.
+
 ## [0.21.1] - 2026-12-03
 
 ### Fixed

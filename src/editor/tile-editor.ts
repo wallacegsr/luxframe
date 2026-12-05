@@ -5,9 +5,22 @@ import { energySensors, SOURCES } from '../energy';
 import { domainOf, resolve } from '../entity';
 import { withPhone } from '../screens';
 import { MAX_ROWS, sizeFor, sizeOf, spanOf } from '../sizes';
-import type { ButtonTileConfig, CardTileConfig, EnergyTileConfig, GridTileConfig, HomeAssistant, PhotoTileConfig, TileSize } from '../types';
+import { findArea } from '../data';
+import type {
+  ButtonTileConfig,
+  CardTileConfig,
+  EnergyTileConfig,
+  EntityTileConfig,
+  GridTileConfig,
+  HomeAssistant,
+  PhotoTileConfig,
+  RoomTileConfig,
+  SwitchTileConfig,
+  TileSize,
+} from '../types';
 import { normalizeTile, tileLabel } from './layout';
 import './card-visual';
+import './image-input';
 import './photo-settings';
 import type { PhotoSettings } from './photo-settings';
 
@@ -247,6 +260,83 @@ export class LuxFrameTileEditor extends LitElement {
     `;
   }
 
+  /** An entity's tile: a picture, one for when it's off, and how it shows. */
+  private _renderPictures(tile: EntityTileConfig | SwitchTileConfig) {
+    const has = !!(tile.image || tile.image_off);
+    const fit = tile.image_fit ?? 'cover';
+    // With no picture left, how one shows goes too.
+    const set = (key: 'image' | 'image_off', value: string) => {
+      const other = key === 'image' ? tile.image_off : tile.image;
+      this._set({ [key]: value, ...(value || other ? {} : { image_fit: undefined }) });
+    };
+    return html`
+      <h3>Picture</h3>
+      <div class="settings">
+        <luxframe-image-input
+          .hass=${this.hass}
+          .value=${tile.image}
+          label="Picture"
+          placeholder="None, just the icon"
+          @image-change=${(e: CustomEvent<string>) => set('image', e.detail)}
+        ></luxframe-image-input>
+        ${has
+          ? html`<luxframe-image-input
+              .hass=${this.hass}
+              .value=${tile.image_off}
+              label="When it's off"
+              placeholder=${tile.image ? 'The picture, dimmed' : 'None'}
+              @image-change=${(e: CustomEvent<string>) => set('image_off', e.detail)}
+            ></luxframe-image-input>`
+          : nothing}
+      </div>
+      ${has
+        ? html`<div class="row fit" role="group" aria-label="How the picture shows">
+              <button class="chip ${fit === 'cover' ? 'on' : ''}" aria-pressed=${fit === 'cover'}
+                @click=${() => this._set({ image_fit: undefined })}>Fills the tile</button>
+              <button class="chip ${fit === 'contain' ? 'on' : ''}" aria-pressed=${fit === 'contain'}
+                @click=${() => this._set({ image_fit: 'contain' })}>In place of the icon</button>
+            </div>
+            <p class="muted hint">
+              ${fit === 'contain'
+                ? 'All of the picture shows, larger than an icon: for a cut-out, such as a lamp on a clear background.'
+                : 'The name and state sit over the picture, on a shade.'}
+              A picture for a particular state, such as cleaning, goes under images in YAML.
+            </p>`
+        : nothing}
+    `;
+  }
+
+  /** A room's tile: its own picture, over the area's in Home Assistant. */
+  private _renderRoomPicture(tile: RoomTileConfig) {
+    const theirs = findArea(this.hass, tile.area)?.picture;
+    return html`
+      <h3>Picture</h3>
+      <div class="settings">
+        <luxframe-image-input
+          .hass=${this.hass}
+          .value=${tile.image}
+          label="Picture"
+          placeholder=${theirs ? 'The area\u2019s picture in Home Assistant' : 'None'}
+          @image-change=${(e: CustomEvent<string>) => this._set({ image: e.detail })}
+        ></luxframe-image-input>
+        ${tile.image || theirs
+          ? html`<luxframe-image-input
+              .hass=${this.hass}
+              .value=${tile.image_off}
+              label="When its lights are off"
+              placeholder="The picture, dimmed"
+              @image-change=${(e: CustomEvent<string>) => this._set({ image_off: e.detail })}
+            ></luxframe-image-input>`
+          : nothing}
+      </div>
+      <p class="muted hint">
+        ${theirs
+          ? 'Without one here, the room shows the picture set for its area in Home Assistant\u2019s settings.'
+          : 'Or give the area a picture in Home Assistant\u2019s area settings, and every tile for the room shows it.'}
+      </p>
+    `;
+  }
+
   private _fire(name: string, detail?: unknown): void {
     this.dispatchEvent(new CustomEvent(name, { detail }));
   }
@@ -342,6 +432,10 @@ export class LuxFrameTileEditor extends LitElement {
             </p>`
         : nothing}
 
+      ${kind === 'entity' || kind === 'switch' ? this._renderPictures(tile as EntityTileConfig | SwitchTileConfig) : nothing}
+
+      ${kind === 'room' ? this._renderRoomPicture(tile as RoomTileConfig) : nothing}
+
       ${kind === 'card' ? this._renderCard(tile as CardTileConfig) : nothing}
 
       ${kind === 'button' ? this._renderButton(tile as ButtonTileConfig) : nothing}
@@ -392,6 +486,10 @@ export class LuxFrameTileEditor extends LitElement {
         display: flex;
         flex-direction: column;
         gap: 8px;
+        margin-top: 12px;
+      }
+
+      .row.fit {
         margin-top: 12px;
       }
 

@@ -60,6 +60,8 @@ const ICONS = {
   backspace: svg`<path d="M8.5 5H20v14H8.5L3 12z" /><path d="M11.5 9.5l5 5M16.5 9.5l-5 5" />`,
   dock: svg`<path d="M4 20h16M7 20v-6a5 5 0 0 1 10 0v6" /><path d="M12 6V3" />`,
   refresh: svg`<path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v4h-4" />`,
+  folder: svg`<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />`,
+  back: svg`<path d="M15 5l-7 7 7 7" />`,
 };
 
 export type IconName = keyof typeof ICONS;

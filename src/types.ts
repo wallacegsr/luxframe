@@ -32,6 +32,8 @@ export interface HassArea {
   name: string;
   /** The icon given it in Home Assistant's area settings. */
   icon?: string | null;
+  /** The picture given it in Home Assistant's area settings. */
+  picture?: string | null;
 }
 
 export interface HomeAssistant {
@@ -61,7 +63,29 @@ export interface HomeAssistant {
   };
 }
 
-export type EntityRef = string | { entity: string; name?: string; icon?: string };
+export type EntityRef = string | ({ entity: string; name?: string; icon?: string } & TilePictures);
+
+/**
+ * Pictures on an entity's tile: an address under /local/ (Home Assistant's
+ * www folder), a picture in its media (`media-source://…`) or on the web.
+ */
+export interface TilePictures {
+  /**
+   * The tile's picture: in every state, or while it's on when `image_off` is
+   * given. When it's the only one, it dims while the thing is off.
+   */
+  image?: string;
+  /** The picture while it's off. */
+  image_off?: string;
+  /** Pictures for particular states, such as `cleaning` or `open`, over `image` and `image_off`. */
+  images?: Record<string, string>;
+  /**
+   * `cover` (default): the picture fills the tile, the words over it.
+   * `contain`: the whole picture shows in place of the icon, for a cut-out
+   * such as a lamp on a clear background.
+   */
+  image_fit?: 'cover' | 'contain';
+}
 
 export interface ClockPageConfig {
   type: 'clock';
@@ -126,7 +150,7 @@ interface GridTileBase {
   visibility?: Array<Record<string, unknown>>;
 }
 
-export interface EntityTileConfig extends GridTileBase {
+export interface EntityTileConfig extends GridTileBase, TilePictures {
   type?: 'entity';
   entity: string;
   name?: string;
@@ -134,7 +158,7 @@ export interface EntityTileConfig extends GridTileBase {
 }
 
 /** A light switch: a tap anywhere turns it on or off, a drag up or down dims it. */
-export interface SwitchTileConfig extends GridTileBase {
+export interface SwitchTileConfig extends GridTileBase, TilePictures {
   type: 'switch';
   entity: string;
   name?: string;
@@ -222,6 +246,10 @@ export interface RoomTileConfig extends GridTileBase {
   type: 'room';
   /** An area id or name. */
   area: string;
+  /** The room's picture, over the one in Home Assistant's area settings. */
+  image?: string;
+  /** The picture while all its lights are off. Without one, the picture dims then. */
+  image_off?: string;
 }
 
 /** A button that runs something: a script, scene, button or automation, or any service. */

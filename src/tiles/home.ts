@@ -3,6 +3,7 @@ import { entitiesInArea, fetchTodo, findArea, type TodoItem } from '../data';
 import { define } from '../define';
 import { domainOf, openDetail, openView } from '../entity';
 import { icon } from '../icons';
+import { pickPicture, pictureStyles, renderPictures } from '../picture';
 import { controls, glass, tileBase } from '../theme';
 import { formatClock } from '../time';
 import type { RoomTileConfig, SunTileConfig, TileSize, TodoTileConfig } from '../types';
@@ -353,10 +354,18 @@ export class LuxFrameRoomTile extends SizedTile {
       temp ? `${Math.round(Number(temp.state) * 10) / 10}°` : undefined,
       lights.length ? (on ? `${on} ${on === 1 ? 'light' : 'lights'} on` : 'Lights off') : undefined,
     ].filter(Boolean);
+    // Its own picture, or the one in Home Assistant's area settings; dimmed
+    // while its lights are all off, if it has lights and no picture for off.
+    const picked = pickPicture(
+      { image: this.config?.image ?? area.picture ?? undefined, image_off: this.config?.image_off },
+      undefined,
+      !lights.length || on > 0,
+    );
 
     return html`
-      <div class="tile glass ${on ? 'active' : ''}" role="button" tabindex="0" aria-label="${area.name}"
+      <div class="tile glass ${on ? 'active' : ''} ${picked.all.length ? 'pictured' : ''}" role="button" tabindex="0" aria-label="${area.name}"
         @click=${() => goTo(this, { title: area.name }) || openView(this, { title: area.name, tile: this.config! })}>
+        ${renderPictures(this.hass, this, picked)}
         <button class="icon" aria-label="${on ? 'Turn off' : 'Turn on'} the ${area.name} lights"
           ?disabled=${!lights.length} @click=${(e: Event) => this._toggle(area.area_id, e)}>
           ${icon(lights.length ? 'bulb' : 'room', 30)}
@@ -371,12 +380,28 @@ export class LuxFrameRoomTile extends SizedTile {
     tileBase,
     glass,
     shared,
+    pictureStyles,
     css`
+      /* Over the picture. */
+      .tile > .icon,
+      .tile > .name,
+      .tile > .muted {
+        position: relative;
+      }
+
       .tile {
         align-items: center;
         text-align: center;
         gap: 8px;
         cursor: pointer;
+      }
+
+      /* Over a photo, the words sit at the bottom like a caption. */
+      .tile.pictured {
+        justify-content: flex-end;
+      }
+
+      .tile {
         transition:
           background var(--lf-move),
           color var(--lf-move);
@@ -417,7 +442,8 @@ export class LuxFrameRoomTile extends SizedTile {
 
       /* tile_style: corner, as Apple's Home app lays its tiles out. */
       @container style(--lf-tile-style: corner) or style(--lf-tile-style: state) {
-        .tile {
+        .tile,
+        .tile.pictured {
           align-items: flex-start;
           justify-content: space-between;
           text-align: left;

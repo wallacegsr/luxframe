@@ -15,6 +15,7 @@ import {
 } from './entity';
 import { stateIcon } from './icon';
 import { Pending } from './pending';
+import { pickPicture, pictureStyles, renderPictures } from './picture';
 import { isLoading } from './skeleton';
 import { glass, tileBase } from './theme';
 import type { EntityRef, HassEntity, HomeAssistant, TileSize } from './types';
@@ -205,10 +206,16 @@ export class LuxFrameTile extends LitElement {
     const spin = spinning ? `--spin: ${(3 - 2.4 * ((level ?? 100) / 100)).toFixed(2)}s` : '';
     const iconTemplate = stateIcon(this.hass, stateObj, icon, name);
     const status = stateLabel(this.hass, stateObj);
+    // Pictures of its own: a photo behind the words, or a cut-out in place of the icon.
+    const own = typeof this.entity === 'object' ? this.entity : undefined;
+    const picked = pickPicture(own, stateObj?.state, active);
+    const fit = own?.image_fit === 'contain' ? 'contain' : 'cover';
+    const photo = !!picked.all.length && fit === 'cover';
+    const cutout = !!picked.all.length && fit === 'contain';
 
     return html`
       <div
-        class="tile glass ${active ? 'active' : ''} ${this._flash ? 'flash' : ''} ${stateObj
+        class="tile glass ${active ? 'active' : ''} ${this._flash ? 'flash' : ''} ${photo ? 'pictured' : ''} ${stateObj
           ? ''
           : 'missing'}"
         style="touch-action: ${levelOf(stateObj) === null ? 'pan-x pan-y' : 'pan-x'}; --tile-color: ${kindColor(stateObj?.entity_id)}"
@@ -221,19 +228,20 @@ export class LuxFrameTile extends LitElement {
         @lostpointercapture=${this._up}
         @contextmenu=${(e: Event) => e.preventDefault()}
       >
+        ${photo ? renderPictures(this.hass, this, picked, 'cover') : nothing}
         ${dragging || (this.toggles && active && level !== null)
           ? html`<div class="fill ${dragging ? '' : 'resting'}" style="height: ${level}%"></div>`
           : nothing}
         <div class="glow" style="opacity: ${glow.toFixed(2)}"></div>
         <div
-          class="icon ${spinning ? 'spin' : ''}"
+          class="icon ${spinning ? 'spin' : ''} ${cutout ? 'cutout' : ''}"
           style=${spin}
           role="button"
           tabindex="0"
           aria-label="${momentary ? 'Run' : 'Toggle'} ${name}"
           @keydown=${(e: KeyboardEvent) => this._key('icon', e)}
         >
-          ${iconTemplate}
+          ${cutout ? renderPictures(this.hass, this, picked, 'contain') : iconTemplate}
         </div>
         <div
           class="label"
@@ -254,6 +262,7 @@ export class LuxFrameTile extends LitElement {
   static styles = [
     tileBase,
     glass,
+    pictureStyles,
     css`
       .tile {
         display: flex;
@@ -274,6 +283,11 @@ export class LuxFrameTile extends LitElement {
 
       .tile.flash {
         transform: scale(0.96);
+      }
+
+      /* Over a photo, the words sit at the bottom like a caption, clear of what's pictured. */
+      .tile.pictured {
+        justify-content: flex-end;
       }
 
       .tile.missing {
@@ -316,6 +330,21 @@ export class LuxFrameTile extends LitElement {
 
       .icon.spin > * {
         animation: spin var(--spin, 2s) linear infinite;
+      }
+
+      /* A cut-out picture in place of the icon, larger than an icon. */
+      .tile .icon.cutout {
+        width: 84px;
+        height: 84px;
+        margin: -6px;
+        border-radius: 12px;
+        background: none;
+      }
+
+      :host([size='m']) .tile .icon.cutout,
+      :host([size='l']) .tile .icon.cutout {
+        width: 150px;
+        height: 150px;
       }
 
       @keyframes spin {
@@ -378,7 +407,8 @@ export class LuxFrameTile extends LitElement {
        * in a circle at the top left, the name and state at the bottom left.
        */
       @container style(--lf-tile-style: corner) {
-        .tile {
+        .tile,
+        .tile.pictured {
           align-items: flex-start;
           justify-content: space-between;
           text-align: left;
@@ -415,7 +445,8 @@ export class LuxFrameTile extends LitElement {
        * the bottom. Something that's on glows in its color behind it.
        */
       @container style(--lf-tile-style: state) {
-        .tile {
+        .tile,
+        .tile.pictured {
           container: lf-tile / size;
           align-items: stretch;
           justify-content: flex-start;
@@ -525,6 +556,18 @@ export class LuxFrameTile extends LitElement {
         :host([size='l']) .big {
           font-size: 40px;
         }
+
+        .tile .icon.cutout {
+          width: 60px;
+          height: 60px;
+          margin: -4px 0 0 -4px;
+        }
+
+        :host([size='m']) .tile .icon.cutout,
+        :host([size='l']) .tile .icon.cutout {
+          width: 110px;
+          height: 110px;
+        }
       }
 
       /* A short tile, as on a phone, keeps the name and the state. */
@@ -540,6 +583,11 @@ export class LuxFrameTile extends LitElement {
             height: 36px;
             border-radius: 12px;
             --mdc-icon-size: 22px;
+          }
+
+          .tile .icon.cutout {
+            width: 48px;
+            height: 48px;
           }
 
           .label {
