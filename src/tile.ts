@@ -9,9 +9,11 @@ import {
   levelOf,
   openDetail,
   resolve,
+  runScene,
   setLevel,
   stateLabel,
   tapAction,
+  trackedOn,
 } from './entity';
 import { stateIcon } from './icon';
 import { Pending } from './pending';
@@ -155,10 +157,24 @@ export class LuxFrameTile extends LitElement {
     this._press = undefined;
   }
 
+  /** Its own options, when it's given as an object rather than an id. */
+  private get _own() {
+    return typeof this.entity === 'object' ? this.entity : undefined;
+  }
+
+  /** A scene or script that stays on, by what tracks it: its options, else undefined. */
+  private _tracking(stateObj: HassEntity | undefined) {
+    const own = this._own;
+    const domain = stateObj ? domainOf(stateObj.entity_id) : undefined;
+    return own?.active && (domain === 'scene' || domain === 'script') ? own : undefined;
+  }
+
   private _tap(region: Region): void {
     const stateObj = this._stateObj;
     if (region === 'body' && !isMomentary(stateObj) && !this.toggles) return this._detail();
-    if (!this.hass || !tapAction(this.hass, stateObj)) return this._detail();
+    const tracking = this._tracking(stateObj);
+    if (this.hass && stateObj && tracking) runScene(this.hass, stateObj.entity_id, tracking);
+    else if (!this.hass || !tapAction(this.hass, stateObj)) return this._detail();
     this._level.clear();
     this._flash = true;
     window.setTimeout(() => (this._flash = false), 350);
@@ -182,20 +198,23 @@ export class LuxFrameTile extends LitElement {
     const { name, icon, area, stateObj } = resolve(this.hass, this.entity);
     const shownLevel = this._level.get(levelOf(stateObj) ?? undefined);
     const level = shownLevel ?? levelOf(stateObj);
-    const active = shownLevel !== undefined ? shownLevel > 0 : isActive(stateObj);
+    // A scene that stays on is on while what tracks it is.
+    const tracked = trackedOn(this.hass, this._tracking(stateObj));
+    const active = shownLevel !== undefined ? shownLevel > 0 : (tracked ?? isActive(stateObj));
     const momentary = isMomentary(stateObj);
     const dragging = this._level.holding;
+    const status = tracked === undefined ? stateLabel(this.hass, stateObj) : tracked ? 'On' : 'Off';
 
     const dimmed = active && level !== null && level > 0 && level < 100;
     let sub: string;
     if (dragging) sub = `${level}%`;
-    else if (this.toggles) sub = dimmed ? `${level}%` : stateLabel(this.hass, stateObj);
-    else if (this.subtitle === 'state' || !area) sub = stateLabel(this.hass, stateObj);
+    else if (this.toggles) sub = dimmed ? `${level}%` : status;
+    else if (this.subtitle === 'state' || !area) sub = status;
     else sub = active && level !== null && level > 0 && level < 100 ? `${area} · ${level}%` : area;
 
     // tile_style: state reads top to bottom as where (or what) it is, its
     // name, then its state in large type.
-    const big = dragging || dimmed ? `${level}%` : stateLabel(this.hass, stateObj);
+    const big = dragging || dimmed ? `${level}%` : status;
     const kind = this.subtitle === 'state' || !area ? kindLabel(stateObj) : area;
     // A scene's state is "Scene" already.
     const eyebrow = kind === big ? '' : kind;
@@ -205,10 +224,9 @@ export class LuxFrameTile extends LitElement {
     const spinning = stateObj && domainOf(stateObj.entity_id) === 'fan' && active;
     const spin = spinning ? `--spin: ${(3 - 2.4 * ((level ?? 100) / 100)).toFixed(2)}s` : '';
     const iconTemplate = stateIcon(this.hass, stateObj, icon, name);
-    const status = stateLabel(this.hass, stateObj);
     // Pictures of its own: a photo behind the words, or a cut-out in place of the icon.
-    const own = typeof this.entity === 'object' ? this.entity : undefined;
-    const picked = pickPicture(own, stateObj?.state, active);
+    const own = this._own;
+    const picked = pickPicture(own, stateObj?.state, active, this.hass);
     const fit = own?.image_fit === 'contain' ? 'contain' : 'cover';
     const photo = !!picked.all.length && fit === 'cover';
     const cutout = !!picked.all.length && fit === 'contain';

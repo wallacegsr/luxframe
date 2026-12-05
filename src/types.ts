@@ -63,7 +63,42 @@ export interface HomeAssistant {
   };
 }
 
-export type EntityRef = string | ({ entity: string; name?: string; icon?: string } & TilePictures);
+export type EntityRef = string | ({ entity: string; name?: string; icon?: string } & TilePictures & SceneTracking);
+
+/**
+ * A picture shown while its conditions are met. In a list, the first whose
+ * conditions are met wins; one with no conditions always is.
+ */
+export interface PictureRule {
+  image: string;
+  /** Home Assistant's visibility conditions, as on tiles, and LuxFrame's `date`. */
+  conditions?: Array<Record<string, unknown>>;
+}
+
+/**
+ * A room's pictures: its own over its area's in Home Assistant, one for when
+ * its lights are off, and pictures that follow the house.
+ */
+export interface RoomPictures {
+  /** The room's picture, over the one in Home Assistant's area settings. */
+  image?: string;
+  /** The picture while all its lights are off. Without one, the picture dims then. */
+  image_off?: string;
+  /** Pictures with conditions, the first whose conditions are met winning over the rest. */
+  images?: PictureRule[];
+}
+
+/**
+ * A scene that stays on, as Home Assistant's scenes don't: `active` names
+ * what says it's on (an input_boolean, say), which lights its button, and a
+ * second tap runs `scene_off`. LuxFrame switches an input_boolean to match.
+ */
+export interface SceneTracking {
+  /** An entity that's on while the scene is. */
+  active?: string;
+  /** A scene or script a tap runs while it's on, to undo it. */
+  scene_off?: string;
+}
 
 /**
  * Pictures on an entity's tile: an address under /local/ (Home Assistant's
@@ -77,8 +112,11 @@ export interface TilePictures {
   image?: string;
   /** The picture while it's off. */
   image_off?: string;
-  /** Pictures for particular states, such as `cleaning` or `open`, over `image` and `image_off`. */
-  images?: Record<string, string>;
+  /**
+   * Pictures for particular states, such as `cleaning` or `open`, or a list
+   * of pictures with conditions; either wins over `image` and `image_off`.
+   */
+  images?: Record<string, string> | PictureRule[];
   /**
    * `cover` (default): the picture fills the tile, the words over it.
    * `contain`: the whole picture shows in place of the icon, for a cut-out
@@ -93,9 +131,13 @@ export interface ClockPageConfig {
   greeting?: boolean;
 }
 
-export interface RoomPageConfig extends BadgeLook {
+export interface RoomPageConfig extends BadgeLook, RoomPictures {
   type: 'room';
   title: string;
+  /** The area whose picture and lights the banner follows. Default: the one the title names. */
+  area?: string;
+  /** `false`: no picture across the top, even when the area has one. */
+  banner?: boolean;
   entities: EntityRef[];
   /** Sensors beside the title, e.g. temperature: badges that open details. */
   sensors?: string[];
@@ -111,7 +153,7 @@ export interface HomePageConfig extends BadgeLook {
   /** Areas to show as rooms, by id or name, in this order. Default: all of them. */
   areas?: string[];
   /** Scenes to offer. Default: the first eight; an empty list for none. */
-  scenes?: string[];
+  scenes?: EntityRef[];
 }
 
 export interface ScenesPageConfig extends BadgeLook {
@@ -150,7 +192,7 @@ interface GridTileBase {
   visibility?: Array<Record<string, unknown>>;
 }
 
-export interface EntityTileConfig extends GridTileBase, TilePictures {
+export interface EntityTileConfig extends GridTileBase, TilePictures, SceneTracking {
   type?: 'entity';
   entity: string;
   name?: string;
@@ -242,14 +284,10 @@ export interface CardTileConfig extends GridTileBase {
   fit?: 'stretch' | 'scroll' | 'cover' | 'contain';
 }
 
-export interface RoomTileConfig extends GridTileBase {
+export interface RoomTileConfig extends GridTileBase, RoomPictures {
   type: 'room';
   /** An area id or name. */
   area: string;
-  /** The room's picture, over the one in Home Assistant's area settings. */
-  image?: string;
-  /** The picture while all its lights are off. Without one, the picture dims then. */
-  image_off?: string;
 }
 
 /** A button that runs something: a script, scene, button or automation, or any service. */

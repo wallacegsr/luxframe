@@ -2,11 +2,12 @@ import { LitElement, css, html, nothing } from 'lit';
 import { type BadgeItem } from '../badges';
 import { define } from '../define';
 import { pickable } from '../editor/layout';
-import { domainOf, resolve } from '../entity';
+import { domainOf, resolve, runScene, trackedOn } from '../entity';
 import { icon, type IconName } from '../icons';
+import { pictureUrl } from '../picture';
 import { controls, pageStyles, sectionLabel } from '../theme';
 import '../tiles/home';
-import type { HassEntity, HomePageConfig, HomeAssistant } from '../types';
+import type { EntityRef, HassEntity, HomePageConfig, HomeAssistant } from '../types';
 
 /** Sensors that say something is open. */
 const OPENINGS = new Set(['door', 'window', 'garage_door', 'opening']);
@@ -130,13 +131,19 @@ export class LuxFrameHomePage extends LitElement {
     return areas.sort((a, b) => a.name.localeCompare(b.name));
   }
 
-  private _scenes(): HassEntity[] {
+  /** The scenes to offer, each as given (an id, or one with a picture and a tracker) with its id. */
+  private _scenes(): Array<{ id: string; ref: EntityRef }> {
     const chosen = this.config?.scenes;
-    if (chosen?.length) return chosen.map((id) => this.hass?.states[id]).filter((s): s is HassEntity => !!s);
+    if (chosen?.length) {
+      return chosen
+        .map((ref) => ({ ref, id: typeof ref === 'string' ? ref : ref?.entity }))
+        .filter((s): s is { ref: EntityRef; id: string } => !!s.id && !!this.hass?.states[s.id]);
+    }
     return pickable(this.hass)
       .filter((s) => domainOf(s.entity_id) === 'scene')
       .sort((a, b) => resolve(this.hass, a.entity_id).name.localeCompare(resolve(this.hass, b.entity_id).name))
-      .slice(0, 8);
+      .slice(0, 8)
+      .map((s) => ({ ref: s.entity_id, id: s.entity_id }));
   }
 
   protected render() {
@@ -187,12 +194,18 @@ export class LuxFrameHomePage extends LitElement {
       ${scenes.length
         ? html`<h3>Scenes</h3>
             <div class="row">
-              ${scenes.map(
-                (s) => html`<button class="chip glass"
-                  @click=${() => this.hass?.callService('scene', 'turn_on', { entity_id: s.entity_id })}>
-                  ${resolve(this.hass, s.entity_id).name}
-                </button>`,
-              )}
+              ${scenes.map(({ id, ref }) => {
+                const own = typeof ref === 'object' ? ref : undefined;
+                // A scene that stays on lights while what tracks it is on.
+                const on = trackedOn(this.hass, own);
+                const thumb = own?.image ? pictureUrl(this.hass, own.image, this) : undefined;
+                return html`<button class="chip glass ${on ? 'on' : ''} ${thumb ? 'with-thumb' : ''}"
+                  aria-pressed=${on === undefined ? nothing : on}
+                  @click=${() => this.hass && runScene(this.hass, id, own)}>
+                  ${thumb ? html`<img class="thumb" src=${thumb} alt="" draggable="false" />` : nothing}
+                  ${resolve(this.hass, ref).name}
+                </button>`;
+              })}
             </div>`
         : nothing}
       ${!summaries.length && !areas.length
@@ -296,6 +309,30 @@ export class LuxFrameHomePage extends LitElement {
         display: flex;
         flex-wrap: wrap;
         gap: 10px;
+      }
+
+      .row .chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      /* A scene that stays on, while it's on. */
+      .row .chip.on {
+        color: var(--lf-text-active);
+        background: var(--lf-surface-active);
+      }
+
+      /* Its picture, round at the chip's start. */
+      .row .chip.with-thumb {
+        padding-left: 6px;
+      }
+
+      .thumb {
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        object-fit: cover;
       }
 
       p {

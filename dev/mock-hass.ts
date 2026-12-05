@@ -115,6 +115,9 @@ const initial: HassEntity[] = [
   entity('scene.movie', 'scening', { friendly_name: 'Movie night' }),
   entity('scene.dinner', 'scening', { friendly_name: 'Dinner' }),
   entity('scene.goodnight', 'scening', { friendly_name: 'Good night' }),
+  // Toggle helpers that track scenes, as Ruud's dashboard pairs them.
+  entity('input_boolean.cozy_mode', 'off', { friendly_name: 'Cozy mode', icon: 'mdi:sofa' }),
+  entity('input_boolean.movie_mode', 'off', { friendly_name: 'Movie mode', icon: 'mdi:movie' }),
   entity('script.leave_home', 'off', { friendly_name: 'Leave home' }),
   entity(
     'media_player.living_room',

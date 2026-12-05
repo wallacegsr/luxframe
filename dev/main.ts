@@ -28,11 +28,44 @@ if (params.has('override')) {
   document.documentElement.style.setProperty('--luxframe-accent', '#32d74b');
 }
 
+/** The living room's pictures as they follow the house: cozy, Christmas, lit, day and night. */
+const LIVING_ROOM_PICTURES = {
+  images: [
+    {
+      image: './ruud/livingroom-2-cozy.png',
+      conditions: [{ condition: 'state', entity: 'input_boolean.cozy_mode', state: 'on' }],
+    },
+    {
+      image: './ruud/livingroom_chrismass_lights on.png',
+      conditions: [
+        { condition: 'date', from: '12-01', to: '01-06' },
+        { condition: 'state', entity: 'light.living_room', state: 'on' },
+      ],
+    },
+    {
+      image: './ruud/livingroom_christmas_night_off.png',
+      conditions: [{ condition: 'date', from: '12-01', to: '01-06' }],
+    },
+  ],
+  image: './ruud/livingroom-2-on.jpg',
+  image_off: './ruud/livingroom-2-night-off.jpg',
+};
+
+/** Scenes that stay on, tracked by toggle helpers. */
+const COZY = {
+  entity: 'scene.dinner',
+  name: 'Cozy',
+  image: './ruud/livingroom-2-cozy.png',
+  active: 'input_boolean.cozy_mode',
+  scene_off: 'scene.arrive_home',
+};
+const MOVIE = { entity: 'scene.movie', image: './ruud/gaming_lounge_rgb_tv_on.png', active: 'input_boolean.movie_mode' };
+
 /**
- * ?pictures: a first page of tiles with pictures, and the living room's
- * picture as if set in its area settings. The pictures are Rudy Mens'
- * (github.com/ruudmens/home-assistant-dashboard, MIT): put them in dev/ruud,
- * which git leaves out.
+ * ?pictures: a first page of tiles with pictures, the living room's picture
+ * as if set in its area settings, and the home page. The pictures are Rudy
+ * Mens' (github.com/ruudmens/home-assistant-dashboard, MIT): put them in
+ * dev/ruud, which git leaves out.
  */
 function picturesPage(): LuxFrameConfig['pages'] {
   if (!params.has('pictures')) return [];
@@ -54,8 +87,13 @@ function picturesPage(): LuxFrameConfig['pages'] {
         },
         { entity: 'media_player.living_room', name: 'TV', image: './ruud/tv-on.png', image_off: './ruud/tv-off.png' },
         { entity: 'lock.front_door', name: 'Car', image: './ruud/car.png', image_fit: 'contain' },
+        { type: 'room', area: 'living_room', ...LIVING_ROOM_PICTURES },
+        COZY,
+        MOVIE,
+        'scene.morning',
       ],
     },
+    { type: 'home', scenes: [COZY, MOVIE, 'scene.morning', 'scene.goodnight'] },
   ];
 }
 
@@ -211,6 +249,12 @@ const config: LuxFrameConfig = {
     },
   ],
 };
+
+// ?pictures: the living room page's banner follows the house too.
+if (params.has('pictures')) {
+  const living = config.pages.find((p) => p.type === 'room' && p.title === 'Living room');
+  if (living) Object.assign(living, LIVING_ROOM_PICTURES);
+}
 
 // A stand-in for Home Assistant's card factory. Real cards read the same
 // --ha-card-* variables, so the glass treatment shows here too.

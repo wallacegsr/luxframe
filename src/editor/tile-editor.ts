@@ -260,6 +260,56 @@ export class LuxFrameTileEditor extends LitElement {
     `;
   }
 
+  /**
+   * A scene or script that stays on: the helper that says it's on, which
+   * lights the tile, and what a second tap runs to undo it.
+   */
+  private _renderTracking(tile: EntityTileConfig) {
+    const states = Object.values(this.hass?.states ?? {});
+    const name = (id: string) => resolve(this.hass, id).name;
+    const byName = (a: { entity_id: string }, b: { entity_id: string }) => name(a.entity_id).localeCompare(name(b.entity_id));
+    const helpers = states.filter((s) => domainOf(s.entity_id) === 'input_boolean').sort(byName);
+    const undos = states
+      .filter((s) => (domainOf(s.entity_id) === 'scene' || domainOf(s.entity_id) === 'script') && s.entity_id !== tile.entity)
+      .sort(byName);
+    // One set in YAML that isn't a helper still shows as chosen.
+    const other = tile.active && !helpers.some((s) => s.entity_id === tile.active) ? tile.active : undefined;
+    return html`
+      <h3>Stays on</h3>
+      <div class="settings">
+        <label class="field">
+          On while
+          <select
+            @change=${(e: Event) => {
+              const active = (e.target as HTMLSelectElement).value || undefined;
+              this._set({ active, ...(active ? {} : { scene_off: undefined }) });
+            }}
+          >
+            <option value="" ?selected=${!tile.active}>Nothing, it just runs</option>
+            ${other ? html`<option value=${other} selected>${name(other)}</option>` : nothing}
+            ${helpers.map((s) => html`<option value=${s.entity_id} ?selected=${tile.active === s.entity_id}>${name(s.entity_id)}</option>`)}
+          </select>
+        </label>
+        ${tile.active
+          ? html`<label class="field">
+              A second tap runs
+              <select @change=${(e: Event) => this._set({ scene_off: (e.target as HTMLSelectElement).value || undefined })}>
+                <option value="" ?selected=${!tile.scene_off}>It again</option>
+                ${undos.map((s) => html`<option value=${s.entity_id} ?selected=${tile.scene_off === s.entity_id}>${name(s.entity_id)}</option>`)}
+              </select>
+            </label>`
+          : nothing}
+      </div>
+      <p class="muted hint">
+        ${tile.active
+          ? 'The tile lights while it\u2019s on. LuxFrame turns the helper on when it runs, and off when a second tap undoes it.'
+          : helpers.length
+            ? 'Home Assistant can\u2019t tell whether a scene is still on. Pair it with a toggle helper, and the tile lights while it\u2019s on.'
+            : 'Home Assistant can\u2019t tell whether a scene is still on. Make a toggle helper for it (Settings \u2192 Devices & services \u2192 Helpers), and the tile can light while it\u2019s on.'}
+      </p>
+    `;
+  }
+
   /** An entity's tile: a picture, one for when it's off, and how it shows. */
   private _renderPictures(tile: EntityTileConfig | SwitchTileConfig) {
     const has = !!(tile.image || tile.image_off);
@@ -300,7 +350,7 @@ export class LuxFrameTileEditor extends LitElement {
               ${fit === 'contain'
                 ? 'All of the picture shows, larger than an icon: for a cut-out, such as a lamp on a clear background.'
                 : 'The name and state sit over the picture, on a shade.'}
-              A picture for a particular state, such as cleaning, goes under images in YAML.
+              Pictures for a particular state, such as cleaning, or for a time or a condition, go under images in YAML.
             </p>`
         : nothing}
     `;
@@ -333,6 +383,7 @@ export class LuxFrameTileEditor extends LitElement {
         ${theirs
           ? 'Without one here, the room shows the picture set for its area in Home Assistant\u2019s settings.'
           : 'Or give the area a picture in Home Assistant\u2019s area settings, and every tile for the room shows it.'}
+        Pictures that follow the house, such as one for the evening, go under images in YAML.
       </p>
     `;
   }
@@ -430,6 +481,10 @@ export class LuxFrameTileEditor extends LitElement {
                 ? 'Anywhere on the tile. Drag up or down to dim; a dimmed light shows its level.'
                 : 'Tap the icon to turn it on and off. Drag up or down to dim.'}
             </p>`
+        : nothing}
+
+      ${kind === 'entity' && entity && (domainOf(entity) === 'scene' || domainOf(entity) === 'script')
+        ? this._renderTracking(tile as EntityTileConfig)
         : nothing}
 
       ${kind === 'entity' || kind === 'switch' ? this._renderPictures(tile as EntityTileConfig | SwitchTileConfig) : nothing}

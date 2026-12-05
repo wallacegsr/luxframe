@@ -3,7 +3,7 @@ import { entitiesInArea, fetchTodo, findArea, type TodoItem } from '../data';
 import { define } from '../define';
 import { domainOf, openDetail, openView } from '../entity';
 import { icon } from '../icons';
-import { pickPicture, pictureStyles, renderPictures } from '../picture';
+import { pickRoomPicture, pictureStyles, renderPictures } from '../picture';
 import { controls, glass, tileBase } from '../theme';
 import { formatClock } from '../time';
 import type { RoomTileConfig, SunTileConfig, TileSize, TodoTileConfig } from '../types';
@@ -356,11 +356,7 @@ export class LuxFrameRoomTile extends SizedTile {
     ].filter(Boolean);
     // Its own picture, or the one in Home Assistant's area settings; dimmed
     // while its lights are all off, if it has lights and no picture for off.
-    const picked = pickPicture(
-      { image: this.config?.image ?? area.picture ?? undefined, image_off: this.config?.image_off },
-      undefined,
-      !lights.length || on > 0,
-    );
+    const picked = pickRoomPicture(this.hass, this.config, area.picture, !lights.length || on > 0);
 
     return html`
       <div class="tile glass ${on ? 'active' : ''} ${picked.all.length ? 'pictured' : ''}" role="button" tabindex="0" aria-label="${area.name}"

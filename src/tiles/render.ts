@@ -26,13 +26,14 @@ const TILE_TAGS: Partial<Record<GridTileType, StaticValue>> = {
   energy: literal`luxframe-energy-tile`,
 };
 
-/** Any LuxFrame tile, drawn as `size`; on a grid page or in the quick panel. */
-/** An entity tile's entity, name, icon and pictures, for the tile that draws it. */
+/** An entity tile's entity, name, icon, pictures and scene tracking, for the tile that draws it. */
 function entityRef(tile: EntityTileConfig | SwitchTileConfig): EntityRef {
   const { entity, name, icon, image, image_off, images, image_fit } = tile;
-  return { entity, name, icon, image, image_off, images, image_fit };
+  const { active, scene_off } = tile as EntityTileConfig;
+  return { entity, name, icon, image, image_off, images, image_fit, active, scene_off };
 }
 
+/** Any LuxFrame tile, drawn as `size`; on a grid page or in the quick panel. */
 export function renderTile(hass: HomeAssistant | undefined, tile: GridTileConfig, size: TileSize) {
   const type = tile.type ?? 'entity';
   // Until Home Assistant's states arrive, a tile shows its shape; a clock needs none.

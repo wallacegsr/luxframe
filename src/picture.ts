@@ -1,7 +1,8 @@
 import { css, html, nothing, type ReactiveElement } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
+import { conditionsMet } from './conditions';
 import { photoUrl } from './data';
-import type { HomeAssistant, TilePictures } from './types';
+import type { HomeAssistant, PictureRule, RoomPictures, TilePictures } from './types';
 
 // Pictures of your own on tiles: a photo of the room, the lamp lit and
 // unlit, the curtains open and closed. Every picture a tile may show is
@@ -65,23 +66,51 @@ export interface Picked {
   all: string[];
 }
 
+/** `images` as a list of pictures with conditions, if it's one. */
+function rulesOf(images: TilePictures['images']): PictureRule[] | undefined {
+  return Array.isArray(images) ? images.filter((r): r is PictureRule => typeof r?.image === 'string' && !!r.image.trim()) : undefined;
+}
+
 /**
- * Which of a tile's pictures shows: the one for its state, else the one for
- * off while it's off, else `image`, dimmed while it's off if there's no
- * picture for off.
+ * Which of a tile's pictures shows: the first in `images` whose conditions
+ * are met, or the one there for its state; else the one for off while it's
+ * off; else `image`, dimmed while it's off if there's no picture for off.
  */
-export function pickPicture(pictures: TilePictures | undefined, state: string | undefined, active: boolean): Picked {
+export function pickPicture(
+  pictures: TilePictures | RoomPictures | undefined,
+  state: string | undefined,
+  active: boolean,
+  hass?: HomeAssistant,
+): Picked {
   const { image, image_off, images } = pictures ?? {};
-  const all = [...new Set([image, image_off, ...Object.values(images ?? {})].filter((p): p is string => !!p?.trim()))];
-  const own = state ? images?.[state] : undefined;
+  const rules = rulesOf(images);
+  const byState = rules || !images || Array.isArray(images) ? undefined : (images as Record<string, string>);
+  const all = [
+    ...new Set(
+      [image, image_off, ...(rules ? rules.map((r) => r.image) : Object.values(byState ?? {}))].filter(
+        (p): p is string => typeof p === 'string' && !!p.trim(),
+      ),
+    ),
+  ];
+  const own = rules ? rules.find((r) => conditionsMet(r.conditions, hass))?.image : state ? byState?.[state] : undefined;
   if (own) return { src: own, dim: false, all };
   if (!active && image_off) return { src: image_off, dim: false, all };
   return { src: image ?? undefined, dim: !active && !!image && !image_off, all };
 }
 
-/** Whether a tile has any picture of its own. */
-export function hasPictures(pictures: TilePictures | undefined): boolean {
-  return !!(pictures?.image || pictures?.image_off || Object.keys(pictures?.images ?? {}).length);
+/**
+ * A room's picture: the first of its `images` whose conditions are met, its
+ * own `image`, or the one in its area's settings; dimmed while its lights are
+ * all off, unless it has one for off.
+ */
+export function pickRoomPicture(
+  hass: HomeAssistant | undefined,
+  pictures: RoomPictures | undefined,
+  areaPicture: string | null | undefined,
+  lit: boolean,
+): Picked {
+  const { image, image_off, images } = pictures ?? {};
+  return pickPicture({ image: image ?? areaPicture ?? undefined, image_off, images }, undefined, lit, hass);
 }
 
 /**

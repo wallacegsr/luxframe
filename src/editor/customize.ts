@@ -5,6 +5,7 @@ import { dockKind, dockLabel, dockOf, normalizeDock } from '../quick/dock';
 import { MAX_PINNED } from '../quick/panel';
 import { define } from '../define';
 import { zoomOf } from '../zoom';
+import { findArea } from '../data';
 import { domainOf, resolve } from '../entity';
 import { icon, type IconName } from '../icons';
 import { hasPageBar, pageBarText } from '../nav';
@@ -18,12 +19,15 @@ import type {
   NightPageConfig,
   PageConfig,
   QuickPanelConfig,
+  RoomPageConfig,
+  RoomPictures,
   WeatherPageConfig,
   XBloomPageConfig,
 } from '../types';
 import { PAGE_KINDS, TITLE_DEFAULTS, kindLabel, pageLabel, suggestPages } from './layout';
 import { editorStyles } from './sheet';
 import './icon-input';
+import './image-input';
 import './photo-settings';
 import type { PhotoSettings } from './photo-settings';
 
@@ -213,7 +217,9 @@ export class LuxFrameCustomize extends LitElement {
    */
   private _setPage(
     index: number,
-    changes: Partial<GridPageConfig> & PhotoSettings & { hidden?: boolean; home?: boolean; icon?: string; bar_name?: string; in_bar?: boolean },
+    changes: Partial<GridPageConfig> &
+      PhotoSettings &
+      RoomPictures & { hidden?: boolean; home?: boolean; icon?: string; bar_name?: string; in_bar?: boolean; banner?: boolean },
     exact = false,
   ): void {
     const pages = [...this.config!.pages];
@@ -504,6 +510,48 @@ export class LuxFrameCustomize extends LitElement {
       </div>`;
   }
 
+  /** A room page's picture across the top: its own, or its area's in Home Assistant. */
+  private _renderBanner(page: RoomPageConfig) {
+    const named = page.area ?? page.title;
+    const theirs = named ? findArea(this.hass, named)?.picture : undefined;
+    const shown = page.banner !== false;
+    return html`<h3>Picture</h3>
+      <div class="group">
+        ${this._switch('A picture across the top', shown, (on) => this._setPage(this.page, { banner: on ? undefined : false }, true),
+          shown ? undefined : 'Just the title')}
+        ${shown
+          ? html`<div class="line tall">
+                <luxframe-image-input
+                  .hass=${this.hass}
+                  .value=${page.image}
+                  label="Picture"
+                  placeholder=${theirs ? 'The area\u2019s picture in Home Assistant' : 'None'}
+                  @image-change=${(e: CustomEvent<string>) => this._setPage(this.page, { image: e.detail || undefined })}
+                ></luxframe-image-input>
+              </div>
+              ${page.image || theirs
+                ? html`<div class="line tall">
+                    <luxframe-image-input
+                      .hass=${this.hass}
+                      .value=${page.image_off}
+                      label="When its lights are off"
+                      placeholder="The picture, dimmed"
+                      @image-change=${(e: CustomEvent<string>) => this._setPage(this.page, { image_off: e.detail || undefined })}
+                    ></luxframe-image-input>
+                  </div>`
+                : nothing}`
+          : nothing}
+      </div>
+      ${shown
+        ? html`<p class="muted foot">
+            ${theirs
+              ? 'Without one here, the page shows the picture set for its area in Home Assistant\u2019s settings.'
+              : 'Or give the area a picture in Home Assistant\u2019s area settings, and its page and tiles show it.'}
+            The title and badges sit over it.
+          </p>`
+        : nothing}`;
+  }
+
   private _renderThisPage() {
     const page = this.config!.pages[this.page];
     if (!page) return nothing;
@@ -555,6 +603,7 @@ export class LuxFrameCustomize extends LitElement {
             </div>
             ${ownLook ? nothing : html`<p class="muted foot">The same as every page, until you change it here.</p>`}`
         : nothing}
+      ${page.type === 'room' ? this._renderBanner(page as RoomPageConfig) : nothing}
     `;
   }
 

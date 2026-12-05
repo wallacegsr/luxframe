@@ -6,6 +6,25 @@ All notable changes to LuxFrame are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Pictures that follow the house: `images` can be a list of pictures with
+  conditions, the first whose conditions are met showing, so a room can
+  look cozy while a helper is on, festive at Christmas or lamplit in the
+  evening. Entity, switch and room tiles and room pages take a list.
+- A `date` condition, from one day of the year to another (`from: "12-01"`,
+  `to: "01-06"`), for pictures and for showing tiles and badges.
+- A room page shows its room's picture across the top, with the title and
+  badges over it: its area's picture in Home Assistant, or `image`,
+  `image_off` and `images`. `banner: false` leaves it out. Also under
+  Customize → This page.
+- Scenes that stay on: `active` names a toggle helper that lights a
+  scene's button while it's on, and LuxFrame switches it as the scene runs;
+  `scene_off` makes a second tap undo the scene. On scene tiles (under
+  **Stays on** in the tile's editor), the scenes page and the home page.
+- The home page's scenes can be objects, with a `name`, and an `image`
+  shown as a small round picture on the scene's chip.
+
 ## [0.22.0] - 2026-12-05
 
 ### Added

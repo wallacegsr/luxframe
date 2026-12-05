@@ -4,6 +4,7 @@ import type { GridTileConfig, HomeAssistant } from './types';
  * Home Assistant's visibility conditions, as cards on its dashboards take
  * them, checked the way its frontend checks them: state, numeric_state,
  * screen, user, time, and/or/not, and the older `entity` + `state` shape.
+ * LuxFrame adds `date`, for days of the year, which Home Assistant's lack.
  * A condition LuxFrame doesn't know (location, view_columns) is met, so a
  * tile never vanishes over one.
  */
@@ -70,6 +71,28 @@ function checkTime(condition: Condition): boolean {
   return (after === undefined || t >= after) && (before === undefined || t < before);
 }
 
+/** "12-24" as a number that sorts by the day of the year: 1224. */
+function dayOf(value: unknown): number | undefined {
+  const m = typeof value === 'string' ? /^(\d{1,2})-(\d{1,2})$/.exec(value.trim()) : null;
+  if (!m) return undefined;
+  const month = Number(m[1]);
+  const day = Number(m[2]);
+  return month >= 1 && month <= 12 && day >= 1 && day <= 31 ? month * 100 + day : undefined;
+}
+
+/**
+ * `date`: from one day of the year to another, both included, as month-day:
+ * `from: "12-01"`, `to: "01-06"` runs over the new year.
+ */
+function checkDate(condition: Condition): boolean {
+  const now = new Date();
+  const today = (now.getMonth() + 1) * 100 + now.getDate();
+  const from = dayOf(condition.from);
+  const to = dayOf(condition.to);
+  if (from !== undefined && to !== undefined && to < from) return today >= from || today <= to; // over the new year
+  return (from === undefined || today >= from) && (to === undefined || today <= to);
+}
+
 function met(condition: Condition, hass: HomeAssistant): boolean {
   if (!condition || typeof condition !== 'object') return true;
   const nested = Array.isArray(condition.conditions) ? (condition.conditions as Condition[]) : undefined;
@@ -82,6 +105,8 @@ function met(condition: Condition, hass: HomeAssistant): boolean {
       return Array.isArray(condition.users) && !!hass.user?.id ? condition.users.includes(hass.user.id) : false;
     case 'time':
       return checkTime(condition);
+    case 'date':
+      return checkDate(condition);
     case 'and':
       return !nested || conditionsMet(nested, hass);
     case 'or':

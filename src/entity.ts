@@ -1,5 +1,5 @@
 import type { CountQuery } from './counts';
-import type { EntityRef, GridTileConfig, HassEntity, HomeAssistant } from './types';
+import type { EntityRef, GridTileConfig, HassEntity, HomeAssistant, SceneTracking } from './types';
 
 const INACTIVE = new Set(['off', 'closed', 'locked', 'idle', 'standby', 'unavailable', 'unknown']);
 const TOGGLES = new Set(['light', 'switch', 'fan', 'input_boolean', 'automation', 'cover']);
@@ -196,6 +196,30 @@ export function tapAction(hass: HomeAssistant, stateObj: HassEntity | undefined)
     return true;
   }
   return false;
+}
+
+/** Whether a scene that stays on is on, by what tracks it; undefined when nothing does. */
+export function trackedOn(hass: HomeAssistant | undefined, tracking: SceneTracking | undefined): boolean | undefined {
+  if (!tracking?.active) return undefined;
+  return isActive(hass?.states[tracking.active]);
+}
+
+/**
+ * Runs a scene or script. One that stays on runs `scene_off` instead while
+ * it's on, and an input_boolean that tracks it is switched to match, so the
+ * button lights without an automation to do it.
+ */
+export function runScene(hass: HomeAssistant, entityId: string, tracking?: SceneTracking): void {
+  const on = trackedOn(hass, tracking) === true;
+  const undo = on && tracking?.scene_off ? tracking.scene_off : undefined;
+  const target = undo ?? entityId;
+  const domain = domainOf(target);
+  if (domain === 'scene' || domain === 'script') hass.callService(domain, 'turn_on', { entity_id: target });
+  else hass.callService('homeassistant', 'turn_on', { entity_id: target });
+  const tracker = tracking?.active;
+  if (tracker && domainOf(tracker) === 'input_boolean') {
+    hass.callService('input_boolean', undo ? 'turn_off' : 'turn_on', { entity_id: tracker });
+  }
 }
 
 export function isGuardedCover(stateObj: HassEntity): boolean {

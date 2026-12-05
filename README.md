@@ -206,10 +206,10 @@ views:
 | Type     | Options                                                                      |
 | -------- | ---------------------------------------------------------------------------- |
 | `grid`   | `tiles`, `columns` (default 4), `rows` (default 3), `portrait_rows` (default `rows` + 2), `phone_columns` (default 2), `phone_rows` (default 5), `title` |
-| `home`   | The [whole home at a glance](#home-page). `title` (default "Home"; empty for none), `areas` (default: every area), `scenes` (default: the first eight; `[]` for none) |
+| `home`   | The [whole home at a glance](#home-page). `title` (default "Home"; empty for none), `areas` (default: every area), `scenes` (default: the first eight; `[]` for none; ids, or objects with `name`, `image` and [`active` and `scene_off`](#scenes-that-stay-on)) |
 | `clock`  | `weather` (a `weather.*` entity), `greeting` (default `true`)                |
-| `room`   | `title`, `entities` (ids or `{entity, name, icon}`, with [pictures](#pictures-on-tiles) if you like), `sensors` (shown as badges beside the title) |
-| `scenes` | `title` (default "Scenes"), `scenes` (scene or script ids, or objects)       |
+| `room`   | `title`, `entities` (ids or `{entity, name, icon}`, with [pictures](#pictures-on-tiles) if you like), `sensors` (shown as badges beside the title), and the [picture across the top](#a-room-pages-picture): `area`, `image`, `image_off`, `images`, `banner` |
+| `scenes` | `title` (default "Scenes"), `scenes` (scene or script ids, or objects with `name`, `icon`, [pictures](#pictures-on-tiles), and [`active` and `scene_off`](#scenes-that-stay-on)) |
 | `weather` | `entity` (default: your first weather entity). Now, the next 12 hours and the week. |
 | `calendar` | `entities` (default: every calendar), `days` (default 7), `title`. An agenda by day. |
 | `cameras` | `entities` (default: every camera), `title`. Stills every 10 s; tap one to stream it. |
@@ -575,7 +575,7 @@ tiles:
 | `photo`        | `folder` or `album` (an [Immich album](#photos-from-immich)), `interval` (seconds, default 30). Tap the right half for the next photo, the left half to go back. | `m` |
 | `sun`          | `entity` (default `sun.sun`). Next sunrise or sunset; an arc on bigger tiles. A tap opens the day from dawn to dusk. | `s` |
 | `todo`         | `entity` (a `todo.*`). Tap a circle to tick an item off; tap the tile to add items and see the done ones. | `m` |
-| `room`         | `area` (id or name), `image`, `image_off`. Temperature and lights over the [area's picture](#pictures-on-tiles); the icon switches the room's lights, the rest opens the page with the room's name, or the room in a sheet when there isn't one. | `s` |
+| `room`         | `area` (id or name), `image`, `image_off`, `images`. Temperature and lights over the [area's picture](#pictures-on-tiles); the icon switches the room's lights, the rest opens the page with the room's name, or the room in a sheet when there isn't one. | `s` |
 | `button`       | `entity` (a script, scene, button or automation) or `action` (a service, such as `light.turn_off`) with `data`; `name`, `icon`, `confirm` (`true` asks for a second tap). Runs it, and says when it last ran. | `s` |
 | `sensor`       | `entity`, `name`, `hours` (default 24). The value over a graph of its recent past. | `s` |
 | `alarm`        | `entity` (an `alarm_control_panel.*`), `name`. Armed or not on a shield. | `s` |
@@ -629,7 +629,7 @@ tiles:
 | ----------- | ------------ |
 | `image`     | The picture. With no `image_off`, it's dimmed while the device is off: a light off, curtains closed, a lock locked, a speaker idle. |
 | `image_off` | The picture while it's off. |
-| `images`    | A picture for a state, by the state's name in Home Assistant, such as `cleaning`, `open`, `heat` or `playing`. One for the state it's in comes first. |
+| `images`    | A picture for a state, by the state's name in Home Assistant, such as `cleaning`, `open`, `heat` or `playing`; or a list of [pictures with conditions](#pictures-that-follow-the-house). Either comes first. |
 | `image_fit` | `cover` (default) fills the tile, shaded under the words. `contain` shows the whole picture in place of the icon, larger than an icon: for a cut-out on a see-through background, such as a PNG of a car. |
 
 A picture's address is one of these:
@@ -666,6 +666,83 @@ On a [room page](#pages), an entity takes the same options, in YAML for now:
       image: /local/pictures/lamp-on.jpg
       image_off: /local/pictures/lamp-off.jpg
 ```
+
+##### Pictures that follow the house
+
+`images` can also be a list of pictures, each with conditions, and the first
+whose conditions are met shows: the living room cozy while a helper says
+so, at Christmas, in the evening. The conditions are Home Assistant's
+[visibility conditions](#home-assistant-cards), as on tiles, and LuxFrame's
+own `date`, from one day of the year to another. When none is met, `image`
+and `image_off` show as before. Entity and switch tiles, room tiles and room
+pages all take a list.
+
+```yaml
+- type: room
+  area: living_room
+  images:
+    - image: /local/rooms/living-cozy.webp
+      conditions:
+        - condition: state
+          entity: input_boolean.cozy_mode
+          state: "on"
+    - image: /local/rooms/living-christmas.webp
+      conditions:
+        - condition: date
+          from: "12-01"   # month-day, both days included
+          to: "01-06"     # runs over the new year
+    - image: /local/rooms/living-evening.webp
+      conditions:
+        - condition: time
+          after: "18:00"
+  image: /local/rooms/living-day.webp
+  image_off: /local/rooms/living-night.webp
+```
+
+Every picture in the list is loaded ahead, so one fades into the next; keep
+them small, such as WebP around 800px wide. Pictures with conditions are in
+YAML for now.
+
+##### A room page's picture
+
+A room page shows its room's picture across the top, with the title and
+badges over it: the picture set for its area in Home Assistant, when the
+page's title names the area, dimmed while the room's lights are all off.
+It takes `image`, `image_off` and `images` as a room tile does. `area` names
+the area when the title doesn't, and `banner: false` leaves the picture out.
+**Customize → This page** has them too.
+
+```yaml
+- type: room
+  title: Lounge
+  area: living_room
+  image_off: /local/rooms/living-night.webp
+  entities: [light.floor_lamp, light.reading]
+```
+
+##### Scenes that stay on
+
+Home Assistant can't tell whether a scene is still on. Pair a scene with a
+toggle helper (an `input_boolean`) in `active`, and its button lights while
+the helper is on; LuxFrame turns the helper on when the scene runs. With
+`scene_off`, a scene or script, a second tap runs that to undo it, and turns
+the helper off; without it, a second tap runs the scene again. `active` can
+be any entity that's on while the scene is, such as a template binary
+sensor, but LuxFrame only switches a helper.
+
+```yaml
+- type: scenes
+  scenes:
+    - entity: scene.cozy
+      image: /local/scenes/cozy.webp
+      active: input_boolean.cozy_mode
+      scene_off: scene.everyday
+```
+
+This works for a scene's tile on a page of tiles, where the tile's editor
+has it under **Stays on**, on the scenes page, and on the home page, where a
+scene's chip shows its `image` as a small round picture and lights while
+it's on.
 
 #### Photos from Immich
 
@@ -732,7 +809,8 @@ dashboard keeps its `visibility`, and any tile can have one of its own:
 ```
 
 LuxFrame checks `state`, `numeric_state`, `screen`, `user`, `time`, and
-`and`/`or`/`not`. While editing, a tile that's hidden right now shows faded,
+`and`/`or`/`not`, and has a `date` of its own: `from` and `to` as month-day,
+such as `"12-01"` to `"01-06"`, both days included. While editing, a tile that's hidden right now shows faded,
 so it can still be moved or changed.
 
 `fit` decides how a card meets its tile:
