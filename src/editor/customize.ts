@@ -28,6 +28,7 @@ import { PAGE_KINDS, TITLE_DEFAULTS, kindLabel, pageLabel, suggestPages } from '
 import { editorStyles } from './sheet';
 import './icon-input';
 import './image-input';
+import './picture-rules';
 import './photo-settings';
 import type { PhotoSettings } from './photo-settings';
 
@@ -575,6 +576,16 @@ export class LuxFrameCustomize extends LitElement {
               ? 'Without one here, the page shows the picture set for its area in Home Assistant\u2019s settings.'
               : 'Or give the area a picture in Home Assistant\u2019s area settings, and its page and tiles show it.'}
             The title and badges sit over it.
+          </p>
+          <h3>Pictures that follow the house</h3>
+          <luxframe-picture-rules
+            .hass=${this.hass}
+            .rules=${page.images}
+            @rules-change=${(e: CustomEvent<RoomPageConfig['images']>) => this._setPage(this.page, { images: e.detail })}
+          ></luxframe-picture-rules>
+          <p class="muted foot">
+            While one’s condition is met, its picture shows instead: one for cozy mode, for the evening, or for Christmas.
+            The first in the list wins.
           </p>`
         : nothing}`;
   }

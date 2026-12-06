@@ -427,6 +427,20 @@ let dashboard: { views: Array<{ type: string; cards: LuxFrameConfig[] }> } = {
   views: [{ type: 'panel', cards: [config] }],
 };
 hass.user = { name: 'Dev', is_admin: !params.has('guest') };
+// Home Assistant's media upload, kept in memory: a media id for each picture, and its address.
+const uploads = new Map<string, string>();
+hass.fetchWithAuth = async (path: string, init?: RequestInit) => {
+  if (path === '/api/media_source/local_source/upload' && init?.body instanceof FormData) {
+    const folder = String(init.body.get('media_content_id'));
+    const file = init.body.get('file') as File;
+    const id = `${folder}/${file.name}`;
+    console.log('upload', id, file.type, file.size);
+    await new Promise((r) => setTimeout(r, 400));
+    uploads.set(id, URL.createObjectURL(file));
+    return new Response(JSON.stringify({ media_content_id: id }), { headers: { 'Content-Type': 'application/json' } });
+  }
+  return new Response('Not found', { status: 404 });
+};
 // As if the living room had a picture in its area settings.
 if (params.has('pictures') && hass.areas?.living_room) hass.areas.living_room.picture = './ruud/livingroom-2.png';
 hass.callWS = (async (message: Record<string, any>) => {
@@ -462,6 +476,11 @@ hass.callWS = (async (message: Record<string, any>) => {
     const immich = mockImmich(String(message.media_content_id));
     if (immich) return immich;
     const id = String(message.media_content_id);
+    // Pictures uploaded from the editor, in whichever folder they went to.
+    const uploaded = [...uploads.keys()]
+      .filter((u) => u.slice(0, u.lastIndexOf('/')) === id)
+      .map((u) => ({ title: u.split('/').pop(), media_content_id: u, media_class: 'image', media_content_type: 'image/webp' }));
+    if (id.endsWith('/luxframe')) return { title: 'luxframe', children: uploaded };
     // The media folder: the photos, and Rudy Mens' pictures with ?pictures.
     if (id === 'media-source://media_source/local') {
       return {
@@ -471,6 +490,10 @@ hass.callWS = (async (message: Record<string, any>) => {
           ...(params.has('pictures')
             ? [{ title: 'ruud', media_content_id: `${id}/ruud`, media_class: 'directory', can_expand: true }]
             : []),
+          ...([...uploads.keys()].some((u) => u.startsWith(`${id}/luxframe/`))
+            ? [{ title: 'luxframe', media_content_id: `${id}/luxframe`, media_class: 'directory', can_expand: true }]
+            : []),
+          ...uploaded,
         ],
       };
     }
@@ -478,7 +501,10 @@ hass.callWS = (async (message: Record<string, any>) => {
       const files = ['lights-on.jpg', 'lights-off.jpg', 'livingroom-2.png', 'bedroom_lights_on.png', 'curtains-open.png', 'tv-on.png'];
       return {
         title: 'ruud',
-        children: files.map((f) => ({ title: f, media_content_id: `${id}/${f}`, media_class: 'image', media_content_type: 'image/png' })),
+        children: [
+          ...files.map((f) => ({ title: f, media_content_id: `${id}/${f}`, media_class: 'image', media_content_type: 'image/png' })),
+          ...uploaded,
+        ],
       };
     }
     if (!id.endsWith('/photos')) return { children: [] };
@@ -492,6 +518,7 @@ hass.callWS = (async (message: Record<string, any>) => {
   }
   if (message.type === 'media_source/resolve_media') {
     const id = String(message.media_content_id);
+    if (uploads.has(id)) return { url: uploads.get(id) };
     if (id.startsWith('media-source://immich/')) return { url: `./photos/${id.split('|')[4]}` };
     if (id.includes('/local/ruud/')) return { url: `./ruud/${id.split('/').pop()}` };
     return { url: `./photos/${String(message.media_content_id).split('/').pop()}` };

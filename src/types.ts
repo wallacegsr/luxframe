@@ -57,6 +57,8 @@ export interface HomeAssistant {
   language?: string;
   /** REST calls against Home Assistant's API, e.g. calendar events. */
   callApi?<T>(method: 'GET' | 'POST', path: string, data?: Record<string, unknown>): Promise<T>;
+  /** A request to Home Assistant, signed in: for uploads, which callApi can't send. */
+  fetchWithAuth?(path: string, init?: RequestInit): Promise<Response>;
   /** The websocket, for subscriptions such as weather forecasts. */
   connection?: {
     subscribeMessage<T>(callback: (message: T) => void, message: Record<string, unknown>): Promise<() => void>;

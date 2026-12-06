@@ -6,6 +6,19 @@ All notable changes to LuxFrame are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Upload a picture from the device in any picture field: **Upload…** puts
+  it in Home Assistant's media folder (a `luxframe` folder, or the one open
+  under **Choose from media…**) without replacing one of the same name, and
+  makes a large photo smaller first, at most 1920px along its longest side.
+  For administrators, as Home Assistant allows.
+- Pictures that follow the house in the editor: entity, switch and room
+  tiles, and a room page's **This page**, list them under **Pictures that
+  follow the house**, each shown while something is in a state, at a time
+  of day or on days of the year, and checked in the order shown. Pictures
+  with conditions only YAML can say keep them.
+
 ## [0.24.0] - 2026-12-05
 
 ### Added

@@ -665,10 +665,27 @@ A picture's address is one of these:
 - A web address.
 
 On the tablet, an entity or switch tile's editor has a **Picture** field:
-type an address, or tap **Choose from media…** to pick one from Home
-Assistant's media folders. A preview shows it, and says so when it doesn't
-load. Once there's a picture, **When it's off** and the fit (**Fills the
-tile** or **In place of the icon**) appear under it.
+type an address, tap **Choose from media…** to pick one from Home
+Assistant's media folders, or **Upload…** one from the device. A preview
+shows it, and says so when it doesn't load. Once there's a picture, **When
+it's off** and the fit (**Fills the tile** or **In place of the icon**)
+appear under it.
+
+##### Uploading pictures
+
+**Upload…**, beside **Choose from media…** in every picture field, puts a
+picture from the tablet, phone or computer into Home Assistant's media
+folder and uses it. It goes into a `luxframe` folder there, or into the
+folder open under **Choose from media…**, and never over a picture already
+there: a second `kitchen.jpg` becomes `kitchen-2.jpg`. Find them, or remove
+them, under **Media** in Home Assistant's sidebar.
+
+A photo larger than a tablet needs, or over 1.5 MB, is made smaller first:
+at most 1920px along its longest side, as WebP (or JPEG, or PNG for a cut-out on a clear
+background, where the browser can't write WebP). Drawings (SVG) and GIFs go
+up as they are. Home Assistant lets administrators alone upload, so the
+button shows only for them. A kiosk app may not be able to open the
+device's files; upload from a browser instead.
 
 A room tile, and each room on the [home page](#home-page), shows the picture
 set for its area in Home Assistant (**Settings → Areas, labels & zones**, then
@@ -720,8 +737,25 @@ pages all take a list.
 ```
 
 Every picture in the list is loaded ahead, so one fades into the next; keep
-them small, such as WebP around 800px wide. Pictures with conditions are in
-YAML for now.
+them small, such as WebP around 800px wide.
+
+On the tablet, the editors of entity, switch and room tiles, and
+**Customize → This page** for a room page, list them under **Pictures that
+follow the house**. **Add a picture…** adds one, and each shows while one
+condition is met:
+
+- **A state**: while something is in a state, such as Cozy mode on, the
+  vacuum cleaning or the sun below the horizon. Find it by typing part of
+  its name or its room; its states are listed.
+- **Time of day**: from one time to another, overnight too.
+- **Days of the year**: from one day to another, over the new year too.
+
+↑ and ↓ change which is checked first. A picture with more than one
+condition, or another kind (a number above a value, weekdays), shows as
+**Conditions set in YAML**: its picture can still be changed, and its
+conditions stay as they are. A picture for each state (`images:
+{cleaning: …}`) shows as **A state** too, and is saved as a list once it's
+changed.
 
 ##### A room page's picture
 

@@ -24,6 +24,7 @@ import './card-visual';
 import './icon-input';
 import './image-input';
 import './photo-settings';
+import './picture-rules';
 import type { PhotoSettings } from './photo-settings';
 
 /** What a tap on a device's tile does: open its controls, or work it like a switch. */
@@ -342,14 +343,33 @@ export class LuxFrameTileEditor extends LitElement {
     `;
   }
 
-  /** An entity's tile: a picture, one for when it's off, and how it shows. */
+  /** Pictures that follow the house: each shown while its condition is met, the first met winning. */
+  private _renderRules(rules: EntityTileConfig['images'], entity: string | undefined, set: (rules: unknown) => void) {
+    return html`
+      <h3>Pictures that follow the house</h3>
+      <luxframe-picture-rules
+        .hass=${this.hass}
+        .rules=${rules}
+        .entity=${entity}
+        @rules-change=${(e: CustomEvent<unknown>) => set(e.detail)}
+      ></luxframe-picture-rules>
+      <p class="muted hint">
+        While one’s condition is met, its picture shows instead: one for cozy mode, for the evening, or for Christmas.
+        The first in the list wins.
+      </p>
+    `;
+  }
+
+  /** An entity's tile: a picture, one for when it's off, how they show, and pictures that follow the house. */
   private _renderPictures(tile: EntityTileConfig | SwitchTileConfig) {
-    const has = !!(tile.image || tile.image_off);
+    const rules = tile.images;
+    const ruled = Array.isArray(rules) ? rules.length > 0 : !!rules && Object.keys(rules).length > 0;
+    const has = !!(tile.image || tile.image_off) || ruled;
     const fit = tile.image_fit ?? 'cover';
     // With no picture left, how one shows goes too.
-    const set = (key: 'image' | 'image_off', value: string) => {
-      const other = key === 'image' ? tile.image_off : tile.image;
-      this._set({ [key]: value, ...(value || other ? {} : { image_fit: undefined }) });
+    const set = (key: 'image' | 'image_off' | 'images', value: unknown) => {
+      const left = { image: tile.image, image_off: tile.image_off, images: ruled ? rules : undefined, [key]: value };
+      this._set({ [key]: value, ...(left.image || left.image_off || left.images ? {} : { image_fit: undefined }) });
     };
     return html`
       <h3>Picture</h3>
@@ -361,7 +381,7 @@ export class LuxFrameTileEditor extends LitElement {
           placeholder="None, just the icon"
           @image-change=${(e: CustomEvent<string>) => set('image', e.detail)}
         ></luxframe-image-input>
-        ${has
+        ${tile.image || tile.image_off
           ? html`<luxframe-image-input
               .hass=${this.hass}
               .value=${tile.image_off}
@@ -382,9 +402,9 @@ export class LuxFrameTileEditor extends LitElement {
               ${fit === 'contain'
                 ? 'All of the picture shows, larger than an icon: for a cut-out, such as a lamp on a clear background.'
                 : 'The name and state sit over the picture, on a shade.'}
-              Pictures for a particular state, such as cleaning, or for a time or a condition, go under images in YAML.
             </p>`
         : nothing}
+      ${this._renderRules(rules, tile.entity, (next) => set('images', next))}
     `;
   }
 
@@ -415,8 +435,8 @@ export class LuxFrameTileEditor extends LitElement {
         ${theirs
           ? 'Without one here, the room shows the picture set for its area in Home Assistant\u2019s settings.'
           : 'Or give the area a picture in Home Assistant\u2019s area settings, and every tile for the room shows it.'}
-        Pictures that follow the house, such as one for the evening, go under images in YAML.
       </p>
+      ${this._renderRules(tile.images, undefined, (images) => this._set({ images }))}
     `;
   }
 

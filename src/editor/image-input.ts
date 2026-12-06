@@ -5,10 +5,11 @@ import { icon } from '../icons';
 import { pictureUrl } from '../picture';
 import type { HomeAssistant } from '../types';
 import { editorStyles } from './sheet';
+import { canUpload, takesUploads, uploadPicture, UPLOADS } from './upload';
 
 // A picture's address, typed (/local/… for Home Assistant's www folder, or a
-// web address) or chosen from Home Assistant's media, with a preview that
-// says when it doesn't load.
+// web address), chosen from Home Assistant's media or uploaded into it, with
+// a preview that says when it doesn't load.
 
 interface MediaItem {
   title: string;
@@ -40,6 +41,9 @@ export class LuxFrameImageInput extends LitElement {
     _folders: { state: true },
     _items: { state: true },
     _broken: { state: true },
+    _uploading: { state: true },
+    _failed: { state: true },
+    _uploaded: { state: true },
   };
 
   declare hass?: HomeAssistant;
@@ -57,6 +61,11 @@ export class LuxFrameImageInput extends LitElement {
   declare private _items: MediaItem[] | 'error' | undefined;
   /** The address whose preview didn't load. */
   declare private _broken: string | undefined;
+  declare private _uploading: boolean;
+  /** Why the last upload didn't work. */
+  declare private _failed: string | undefined;
+  /** The picture uploaded last, and where it went. */
+  declare private _uploaded: { id: string; where: string } | undefined;
 
   constructor() {
     super();
@@ -65,6 +74,7 @@ export class LuxFrameImageInput extends LitElement {
     this._browsing = false;
     this._folders = [];
     this.css = false;
+    this._uploading = false;
   }
 
   protected willUpdate(changed: PropertyValues<this>): void {
@@ -76,6 +86,32 @@ export class LuxFrameImageInput extends LitElement {
     const next = text.trim();
     if (next !== (this.value ?? '')) {
       this.dispatchEvent(new CustomEvent('image-change', { detail: next, bubbles: true, composed: true }));
+    }
+  }
+
+  private _chooseFile(): void {
+    this.renderRoot.querySelector<HTMLInputElement>('input[type="file"]')?.click();
+  }
+
+  /** Uploads the file chosen into the media folder open, or media/luxframe, and takes it. */
+  private async _upload(e: Event): Promise<void> {
+    const input = e.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file || !this.hass) return;
+    const here = this._browsing ? this._folders[this._folders.length - 1] : undefined;
+    const into = here && takesUploads(here.media_content_id) ? here : undefined;
+    this._uploading = true;
+    this._failed = undefined;
+    try {
+      const id = await uploadPicture(this.hass, file, into?.media_content_id ?? UPLOADS);
+      this._uploaded = { id, where: into ? into.title : 'the luxframe folder' };
+      this._commit(id);
+      if (into) this._open(into, true);
+    } catch (err) {
+      this._failed = err instanceof Error ? err.message : String(err);
+    } finally {
+      this._uploading = false;
     }
   }
 
@@ -186,8 +222,18 @@ export class LuxFrameImageInput extends LitElement {
         <button class="chip" aria-expanded=${this._browsing} @click=${this._browse}>
           ${this._browsing ? 'Close media' : 'Choose from media…'}
         </button>
+        ${canUpload(this.hass)
+          ? html`<button class="chip" ?disabled=${this._uploading} @click=${this._chooseFile}>
+                ${this._uploading ? 'Uploading…' : 'Upload…'}
+              </button>
+              <input type="file" accept="image/*" hidden @change=${this._upload} />`
+          : nothing}
         ${this.value ? html`<button class="chip" @click=${() => this._commit('')}>Remove</button>` : nothing}
       </div>
+      ${this._failed ? html`<p class="note warn" role="status">${this._failed}</p>` : nothing}
+      ${this._uploaded && this._uploaded.id === this.value && !this._failed
+        ? html`<p class="note" role="status">Uploaded to ${this._uploaded.where} in Home Assistant’s media.</p>`
+        : nothing}
       ${this._browsing ? this._renderBrowser() : nothing}
     `;
   }
