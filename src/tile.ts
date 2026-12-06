@@ -223,9 +223,10 @@ export class LuxFrameTile extends LitElement {
 
     const spinning = stateObj && domainOf(stateObj.entity_id) === 'fan' && active;
     const spin = spinning ? `--spin: ${(3 - 2.4 * ((level ?? 100) / 100)).toFixed(2)}s` : '';
-    const iconTemplate = stateIcon(this.hass, stateObj, icon, name);
-    // Pictures of its own: a photo behind the words, or a cut-out in place of the icon.
     const own = this._own;
+    // Its own icon, or its own for off while it's off.
+    const iconTemplate = stateIcon(this.hass, stateObj, !active && own?.icon_off ? own.icon_off : icon, name, this);
+    // Pictures of its own: a photo behind the words, or a cut-out in place of the icon.
     const picked = pickPicture(own, stateObj?.state, active, this.hass);
     const fit = own?.image_fit === 'contain' ? 'contain' : 'cover';
     const photo = !!picked.all.length && fit === 'cover';

@@ -3,7 +3,7 @@ import { conditionsMet, tileConditions } from '../conditions';
 import { define } from '../define';
 import { tileLabel } from '../editor/layout';
 import { resolve } from '../entity';
-import { stateIcon } from '../icon';
+import { ownIcon, stateIcon } from '../icon';
 import { icon, type IconName } from '../icons';
 import { cardHelpers, cardName, haThemed, type CardElement } from '../tiles/card';
 import type {
@@ -112,11 +112,7 @@ const TILE_ICONS: Partial<Record<GridTileType, IconName>> = {
 
 /** The icon in the dock: the item's own, its entity's, or one for its kind. */
 export function dockIcon(hass: HomeAssistant | undefined, item: QuickDockConfig, label: string) {
-  if (item.icon) {
-    return customElements.get('ha-icon')
-      ? html`<ha-icon .icon=${item.icon}></ha-icon>`
-      : html`<span class="glyph">${label.charAt(0)}</span>`;
-  }
+  if (item.icon) return ownIcon(hass, item.icon, html`<span class="glyph">${label.charAt(0)}</span>`);
   switch (dockKind(item)) {
     case 'media':
       return icon('speaker', 26);
@@ -127,8 +123,7 @@ export function dockIcon(hass: HomeAssistant | undefined, item: QuickDockConfig,
       const entity = typeof card.entity === 'string' ? card.entity : undefined;
       const own = typeof card.icon === 'string' ? card.icon : undefined;
       if (entity) return stateIcon(hass, hass?.states[entity], own, label);
-      if (own && customElements.get('ha-icon')) return html`<ha-icon .icon=${own}></ha-icon>`;
-      return icon('grid', 26);
+      return own ? ownIcon(hass, own, icon('grid', 26)) : icon('grid', 26);
     }
     case 'tile': {
       const tile = item.tile!;

@@ -2,6 +2,7 @@ import { css, html, nothing, type ReactiveElement } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
 import { conditionsMet } from './conditions';
 import { photoUrl } from './data';
+import { toBackground } from './theme';
 import type { HomeAssistant, PictureRule, RoomPictures, TilePictures } from './types';
 
 // Pictures of your own on tiles: a photo of the room, the lamp lit and
@@ -25,13 +26,13 @@ const waiting = new Map<string, Set<ReactiveElement>>();
 /**
  * Where to load a picture from: the address as written (/local/…, a web
  * address), or for one in Home Assistant's media, a signed address, asked
- * for once and then kept. Until that arrives, undefined, and `host` is
- * redrawn when it does.
+ * for once and then kept. Until that arrives, undefined, and `host`, if
+ * given, is redrawn when it does; without one, it shows at the next redraw.
  */
 export function pictureUrl(
   hass: HomeAssistant | undefined,
   ref: string | undefined | null,
-  host: ReactiveElement,
+  host?: ReactiveElement,
 ): string | undefined {
   const src = ref?.trim();
   if (!src) return undefined;
@@ -51,12 +52,23 @@ export function pictureUrl(
         hosts?.forEach((h) => h.requestUpdate());
       });
   }
-  if (signed.get(src)?.pending) {
+  if (host && signed.get(src)?.pending) {
     const hosts = waiting.get(src) ?? new Set();
     hosts.add(host);
     waiting.set(src, hosts);
   }
   return signed.get(src)?.url;
+}
+
+/**
+ * A wallpaper as CSS: a picture's address (/local/…, a web address, or one
+ * in Home Assistant's media, asked for first) as a cover background, or CSS
+ * as it is. Undefined until a picture in the media has an address.
+ */
+export function wallpaper(hass: HomeAssistant | undefined, value: string | undefined, host?: ReactiveElement): string | undefined {
+  const text = value?.trim();
+  if (!text) return undefined;
+  return toBackground(text.startsWith(MEDIA) ? pictureUrl(hass, text, host) : text);
 }
 
 /** The picture to show now, whether it's dimmed, and every picture the tile may show. */

@@ -1,5 +1,6 @@
 import { html } from 'lit';
 import { findArea } from './data';
+import { iconFile, isIconFile } from './icon';
 import { TITLE_DEFAULTS, kindLabel } from './editor/layout';
 import { icon, type IconName } from './icons';
 import type { HomeAssistant, PageConfig } from './types';
@@ -102,6 +103,7 @@ export function pageName(page: PageConfig): string {
 
 /** A page's icon in the page bar. */
 export function pageIcon(page: PageConfig, hass: HomeAssistant | undefined) {
+  if (isIconFile(page.icon)) return iconFile(hass, page.icon);
   return customElements.get('ha-icon')
     ? html`<ha-icon .icon=${pageMdi(page, hass)}></ha-icon>`
     : icon((PAGE_ICONS[page.type] ?? ['', 'grid'])[1], 24);

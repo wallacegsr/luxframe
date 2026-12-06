@@ -13,6 +13,7 @@ import type {
   EntityTileConfig,
   GridTileConfig,
   HomeAssistant,
+  NowPlayingTileConfig,
   PhotoTileConfig,
   RoomTileConfig,
   SwitchTileConfig,
@@ -20,6 +21,7 @@ import type {
 } from '../types';
 import { normalizeTile, tileLabel } from './layout';
 import './card-visual';
+import './icon-input';
 import './image-input';
 import './photo-settings';
 import type { PhotoSettings } from './photo-settings';
@@ -260,6 +262,36 @@ export class LuxFrameTileEditor extends LitElement {
     `;
   }
 
+  /** Its own icon, by name or file, and with `offToo`, one for while it's off. */
+  private _renderIcon(tile: EntityTileConfig | ButtonTileConfig, offToo: boolean) {
+    const offIcon = (tile as EntityTileConfig).icon_off;
+    return html`
+      <h3>Icon</h3>
+      <luxframe-icon-input
+        .hass=${this.hass}
+        placeholder="Its own"
+        .value=${tile.icon}
+        @icon-change=${(e: CustomEvent<string>) => this._set({ icon: e.detail, ...(e.detail || !offToo ? {} : { icon_off: undefined }) })}
+      ></luxframe-icon-input>
+      ${offToo && (tile.icon || offIcon)
+        ? html`<label class="field off-icon">
+            When it’s off
+            <luxframe-icon-input
+              .hass=${this.hass}
+              label="Icon when it’s off"
+              placeholder="The same"
+              .value=${offIcon}
+              @icon-change=${(e: CustomEvent<string>) => this._set({ icon_off: e.detail })}
+            ></luxframe-icon-input>
+          </label>`
+        : nothing}
+      <p class="hint muted">
+        Type part of a name, such as sofa, to find one, or an icon file’s address, such as /local/icons/sofa.svg. An SVG
+        takes the tile’s colors and lights with it; a PNG shows as it’s drawn.
+      </p>
+    `;
+  }
+
   /**
    * A scene or script that stays on: the helper that says it's on, which
    * lights the tile, and what a second tap runs to undo it.
@@ -468,6 +500,8 @@ export class LuxFrameTileEditor extends LitElement {
             />`
         : nothing}
 
+      ${kind === 'entity' || kind === 'switch' || kind === 'button' ? this._renderIcon(tile as EntityTileConfig | ButtonTileConfig, kind !== 'button') : nothing}
+
       ${switchable
         ? html`<h3>A tap</h3>
             <div class="row" role="group" aria-label="A tap">
@@ -490,6 +524,19 @@ export class LuxFrameTileEditor extends LitElement {
       ${kind === 'entity' || kind === 'switch' ? this._renderPictures(tile as EntityTileConfig | SwitchTileConfig) : nothing}
 
       ${kind === 'room' ? this._renderRoomPicture(tile as RoomTileConfig) : nothing}
+
+      ${kind === 'now-playing'
+        ? html`<h3>Picture</h3>
+            <div class="settings">
+              <luxframe-image-input
+                .hass=${this.hass}
+                .value=${(tile as NowPlayingTileConfig).image}
+                label="When there\u2019s no artwork"
+                placeholder="The one under Customize \u2192 Look, or none"
+                @image-change=${(e: CustomEvent<string>) => this._set({ image: e.detail })}
+              ></luxframe-image-input>
+            </div>`
+        : nothing}
 
       ${kind === 'card' ? this._renderCard(tile as CardTileConfig) : nothing}
 
@@ -541,6 +588,10 @@ export class LuxFrameTileEditor extends LitElement {
         display: flex;
         flex-direction: column;
         gap: 8px;
+        margin-top: 12px;
+      }
+
+      .off-icon {
         margin-top: 12px;
       }
 

@@ -6,6 +6,27 @@ All notable changes to LuxFrame are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Icons of your own: a file's address works anywhere an icon goes, on
+  tiles, badges, the page bar and quick panel buttons. An SVG takes the
+  tile's colors and lights while it's on; a PNG is drawn as it is. The Icon
+  fields in the editors take an address too, with a preview.
+- `icon_off` on entity, switch and scene tiles, another icon while it's
+  off. Also under **When it's off** in the tile's editor.
+- A wallpaper for each page: `background` on a page, a picture or any CSS
+  background, slides with the page, and the glass takes its color. Also
+  under Customize → This page → Wallpaper.
+- `media_image`, a picture shown when a speaker has no artwork or nothing is
+  playing: on what's-playing tiles, in the quick panel and a speaker's
+  details, and as the cassette's label. A now-playing tile's own `image`
+  wins. Also under Customize → Look → Tiles.
+
+### Changed
+
+- The card's `background` takes a picture's address alone, such as
+  `/local/wall.jpg` or one in the media folder, as well as CSS.
+
 ## [0.23.0] - 2026-12-05
 
 ### Added

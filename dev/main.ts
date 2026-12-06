@@ -56,6 +56,8 @@ const COZY = {
   entity: 'scene.dinner',
   name: 'Cozy',
   image: './ruud/livingroom-2-cozy.png',
+  icon: './ruud/icons/cozy-scene-active.png',
+  icon_off: './ruud/icons/cozy-scene.png',
   active: 'input_boolean.cozy_mode',
   scene_off: 'scene.arrive_home',
 };
@@ -73,6 +75,8 @@ function picturesPage(): LuxFrameConfig['pages'] {
     {
       type: 'grid',
       title: 'Pictures',
+      icon: './ruud/icons/house-line-light.svg',
+      badges: [{ entity: 'sensor.living_temperature', icon: './ruud/icons/thermometer-simple-light.svg' }],
       tiles: [
         { entity: 'light.floor_lamp', size: 'm', image: './ruud/lights-on.jpg', image_off: './ruud/lights-off.jpg' },
         { type: 'switch', entity: 'light.kitchen', image: './ruud/carport-lights-on.jpg' },
@@ -91,9 +95,17 @@ function picturesPage(): LuxFrameConfig['pages'] {
         COZY,
         MOVIE,
         'scene.morning',
+        // Icon files: SVGs take the tile's colors, PNGs show as drawn.
+        { entity: 'light.reading', icon: './ruud/icons/lightbulb-light.svg' },
+        { entity: 'switch.coffee', icon: './ruud/icons/coffee-light.svg' },
+        { entity: 'light.island', icon: './ruud/icons/light-on.png', icon_off: './ruud/icons/light-off.png' },
+        // A speaker with nothing playing shows the picture for no artwork.
+        { type: 'now-playing', entity: 'media_player.kitchen_speaker', size: 'w' },
+        { type: 'now-playing', entity: 'media_player.bedroom_speaker', size: 'm' },
       ],
     },
-    { type: 'home', scenes: [COZY, MOVIE, 'scene.morning', 'scene.goodnight'] },
+    // A wallpaper of its own, sliding with the page.
+    { type: 'home', scenes: [COZY, MOVIE, 'scene.morning', 'scene.goodnight'], background: './ruud/livingroom-day.jpg' },
   ];
 }
 
@@ -250,10 +262,15 @@ const config: LuxFrameConfig = {
   ],
 };
 
-// ?pictures: the living room page's banner follows the house too.
+// ?pictures: the living room page's banner follows the house too, the
+// kitchen has a wallpaper of CSS, and a speaker with no artwork shows Ruud's
+// picture for that.
 if (params.has('pictures')) {
   const living = config.pages.find((p) => p.type === 'room' && p.title === 'Living room');
   if (living) Object.assign(living, LIVING_ROOM_PICTURES);
+  const kitchen = config.pages.find((p) => p.type === 'room' && p.title === 'Kitchen');
+  if (kitchen) kitchen.background = 'linear-gradient(160deg, #24485a, #101b24 70%)';
+  config.media_image = './ruud/media-player-bg.jpg';
 }
 
 // A stand-in for Home Assistant's card factory. Real cards read the same

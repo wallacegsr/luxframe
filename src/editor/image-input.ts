@@ -22,6 +22,9 @@ interface MediaItem {
 /** How many pictures a folder lists; more are left out. */
 const SHOWN = 60;
 
+/** A picture's address, rather than CSS. */
+const isAddress = (value: string) => /^(\/|\.{1,2}\/|https?:|media-source:)\S*$/.test(value.trim()) && !/[()]/.test(value);
+
 const isPicture = (item: MediaItem) => item.media_class === 'image' || !!item.media_content_type?.startsWith('image/');
 
 /** A picture for a tile. Fires `image-change` with its address, or '' for none. */
@@ -31,6 +34,7 @@ export class LuxFrameImageInput extends LitElement {
     value: {},
     label: {},
     placeholder: {},
+    css: { type: Boolean },
     _typed: { state: true },
     _browsing: { state: true },
     _folders: { state: true },
@@ -42,6 +46,8 @@ export class LuxFrameImageInput extends LitElement {
   declare value: string | undefined;
   declare label: string;
   declare placeholder: string;
+  /** Takes any CSS background too, such as a gradient, shown as a swatch. */
+  declare css: boolean;
   /** What's in the field while it's being typed in. */
   declare private _typed: string | undefined;
   declare private _browsing: boolean;
@@ -58,6 +64,7 @@ export class LuxFrameImageInput extends LitElement {
     this.placeholder = '';
     this._browsing = false;
     this._folders = [];
+    this.css = false;
   }
 
   protected willUpdate(changed: PropertyValues<this>): void {
@@ -137,13 +144,17 @@ export class LuxFrameImageInput extends LitElement {
 
   protected render() {
     const text = this._typed ?? this.value ?? '';
-    const url = this._typed === undefined ? pictureUrl(this.hass, this.value, this) : undefined;
+    // CSS rather than a picture's address: shown as it is, not loaded.
+    const swatch = this.css && !!this.value && !isAddress(this.value) ? this.value : undefined;
+    const url = this._typed === undefined && !swatch ? pictureUrl(this.hass, this.value, this) : undefined;
     const broken = !!url && this._broken === url;
     return html`
       <span class="caption">${this.label}</span>
       <div class="field">
-        <span class="preview ${this.value ? '' : 'empty'}" aria-hidden="true">
-          ${url && !broken
+        <span class="preview ${this.value ? '' : 'empty'}" aria-hidden="true" style=${swatch ? `background: ${swatch}` : ''}>
+          ${swatch
+            ? nothing
+            : url && !broken
             ? html`<img
                 src=${url}
                 alt=""

@@ -26,11 +26,11 @@ const TILE_TAGS: Partial<Record<GridTileType, StaticValue>> = {
   energy: literal`luxframe-energy-tile`,
 };
 
-/** An entity tile's entity, name, icon, pictures and scene tracking, for the tile that draws it. */
+/** An entity tile's entity, name, icons, pictures and scene tracking, for the tile that draws it. */
 function entityRef(tile: EntityTileConfig | SwitchTileConfig): EntityRef {
-  const { entity, name, icon, image, image_off, images, image_fit } = tile;
+  const { entity, name, icon, icon_off, image, image_off, images, image_fit } = tile;
   const { active, scene_off } = tile as EntityTileConfig;
-  return { entity, name, icon, image, image_off, images, image_fit, active, scene_off };
+  return { entity, name, icon, icon_off, image, image_off, images, image_fit, active, scene_off };
 }
 
 /** Any LuxFrame tile, drawn as `size`; on a grid page or in the quick panel. */

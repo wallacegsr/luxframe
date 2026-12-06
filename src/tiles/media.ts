@@ -4,18 +4,21 @@ import { define } from '../define';
 import { openDetail, resolve } from '../entity';
 import '../now-playing';
 import '../slideshow';
-import { glass, tileBase } from '../theme';
+import { pictureUrl } from '../picture';
+import { cssUrl, glass, tileBase } from '../theme';
 import type { CameraTileConfig, NowPlayingTileConfig, PhotoTileConfig } from '../types';
 import { SizedTile } from './sized';
 
 const CAMERA_REFRESH_MS = 10_000;
 
-/** A speaker's now playing, on glass. */
+/** A speaker's now playing, on glass; `image` for when there's no artwork. */
 export class LuxFrameNowPlayingTile extends SizedTile {
   declare config?: NowPlayingTileConfig;
 
   protected render() {
-    return html`<div class="tile glass">
+    // Its own picture for no artwork, over the frame's.
+    const own = pictureUrl(this.hass, this.config?.image, this);
+    return html`<div class="tile glass" style=${own ? `--lf-media-image: ${cssUrl(own)}` : ''}>
       <luxframe-now-playing .hass=${this.hass} .entity=${this.config?.entity} .size=${this.size}>
       </luxframe-now-playing>
     </div>`;

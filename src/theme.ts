@@ -10,6 +10,14 @@ export function cssUrl(address: string): string {
   return `url("${escaped}")`;
 }
 
+/** A bare image path becomes a full-screen cover background; CSS passes through. */
+export function toBackground(value: string | undefined): string | undefined {
+  const text = value?.trim();
+  if (!text) return undefined;
+  if (/^(\/|\.{1,2}\/|https?:)\S+$/.test(text) && !/[()]/.test(text)) return `center / cover no-repeat ${cssUrl(text)}`;
+  return text;
+}
+
 // Design tokens live on the frame's host and inherit into every page's shadow
 // root, so a page only ever reads var(--lf-*) and never picks its own colors.
 //

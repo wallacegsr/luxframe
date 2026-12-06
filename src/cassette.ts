@@ -122,7 +122,7 @@ export class LuxFrameCassette extends LitElement {
       right: 1.8cqw;
     }
 
-    /* The label: the artwork, or ruled paper when there's none. */
+    /* The label: the artwork, or when there's none, the frame's picture for that or ruled paper. */
     .label {
       position: absolute;
       top: 6cqw;
@@ -136,8 +136,10 @@ export class LuxFrameCassette extends LitElement {
         inset 0 0 3cqw rgb(0 0 0 / 22%);
     }
 
+    /* Ruled paper, under the frame's picture for no artwork if it has one (media_image). */
     .label.plain {
       background:
+        var(--lf-media-image, none) center / cover no-repeat,
         linear-gradient(var(--lf-accent, #e0663a), var(--lf-accent, #e0663a)) 0 78% / 100% 1.6cqw no-repeat,
         repeating-linear-gradient(transparent 0 3.6cqw, rgb(60 80 120 / 18%) 3.6cqw 3.8cqw),
         #ece6d6;

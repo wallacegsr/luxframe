@@ -24,7 +24,8 @@ import { readBrightness, veilOpacity, writeBrightness } from './screen';
 import { detectFlat } from './perf';
 import type { GotoTarget } from './tiles/goto';
 import { deviceScreen, gridColumns, orderOnPhone, placeTiles, withPhone, type Screen } from './screens';
-import { controls, tokens } from './theme';
+import { pictureUrl, wallpaper } from './picture';
+import { controls, cssUrl, tokens } from './theme';
 import { zoomOf } from './zoom';
 import { newerInstalled } from './update';
 import { averageColor, backgroundUrl } from './tint';
@@ -110,6 +111,11 @@ function badgeLook(page: PageConfig, config: LuxFrameConfig): string {
   const style = own.badge_style ?? config.badge_style ?? 'pill';
   return [BADGE_ALIGN[align] ?? '', style === 'plain' ? BADGE_PLAIN : ''].filter(Boolean).join('; ');
 }
+/** A page's badge look and, with a wallpaper of its own, that behind it, moving with it. */
+function pageStyle(page: PageConfig, config: LuxFrameConfig, wall: string | undefined): string {
+  return [badgeLook(page, config), wall ? `background: ${wall}` : ''].filter(Boolean).join('; ');
+}
+
 /** The frame's size, kept to what still fits a screen. */
 function frameScale(scale: unknown): number {
   const n = Number(scale);
@@ -407,9 +413,20 @@ export class LuxFrameCard extends LitElement {
     if (changed.has('_config') || changed.has('_draft')) {
       this.goTo(Math.min(this._index, this._pages.length - 1), false);
       this._applyTint();
+    } else if (this._wallpaper !== this._tinted) {
+      // Another page's wallpaper, or one from Home Assistant's media now it has an address.
+      this._applyTint();
     }
     if (changed.has('_index')) this._showStop();
   }
+
+  /** The wallpaper behind the page showing: its own, else the frame's. */
+  private get _wallpaper(): string | undefined {
+    return wallpaper(this.hass, this._pages[this._index]?.background, this) ?? wallpaper(this.hass, this._shown?.background, this);
+  }
+
+  /** The wallpaper the glass was last tinted for. */
+  private _tinted?: string;
 
   /** Scrolls the page bar, when it has more pages than fit, to the one showing. */
   private _showStop(): void {
@@ -420,8 +437,11 @@ export class LuxFrameCard extends LitElement {
     bar.scrollTo({ left: Math.max(0, left), behavior: 'smooth' });
   }
 
+  /** Tints the glass with the color of the wallpaper behind the page showing, unless `tint` sets one. */
   private _applyTint(): void {
-    const { tint, background } = this._shown ?? {};
+    const tint = this._shown?.tint;
+    const background = this._wallpaper;
+    this._tinted = background;
     if (tint) this.style.setProperty('--lf-tint-config', tint);
     else this.style.removeProperty('--lf-tint-config');
 
@@ -429,7 +449,7 @@ export class LuxFrameCard extends LitElement {
     const url = backgroundUrl(background);
     if (!tint && url) {
       averageColor(url).then((color) => {
-        if (color && backgroundUrl(this._shown?.background) === url) {
+        if (color && backgroundUrl(this._wallpaper) === url) {
           this.style.setProperty('--lf-tint-auto', color);
         }
       });
@@ -1380,11 +1400,15 @@ export class LuxFrameCard extends LitElement {
     const visible = this._visible;
     const scale = frameScale(config.scale);
     const alerts = this._editing ? [] : activeAlerts(this.hass, config.alerts).filter((a) => !this._dismissed.has(a.key));
+    const backdrop = wallpaper(this.hass, config.background, this);
+    // What's playing with no artwork shows this, everywhere a player is drawn.
+    const mediaImage = pictureUrl(this.hass, config.media_image, this);
     const style = [
       // Zoomed, the frame is laid out smaller or larger and then fills the same space.
       scale === 1 ? `height: ${height}` : `zoom: ${scale}; height: calc((${height}) / ${scale})`,
       config.accent ? `--lf-accent: ${config.accent}` : '',
-      config.background ? `--lf-backdrop: ${config.background}` : '',
+      backdrop ? `--lf-backdrop: ${backdrop}` : '',
+      mediaImage ? `--lf-media-image: ${cssUrl(mediaImage)}` : '',
       config.tile_style && config.tile_style !== 'center' ? `--lf-tile-style: ${config.tile_style}` : '',
       config.corner_radius !== undefined ? cornerStyle(config.corner_radius) : '',
     ]
@@ -1410,7 +1434,11 @@ export class LuxFrameCard extends LitElement {
         >
           ${visible.map(
             ({ page, i }, n) => html`
-              <section class="page" aria-label="Page ${n + 1} of ${visible.length}" style=${badgeLook(page, config)}>
+              <section
+                class="page"
+                aria-label="Page ${n + 1} of ${visible.length}"
+                style=${pageStyle(page, config, wallpaper(this.hass, page.background, this))}
+              >
                 ${this._renderPage(page, i)}
               </section>
             `,

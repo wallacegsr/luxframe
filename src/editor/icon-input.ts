@@ -1,11 +1,14 @@
 import { LitElement, css, html, nothing, type PropertyValues } from 'lit';
 import { define } from '../define';
+import { iconFile, isIconFile } from '../icon';
+import type { HomeAssistant } from '../types';
 import { editorStyles } from './sheet';
 
 // A field for an icon's name that lists the icons matching what's typed:
 // "mdi:cof" shows mdi:coffee, mdi:coffee-maker and the rest. The names come
 // from Home Assistant itself, so every icon it can draw is there, with any
-// custom icon sets installed.
+// custom icon sets installed. An icon file of your own (/local/icons/cozy.svg)
+// goes in as it is, shown at the field's start.
 
 interface IconEntry {
   name: string;
@@ -104,9 +107,10 @@ export function matchIcons(icons: IconEntry[], query: string, limit = SHOWN): st
   return tiers.flat().slice(0, limit);
 }
 
-/** An icon's name, typed or chosen from those matching. Fires `icon-change` with the name, or '' for none. */
+/** An icon's name or file, typed or chosen from those matching. Fires `icon-change` with it, or '' for none. */
 export class LuxFrameIconInput extends LitElement {
   static properties = {
+    hass: { attribute: false },
     value: {},
     placeholder: {},
     label: {},
@@ -114,6 +118,8 @@ export class LuxFrameIconInput extends LitElement {
     _icons: { state: true },
   };
 
+  /** For an icon file in Home Assistant's media, to show it. */
+  declare hass?: HomeAssistant;
   declare value: string | undefined;
   declare placeholder: string;
   declare label: string;
@@ -157,7 +163,8 @@ export class LuxFrameIconInput extends LitElement {
     if (e.key === 'Enter') {
       // A name that's only begun, such as mdi:cof, takes the first match.
       const typed = field.value.trim();
-      const first = this._icons && typed && !isKnownIcon(this._icons, typed) ? matchIcons(this._icons, typed, 1)[0] : undefined;
+      const first =
+        this._icons && typed && !isIconFile(typed) && !isKnownIcon(this._icons, typed) ? matchIcons(this._icons, typed, 1)[0] : undefined;
       this._commit(first ?? typed);
       field.blur();
     } else if (e.key === 'Escape' && this._typed !== undefined) {
@@ -169,13 +176,20 @@ export class LuxFrameIconInput extends LitElement {
 
   protected render() {
     const text = this._typed ?? this.value ?? '';
-    const found = this._typed !== undefined && this._icons ? matchIcons(this._icons, this._typed) : [];
+    // A file isn't looked up among Home Assistant's icons.
+    const typingFile = isIconFile(this._typed);
+    const file = isIconFile(this.value);
+    const found = this._typed !== undefined && this._icons && !typingFile ? matchIcons(this._icons, this._typed) : [];
     const draws = !!customElements.get('ha-icon');
-    const unknown = this._typed === undefined && !!this.value && !!this._icons && !isKnownIcon(this._icons, this.value);
-    const none = !!this._typed?.trim() && !!this._icons && !found.length;
+    const unknown = this._typed === undefined && !!this.value && !file && !!this._icons && !isKnownIcon(this._icons, this.value);
+    const none = !!this._typed?.trim() && !typingFile && !!this._icons && !found.length;
     return html`
       <div class="field">
-        ${draws && this.value ? html`<ha-icon class="now" .icon=${this.value}></ha-icon>` : nothing}
+        ${file
+          ? html`<span class="now">${iconFile(this.hass, this.value!, this)}</span>`
+          : draws && this.value
+            ? html`<ha-icon class="now" .icon=${this.value}></ha-icon>`
+            : nothing}
         <input
           type="text"
           aria-label=${this.label}
@@ -224,6 +238,7 @@ export class LuxFrameIconInput extends LitElement {
       /* The icon chosen, inside the field's start. */
       .now {
         position: absolute;
+        display: grid;
         left: 12px;
         top: 50%;
         transform: translateY(-50%);

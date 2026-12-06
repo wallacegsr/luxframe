@@ -19,6 +19,9 @@ import type { HomeAssistant, MediaStyle, TileSize } from './types';
  * drops the volume. `look: cassette` shows it as a tape, with the time
  * and speaker on a readout under it.
  */
+/** The frame's picture for when there's no artwork, if it has one (`media_image`). */
+const FALLBACK = 'var(--lf-media-image, none)';
+
 export class LuxFrameNowPlaying extends LitElement {
   static properties = {
     hass: { attribute: false },
@@ -104,7 +107,7 @@ export class LuxFrameNowPlaying extends LitElement {
           tabindex="0"
           aria-label="${name}: ${title}"
           data-swipe
-          style=${art ? `background-image: ${cssUrl(art)}` : ''}
+          style=${`background-image: ${art ? cssUrl(art) : FALLBACK}`}
           @click=${() => openDetail(this, id)}
           @keydown=${(e: KeyboardEvent) => this._openKey(e, id)}
         >
@@ -173,7 +176,7 @@ export class LuxFrameNowPlaying extends LitElement {
     return html`
       <button class="now" data-swipe @click=${() => openDetail(this, id)}>
         <div class="art" style=${art ? `background-image: ${cssUrl(art)}` : ''}>
-          ${art ? nothing : icon('speaker', 30)}
+          ${art ? nothing : html`${icon('speaker', 30)}<span class="fallback"></span>`}
         </div>
         <div class="info">
           <div class="title">${title}</div>
@@ -278,14 +281,23 @@ export class LuxFrameNowPlaying extends LitElement {
     }
 
     .art {
+      position: relative;
       flex: none;
       display: grid;
       place-items: center;
       width: 88px;
       height: 88px;
+      overflow: hidden;
       border-radius: var(--lf-radius-icon);
       background: var(--lf-control) center / cover no-repeat;
       color: var(--lf-muted);
+    }
+
+    /* With no artwork, the frame's picture for that over the icon, if it has one. */
+    .fallback {
+      position: absolute;
+      inset: 0;
+      background: var(--lf-media-image, none) center / cover no-repeat;
     }
 
     :host([size='w']) .art {

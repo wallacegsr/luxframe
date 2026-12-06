@@ -291,7 +291,7 @@ export class LuxFrameMediaDetail extends LitElement {
                   .progress=${duration && position !== undefined ? position / duration : undefined}
                 ></luxframe-cassette>`
               : html`<div class="art" style=${art ? `background-image: ${cssUrl(art)}` : ''}>
-                  ${art ? nothing : icon('music', 56)}
+                  ${art ? nothing : html`${icon('music', 56)}<span class="fallback"></span>`}
                 </div>`}
           </div>
           ${tape
@@ -421,14 +421,23 @@ export class LuxFrameMediaDetail extends LitElement {
     }
 
     .art {
+      position: relative;
       display: grid;
       place-items: center;
       width: min(100%, 36vh, 400px);
       aspect-ratio: 1;
+      overflow: hidden;
       border-radius: 24px;
       color: var(--lf-muted);
       background: var(--lf-control) center / cover no-repeat;
       box-shadow: 0 18px 44px rgb(0 0 0 / 28%);
+    }
+
+    /* With no artwork, the frame's picture for that over the icon, if it has one. */
+    .fallback {
+      position: absolute;
+      inset: 0;
+      background: var(--lf-media-image, none) center / cover no-repeat;
     }
 
     @media (orientation: portrait) {

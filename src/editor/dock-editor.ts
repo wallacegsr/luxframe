@@ -214,12 +214,14 @@ export class LuxFrameDockEditor extends LitElement {
 
       <h3>Icon</h3>
       <luxframe-icon-input
+        .hass=${this.hass}
         placeholder="mdi:coffee"
         .value=${item.icon}
         @icon-change=${(e: CustomEvent<string>) => this._set({ icon: e.detail })}
       ></luxframe-icon-input>
       <p class="hint muted">
-        Type part of a name, such as coffee, to find one. Left empty, it shows
+        Type part of a name, such as coffee, to find one, or an icon file\u2019s address, such as
+        /local/icons/coffee.svg. Left empty, it shows
         ${kind === 'media' ? 'a speaker, or the artwork playing' : 'its own'}.
       </p>
 

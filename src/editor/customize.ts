@@ -9,7 +9,7 @@ import { findArea } from '../data';
 import { domainOf, resolve } from '../entity';
 import { icon, type IconName } from '../icons';
 import { hasPageBar, pageBarText } from '../nav';
-import { cssUrl } from '../theme';
+import { toBackground } from '../theme';
 import type {
   BadgeLook,
   GridPageConfig,
@@ -219,7 +219,15 @@ export class LuxFrameCustomize extends LitElement {
     index: number,
     changes: Partial<GridPageConfig> &
       PhotoSettings &
-      RoomPictures & { hidden?: boolean; home?: boolean; icon?: string; bar_name?: string; in_bar?: boolean; banner?: boolean },
+      RoomPictures & {
+        hidden?: boolean;
+        home?: boolean;
+        icon?: string;
+        bar_name?: string;
+        in_bar?: boolean;
+        banner?: boolean;
+        background?: string;
+      },
     exact = false,
   ): void {
     const pages = [...this.config!.pages];
@@ -499,8 +507,9 @@ export class LuxFrameCustomize extends LitElement {
           />
         </label>
         <div class="line tall">
-          <span class="line-text">Icon<span class="sub">Type part of a name, such as sofa, to find one</span></span>
+          <span class="line-text">Icon<span class="sub">Type part of a name, such as sofa, or an icon file\u2019s address</span></span>
           <luxframe-icon-input
+            .hass=${this.hass}
             placeholder="For its kind of page"
             .value=${page.icon}
             @icon-change=${(e: CustomEvent<string>) => this._setPage(this.page, { icon: e.detail || undefined })}
@@ -508,6 +517,24 @@ export class LuxFrameCustomize extends LitElement {
         </div>`
           : nothing}
       </div>`;
+  }
+
+  /** A page's own wallpaper, behind it alone and sliding with it. */
+  private _renderWallpaper(page: PageConfig) {
+    return html`<h3>Wallpaper</h3>
+      <div class="group">
+        <div class="line tall">
+          <luxframe-image-input
+            .hass=${this.hass}
+            css
+            .value=${page.background}
+            label="Behind this page"
+            placeholder="The same as every page"
+            @image-change=${(e: CustomEvent<string>) => this._setPage(this.page, { background: e.detail || undefined })}
+          ></luxframe-image-input>
+        </div>
+      </div>
+      <p class="muted foot">It slides with the page, and the glass takes its color. A picture, or any CSS background.</p>`;
   }
 
   /** A room page's picture across the top: its own, or its area's in Home Assistant. */
@@ -564,7 +591,8 @@ export class LuxFrameCustomize extends LitElement {
       return html`<div class="group">
         ${this._entityRow('Weather from', value, ['weather'], page.type === 'night' ? 'None' : 'The first one found',
           (id) => this._setPage(this.page, { [key]: id } as Partial<GridPageConfig>))}
-      </div>`;
+      </div>
+      ${page.type === 'weather' ? this._renderWallpaper(page) : nothing}`;
     }
     if (page.type === 'photos') {
       return html`<luxframe-photo-settings
@@ -573,7 +601,7 @@ export class LuxFrameCustomize extends LitElement {
           @change=${(e: CustomEvent<PhotoSettings>) => this._setPage(this.page, e.detail)}
         ></luxframe-photo-settings>`;
     }
-    if (!grid && !titled) return html`<p class="muted">This page has no settings of its own.</p>`;
+    if (!grid && !titled) return this._renderWallpaper(page);
     const rows = grid ? (page.rows ?? 3) : 0;
     const look = page as BadgeLook;
     const ownLook = look.badge_align !== undefined || look.badge_style !== undefined;
@@ -604,6 +632,7 @@ export class LuxFrameCustomize extends LitElement {
             ${ownLook ? nothing : html`<p class="muted foot">The same as every page, until you change it here.</p>`}`
         : nothing}
       ${page.type === 'room' ? this._renderBanner(page as RoomPageConfig) : nothing}
+      ${this._renderWallpaper(page)}
     `;
   }
 
@@ -861,7 +890,17 @@ export class LuxFrameCustomize extends LitElement {
             this._set({ corner_radius: v === '' ? undefined : Number(v) }))}
           ${this._select('What\'s playing', MEDIA_STYLES, config.media_style ?? 'standard', (v) =>
             this._set({ media_style: v === 'standard' ? undefined : (v as LuxFrameConfig['media_style']) }))}
+          <div class="line tall">
+            <luxframe-image-input
+              .hass=${this.hass}
+              .value=${config.media_image}
+              label="When there\u2019s no artwork"
+              placeholder="None, a speaker"
+              @image-change=${(e: CustomEvent<string>) => this._set({ media_image: e.detail || undefined })}
+            ></luxframe-image-input>
+          </div>
         </div>
+        <p class="muted foot">The picture shows in the player, its details and the cassette\u2019s label while nothing has artwork, or nothing is playing.</p>
         <h3>Badges, every page</h3>
         <div class="group">
           ${this._badgeLook(config, { badge_align: 'right', badge_style: 'pill' }, (l) =>
@@ -1412,14 +1451,6 @@ export class LuxFrameCustomize extends LitElement {
       }
     `,
   ];
-}
-
-/** A bare image path becomes a full-screen cover background; CSS passes through. */
-export function toBackground(value: string): string | undefined {
-  const text = value.trim();
-  if (!text) return undefined;
-  if (/^(\/|https?:)\S+$/.test(text) && !/[()]/.test(text)) return `center / cover no-repeat ${cssUrl(text)}`;
-  return text;
 }
 
 define('luxframe-customize', LuxFrameCustomize);

@@ -121,8 +121,9 @@ the pages without touching YAML. See
 </tr></table>
 
 **Your look.** Frosted glass or flat tiles, light, dark or your Home
-Assistant theme, any wallpaper with the glass tinted to match, the corner
-radius, and icons centered or in the corner. See [Theming](#theming) and
+Assistant theme, any wallpaper with the glass tinted to match (each page
+can have its own), icons of your own, the corner radius, and icons centered
+or in the corner. See [Theming](#theming) and
 [Card options](#card-options).
 
 **At home in a kiosk.** In [Kiosk Satellite](#kiosk-satellite) LuxFrame
@@ -222,6 +223,25 @@ The frame opens on the first page, and goes back to it after `home_after`
 seconds without a touch (`0` turns that off); `home: true` on another page makes
 that one the start page instead.
 
+#### A page's wallpaper
+
+`background` on a page puts a wallpaper behind that page alone: a picture's
+address, as for [pictures on tiles](#pictures-on-tiles), or any CSS
+background. It slides in and out with the page, and while the page shows,
+the glass takes its color, as it does the card's own `background`. Pages
+without one show the card's. **Customize → This page → Wallpaper** has it,
+with **Choose from media…**.
+
+```yaml
+pages:
+  - type: home
+    background: /local/walls/living-room.webp
+  - type: grid
+    title: Kitchen
+    background: linear-gradient(160deg, #24485a, #101b24 70%)
+    tiles: [light.kitchen]
+```
+
 #### The page bar
 
 `navigation: bar` puts a bar along the bottom in place of the page dots:
@@ -234,7 +254,7 @@ still read out, and shows when you point at it with a mouse.
 A page's icon is the area's icon from Home Assistant when its title names
 an area, else one its title suggests ("Kitchen", "Bedroom", "Garden",
 "Energy"…), else its kind's. `icon` on a page gives it another, such as
-`mdi:sofa`.
+`mdi:sofa`, or an [icon of your own](#icons-of-your-own).
 
 A page's name in the bar is its title, else the heading it shows: a page of
 tiles with no title, or any page with its title turned off, shows its icon
@@ -440,7 +460,7 @@ pages:
 | `show_state` | `false` hides the state, leaving the icon and name. |
 | `show_icon`  | `false` hides the icon. |
 | `state_content` | What the state part says: `state` (the default), `last_changed`, `last_updated` or an attribute's name, or a list of them. |
-| `icon`       | Another icon, such as `mdi:coffee`. |
+| `icon`       | Another icon, such as `mdi:coffee`, or an [icon of your own](#icons-of-your-own). |
 | `tap`        | `details` (default) opens the entity's details; `toggle` switches a light, switch, fan and so on. Locks, garage doors and gates still open their details. |
 | `action`     | A service to call on tap, such as `script.turn_on`, with `data`. The badge shows its name and flashes Done. |
 | `visibility` | Home Assistant's visibility conditions, as on [tiles](#home-assistant-cards). |
@@ -563,14 +583,14 @@ tiles:
 
 | Tile type      | Options                                   | Default size |
 | -------------- | ----------------------------------------- | ------------ |
-| `entity`       | `entity`, `name`, `icon`, [pictures](#pictures-on-tiles). A bare entity id is shorthand for this. | `s` |
-| `switch`       | `entity` (a light, switch, fan or `input_boolean`), `name`, `icon`, [pictures](#pictures-on-tiles). A light switch: a tap anywhere turns it on or off, a drag up or down dims it, and a dimmed light shows its level as a fill. | `s` |
+| `entity`       | `entity`, `name`, `icon`, `icon_off` (see [icons of your own](#icons-of-your-own)), [pictures](#pictures-on-tiles). A bare entity id is shorthand for this. | `s` |
+| `switch`       | `entity` (a light, switch, fan or `input_boolean`), `name`, `icon`, `icon_off`, [pictures](#pictures-on-tiles). A light switch: a tap anywhere turns it on or off, a drag up or down dims it, and a dimmed light shows its level as a fill. | `s` |
 | `thermostat`   | `entity` (a `climate.*`), `name`. Glass, with what it's doing in the mode's color; medium and large tiles add mode buttons. | `m` |
 | `weather`      | `entity` (default: your first weather entity). A tap opens the next hours and the week. | `s` |
 | `clock`        |                                           | `s`          |
 | `analog-clock` | Drawn on the background, with no glass    | `s`          |
 | `calendar`     | `entities` (default: every calendar), `view`: `upcoming` or `month`. A tap opens the calendar page, or the next two weeks in a sheet when there isn't one. | `m` |
-| `now-playing`  | `entity` (default: whichever speaker is playing, Music Assistant first). A tap opens the [speaker's details](#detail-pages). | `w` |
+| `now-playing`  | `entity` (default: whichever speaker is playing, Music Assistant first), `image` (a picture for when there's no artwork; default the card's [`media_image`](#card-options)). A tap opens the [speaker's details](#detail-pages). | `w` |
 | `camera`       | `entity`. A still every 10 seconds; a tap shows it large and live, with what its device senses. | `m` |
 | `photo`        | `folder` or `album` (an [Immich album](#photos-from-immich)), `interval` (seconds, default 30). Tap the right half for the next photo, the left half to go back. | `m` |
 | `sun`          | `entity` (default `sun.sun`). Next sunrise or sunset; an arc on bigger tiles. A tap opens the day from dawn to dusk. | `s` |
@@ -743,6 +763,35 @@ This works for a scene's tile on a page of tiles, where the tile's editor
 has it under **Stays on**, on the scenes page, and on the home page, where a
 scene's chip shows its `image` as a small round picture and lights while
 it's on.
+
+#### Icons of your own
+
+Anywhere an icon goes, a file of your own can go instead: a tile's `icon`, a
+badge's, a page's in the [page bar](#the-page-bar), a quick panel button's.
+Its address is written as a picture's: `/local/…` for Home Assistant's `www`
+folder, `media-source://…`, or a web address.
+
+- An SVG takes the colors around it, as Home Assistant's own icons do: on a
+  tile, the kind's color, lit while it's on. Draw it in one color; its shape
+  is what shows.
+- A PNG, or any other picture, is drawn as it is, colors and all.
+
+`icon_off` on an entity, switch or scene tile shows another icon while it's
+off, so a pair of PNGs can show a bulb lit and unlit.
+
+```yaml
+tiles:
+  - entity: light.reading
+    icon: /local/icons/lightbulb.svg
+  - entity: light.island
+    icon: /local/icons/light-on.png
+    icon_off: /local/icons/light-off.png
+```
+
+The **Icon** fields in the editors take an address as well as an icon's
+name, with a preview; an entity or switch tile's editor has **When it's
+off** under it once there's an icon. An SVG on another website is drawn
+only if that site allows it (CORS); one in `www` always is.
 
 #### Photos from Immich
 
@@ -1111,7 +1160,7 @@ says in place of the entity's name and state.
 | ------------ | ------------------------------------------ | --------------------------------------------------- |
 | `pages`      | (required)                                 | At least one page.                                  |
 | `theme`      | `auto`                                     | `auto`, `light`, `dark`, or `ha`. See [Theming](#theming). |
-| `background` | a soft gradient                            | Any CSS background, e.g. `center / cover url('/local/wall.jpg')`. |
+| `background` | a soft gradient                            | A picture's address, such as `/local/wall.jpg` or one in the media folder, or any CSS background, e.g. `center / cover url('/local/wall.jpg')`. A page's own [`background`](#a-pages-wallpaper) wins. |
 | `tint`       | the background image's average color       | The color the glass picks up, e.g. `"#e07a2c"`.      |
 | `home_after` | `120`                                      | Seconds without a touch before going back to the start page; `0` stays on the page. Also under Customize → Pages. |
 | `accent`     | the theme's (orange)                       | The color of sliders, focus rings and things that are on, e.g. `"#0a84ff"`. Also under Customize → Look. |
@@ -1127,6 +1176,7 @@ says in place of the entity's name and state.
 | `style`      | `auto`                                     | `glass`, or `flat` for solid tiles with no blur. `auto` goes flat on a device that can't blur, or blurs below 30 frames a second (checked once per tablet). |
 | `tile_style` | `center`                                   | `corner` lays tiles out as Apple's Home app does: the icon in a circle at the top left, the name and state at the bottom left. `state` puts the icon in a chip at the top left, where it is (or what it is, on a room page) over its name, and its state in large type at the bottom; something that's on glows in its color, brighter for a brighter light. Also under Customize → Look. |
 | `media_style` | `standard`                                 | `cassette` shows what's playing, in the quick panel and a speaker's details, as a tape: the artwork is its label with the title written across the top, and the reels turn while it plays, the tape winding from one to the other as the song goes on. Under it, a readout shows whether it's playing, the time and the speaker; in the details, the counter under that is the bar to seek with. The speakers and library are as before. Also under Customize → Look → Tiles. |
+| `media_image` | none: a speaker                           | A picture shown in place of the artwork when a speaker has none, or nothing is playing: on what's-playing tiles, in the quick panel and a speaker's details, and as the cassette's label. A picture's address, as for [pictures on tiles](#pictures-on-tiles). A now-playing tile's own `image` wins. Also under Customize → Look → Tiles, as **When there's no artwork**. |
 | `corner_radius` | the theme's                             | Corner radius of tiles, panels and sheets in pixels; `0` is square. Unset, it's 22, or with `theme: ha` the HA theme's card radius. Also under Customize → Look. |
 
 ## Theming

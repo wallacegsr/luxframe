@@ -4,7 +4,7 @@ import { COUNTS, countLabel, counted, isCountKind } from './counts';
 import { findArea } from './data';
 import { define } from './define';
 import { domainOf, isActive, isGuardedCover, openDetail, openView, resolve, stateLabel, tapAction } from './entity';
-import { stateIcon } from './icon';
+import { isIconFile, ownIcon, stateIcon } from './icon';
 import { icon } from './icons';
 import { isLoading } from './skeleton';
 import type { Badge, BadgeConfig, HassEntity, HomeAssistant, LuxFrameConfig, PageConfig } from './types';
@@ -276,9 +276,7 @@ export class LuxFrameBadges extends LitElement {
     const def = COUNTS[badge.count!];
     const label = countLabel(badge.count!, n, badge.name);
     const showIcon = badge.show_icon !== false;
-    const glyph = customElements.get('ha-icon')
-      ? html`<ha-icon .icon=${badge.icon ?? def.mdi}></ha-icon>`
-      : icon(def.glyph, 20);
+    const glyph = ownIcon(this.hass, badge.icon ?? def.mdi, icon(def.glyph, 20));
     return this._button(
       item,
       `count ${n ? 'on' : ''} ${shows && n ? '' : 'unmet'} ${showIcon ? '' : 'no-icon'}`,
@@ -336,7 +334,7 @@ export class LuxFrameBadges extends LitElement {
     const active = !runs && isActive(stateObj);
     const iconHtml = !showIcon
       ? nothing
-      : badge.icon && !stateObj && customElements.get('ha-icon')
+      : badge.icon && !stateObj && !isIconFile(badge.icon) && customElements.get('ha-icon')
         ? html`<ha-icon .icon=${badge.icon}></ha-icon>`
         : stateIcon(hass, stateObj, badge.icon, name || '?');
     const text =

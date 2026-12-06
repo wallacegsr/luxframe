@@ -63,7 +63,17 @@ export interface HomeAssistant {
   };
 }
 
-export type EntityRef = string | ({ entity: string; name?: string; icon?: string } & TilePictures & SceneTracking);
+export type EntityRef =
+  | string
+  | ({
+      entity: string;
+      name?: string;
+      /** An `mdi:` icon, or an icon file: /local/…, a web address or a picture in Home Assistant's media. */
+      icon?: string;
+      /** The icon while it's off, as `image_off` is the picture. */
+      icon_off?: string;
+    } & TilePictures &
+      SceneTracking);
 
 /**
  * A picture shown while its conditions are met. In a list, the first whose
@@ -197,6 +207,7 @@ export interface EntityTileConfig extends GridTileBase, TilePictures, SceneTrack
   entity: string;
   name?: string;
   icon?: string;
+  icon_off?: string;
 }
 
 /** A light switch: a tap anywhere turns it on or off, a drag up or down dims it. */
@@ -205,6 +216,7 @@ export interface SwitchTileConfig extends GridTileBase, TilePictures {
   entity: string;
   name?: string;
   icon?: string;
+  icon_off?: string;
 }
 
 export interface ThermostatTileConfig extends GridTileBase {
@@ -235,6 +247,8 @@ export interface NowPlayingTileConfig extends GridTileBase {
   type: 'now-playing';
   /** Defaults to whichever speaker is playing, Music Assistant's first. */
   entity?: string;
+  /** The picture when there's no artwork, over the frame's `media_image`. */
+  image?: string;
 }
 
 export interface CameraTileConfig extends GridTileBase {
@@ -584,6 +598,11 @@ export type PageConfig = (
   bar_name?: string;
   /** `false` leaves it out of the page bar; it's still a swipe away. */
   in_bar?: boolean;
+  /**
+   * Its own wallpaper, over the frame's: a picture (/local/…, a web address
+   * or one in Home Assistant's media) or any CSS background.
+   */
+  background?: string;
 };
 
 /** Something that shows a banner on every page while it needs attention. */
@@ -630,6 +649,11 @@ export interface LuxFrameConfig {
    * label whose reels turn while it plays.
    */
   media_style?: MediaStyle;
+  /**
+   * A picture for what's playing when there's no artwork, and when nothing
+   * is: on the player, its details and the cassette's label.
+   */
+  media_image?: string;
   /** How round the corners of tiles, panels and sheets are, in px; 0 is square. Defaults to the theme's: 22, or the HA theme's card radius. */
   corner_radius?: number;
   /**
