@@ -6,6 +6,8 @@ All notable changes to LuxFrame are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.24.0] - 2026-12-05
+
 ### Added
 
 - Icons of your own: a file's address works anywhere an icon goes, on
@@ -972,7 +974,8 @@ All notable changes to LuxFrame are recorded here. The format follows
 - The editor adds the new tiles (Widgets and Rooms) and pages (Weather,
   Calendar, Cameras, Photos, Night, Clock).
 
-[Unreleased]: https://github.com/wallacegsr/luxframe/compare/v0.23.0...HEAD
+[Unreleased]: https://github.com/wallacegsr/luxframe/compare/v0.24.0...HEAD
+[0.24.0]: https://github.com/wallacegsr/luxframe/compare/v0.23.0...v0.24.0
 [0.23.0]: https://github.com/wallacegsr/luxframe/compare/v0.22.0...v0.23.0
 [0.22.0]: https://github.com/wallacegsr/luxframe/compare/v0.21.1...v0.22.0
 [0.21.1]: https://github.com/wallacegsr/luxframe/compare/v0.21.0...v0.21.1
