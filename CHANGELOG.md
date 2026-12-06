@@ -6,6 +6,8 @@ All notable changes to LuxFrame are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.23.0] - 2026-12-05
+
 ### Added
 
 - Pictures that follow the house: `images` can be a list of pictures with
@@ -949,7 +951,8 @@ All notable changes to LuxFrame are recorded here. The format follows
 - The editor adds the new tiles (Widgets and Rooms) and pages (Weather,
   Calendar, Cameras, Photos, Night, Clock).
 
-[Unreleased]: https://github.com/wallacegsr/luxframe/compare/v0.22.0...HEAD
+[Unreleased]: https://github.com/wallacegsr/luxframe/compare/v0.23.0...HEAD
+[0.23.0]: https://github.com/wallacegsr/luxframe/compare/v0.22.0...v0.23.0
 [0.22.0]: https://github.com/wallacegsr/luxframe/compare/v0.21.1...v0.22.0
 [0.21.1]: https://github.com/wallacegsr/luxframe/compare/v0.21.0...v0.21.1
 [0.21.0]: https://github.com/wallacegsr/luxframe/compare/v0.20.6...v0.21.0
