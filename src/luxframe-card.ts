@@ -24,16 +24,20 @@ import { readBrightness, veilOpacity, writeBrightness } from './screen';
 import { detectFlat } from './perf';
 import type { GotoTarget } from './tiles/goto';
 import { deviceScreen, gridColumns, orderOnPhone, placeTiles, withPhone, type Screen } from './screens';
-import { pictureUrl, wallpaper } from './picture';
+import { pickBackground, pictureUrl, preloadBackgrounds, wallpaper } from './picture';
+import { artworkUrl, pickPlayer } from './media';
 import { controls, cssUrl, tokens } from './theme';
 import { zoomOf } from './zoom';
 import { newerInstalled } from './update';
 import { averageColor, backgroundUrl } from './tint';
+import type { ItemDetail, ItemList } from './pages/editable';
+import { homeScenes } from './pages/home';
 import type {
   Badge,
   BadgeConfig,
   BadgeLook,
   CountKind,
+  EntityRef,
   GridPageConfig,
   GridTileConfig,
   HomeAssistant,
@@ -143,6 +147,9 @@ type Sheet =
   | { kind: 'dock-add' }
   | { kind: 'dock'; index: number }
   | { kind: 'badge-add'; page: number }
+  | { kind: 'item'; page: number; list: ItemList; index: number }
+  | { kind: 'item-add'; page: number; list: ItemList }
+  | { kind: 'item-replace'; page: number; list: ItemList; index: number }
   | { kind: 'badge'; page: number; scope: 'page' | 'frame'; index: number };
 
 /**
@@ -413,20 +420,38 @@ export class LuxFrameCard extends LitElement {
     if (changed.has('_config') || changed.has('_draft')) {
       this.goTo(Math.min(this._index, this._pages.length - 1), false);
       this._applyTint();
-    } else if (this._wallpaper !== this._tinted) {
-      // Another page's wallpaper, or one from Home Assistant's media now it has an address.
+    } else if (this._wallpaper !== this._tinted || this._artwork !== this._tintedArt) {
+      // Another page's wallpaper, one from Home Assistant's media now it has
+      // an address, or another song's artwork.
       this._applyTint();
     }
     if (changed.has('_index')) this._showStop();
   }
 
-  /** The wallpaper behind the page showing: its own, else the frame's. */
+  /** The wallpaper behind the page showing: its own, else the frame's, each as the house has it now. */
   private get _wallpaper(): string | undefined {
-    return wallpaper(this.hass, this._pages[this._index]?.background, this) ?? wallpaper(this.hass, this._shown?.background, this);
+    const page = this._pages[this._index];
+    const config = this._shown;
+    return (
+      wallpaper(this.hass, page && pickBackground(this.hass, page.background, page.backgrounds), this) ??
+      wallpaper(this.hass, config && pickBackground(this.hass, config.background, config.backgrounds), this)
+    );
   }
 
-  /** The wallpaper the glass was last tinted for. */
+  /** With `tint: artwork`, the artwork of what's playing, while something plays. */
+  private get _artwork(): string | undefined {
+    const config = this._shown;
+    if (config?.tint !== 'artwork') return undefined;
+    const panel = config.quick_panel;
+    const player = pickPlayer(this.hass, panel && typeof panel === 'object' ? panel.media_player : undefined);
+    return player?.state === 'playing' ? artworkUrl(player) : undefined;
+  }
+
+  /** The wallpaper, and artwork, the glass was last tinted for. */
   private _tinted?: string;
+  private _tintedArt?: string;
+  /** Counts tintings, so an older one finishing late doesn't win. */
+  private _tintRun = 0;
 
   /** Scrolls the page bar, when it has more pages than fit, to the one showing. */
   private _showStop(): void {
@@ -437,23 +462,35 @@ export class LuxFrameCard extends LitElement {
     bar.scrollTo({ left: Math.max(0, left), behavior: 'smooth' });
   }
 
-  /** Tints the glass with the color of the wallpaper behind the page showing, unless `tint` sets one. */
+  /**
+   * Tints the glass with the color of the wallpaper behind the page showing,
+   * or with `tint: artwork`, of what's playing's artwork while something
+   * plays; unless `tint` sets a color. The last color stays until the next is
+   * known, so the glass doesn't flash its default between songs.
+   */
   private _applyTint(): void {
     const tint = this._shown?.tint;
+    const fixed = tint && tint !== 'artwork' ? tint : undefined;
     const background = this._wallpaper;
+    const art = this._artwork;
     this._tinted = background;
-    if (tint) this.style.setProperty('--lf-tint-config', tint);
+    this._tintedArt = art;
+    if (fixed) this.style.setProperty('--lf-tint-config', fixed);
     else this.style.removeProperty('--lf-tint-config');
 
-    this.style.removeProperty('--lf-tint-auto');
-    const url = backgroundUrl(background);
-    if (!tint && url) {
-      averageColor(url).then((color) => {
-        if (color && backgroundUrl(this._wallpaper) === url) {
+    const run = ++this._tintRun;
+    const sources = fixed ? [] : [art, backgroundUrl(background)].filter((u): u is string => !!u);
+    void (async () => {
+      for (const url of sources) {
+        const color = await averageColor(url);
+        if (run !== this._tintRun) return;
+        if (color) {
           this.style.setProperty('--lf-tint-auto', color);
+          return;
         }
-      });
-    }
+      }
+      if (run === this._tintRun) this.style.removeProperty('--lf-tint-auto');
+    })();
   }
 
   /** Scrolls to page `index`; out-of-range values clamp. */
@@ -933,6 +970,60 @@ export class LuxFrameCard extends LitElement {
     this._draft = { ...this._draft, pages };
   }
 
+  /** A room page's tiles, or the scenes on the scenes or home page, as the draft has them. */
+  private _itemsOf(page: number, list: ItemList): EntityRef[] {
+    const config = this._draft?.pages[page];
+    if (config?.type === 'home') return list === 'scenes' ? homeScenes(this.hass, config) : [];
+    if (config?.type === 'room') return list === 'entities' ? (config.entities ?? []) : [];
+    if (config?.type === 'scenes') return list === 'scenes' ? (config.scenes ?? []) : [];
+    return [];
+  }
+
+  private _setItems(page: number, list: ItemList, items: EntityRef[]): void {
+    this._patchPage(page, { [list]: items });
+  }
+
+  /** What a page that lists its tiles sends while editing: a tap, a −, a +. */
+  private _onItem(page: number, e: CustomEvent<ItemDetail>): void {
+    if (!this._editing) return;
+    e.stopPropagation();
+    const { list, index } = e.detail;
+    if (e.type === 'luxframe-item-edit') this._sheet = { kind: 'item', page, list, index };
+    else if (e.type === 'luxframe-item-add') this._sheet = { kind: 'item-add', page, list };
+    else if (e.type === 'luxframe-item-remove') this._setItems(page, list, this._itemsOf(page, list).filter((_, i) => i !== index));
+  }
+
+  private _itemSheetEvent(sheet: { page: number; list: ItemList; index: number }, e: CustomEvent): void {
+    const items = [...this._itemsOf(sheet.page, sheet.list)];
+    switch (e.type) {
+      case 'change': {
+        // A tile's own settings, without a grid's: its size and place on a phone.
+        const tile = e.detail.tile as GridTileConfig | string;
+        if (typeof tile === 'string') items[sheet.index] = tile;
+        else {
+          const { type: _type, size: _size, phone: _phone, ...ref } = tile as GridTileConfig & { size?: unknown; phone?: unknown };
+          items[sheet.index] = ref as EntityRef;
+        }
+        break;
+      }
+      case 'move': {
+        const to = sheet.index + (e.detail as number);
+        if (to < 0 || to >= items.length) return;
+        [items[sheet.index], items[to]] = [items[to], items[sheet.index]];
+        this._sheet = { kind: 'item', page: sheet.page, list: sheet.list, index: to };
+        break;
+      }
+      case 'remove':
+        items.splice(sheet.index, 1);
+        this._sheet = undefined;
+        break;
+      case 'replace':
+        this._sheet = { kind: 'item-replace', page: sheet.page, list: sheet.list, index: sheet.index };
+        return;
+    }
+    this._setItems(sheet.page, sheet.list, items);
+  }
+
   private _setTiles(page: number, tiles: Array<GridTileConfig | string>): void {
     const grid = this._gridAt(page);
     if (!grid || !this._draft) return;
@@ -1087,6 +1178,20 @@ export class LuxFrameCard extends LitElement {
 
   private _picked(tile: GridTileConfig | string, edit = false): void {
     const sheet = this._sheet;
+    if (sheet?.kind === 'item-add' || sheet?.kind === 'item-replace') {
+      const entity = typeof tile === 'string' ? tile : 'entity' in tile ? tile.entity : undefined;
+      if (!entity) return;
+      const items = [...this._itemsOf(sheet.page, sheet.list)];
+      if (sheet.kind === 'item-add') {
+        items.push(entity);
+        this._sheet = undefined;
+      } else {
+        items[sheet.index] = entity;
+        this._sheet = { kind: 'item', page: sheet.page, list: sheet.list, index: sheet.index };
+      }
+      this._setItems(sheet.page, sheet.list, items);
+      return;
+    }
     if (sheet?.kind === 'dock-add' && this._draft) {
       const item = toDockItem(tile);
       if (!item) return;
@@ -1140,6 +1245,9 @@ export class LuxFrameCard extends LitElement {
   private _renderEditBar() {
     const current = this._visible[this._index];
     const onGrid = current?.page.type === 'grid';
+    // A page that lists its tiles adds to that list.
+    const listed: ItemList | undefined =
+      current?.page.type === 'room' ? 'entities' : current?.page.type === 'scenes' ? 'scenes' : undefined;
     return html`
       <div class="editbar" role="toolbar" aria-label="Editing">
         <div class="group">
@@ -1147,7 +1255,11 @@ export class LuxFrameCard extends LitElement {
             ? html`<button class="chip glass bar-btn" @click=${() => (this._sheet = { kind: 'add', page: current.i })}>
                 + Add tile
               </button>`
-            : nothing}
+            : listed
+              ? html`<button class="chip glass bar-btn" @click=${() => (this._sheet = { kind: 'item-add', page: current.i, list: listed })}>
+                  ${listed === 'scenes' ? '+ Add scene' : '+ Add tile'}
+                </button>`
+              : nothing}
           ${onGrid
             ? html`<div class="screens glass" role="group" aria-label="Layout to edit">
                 ${(['tablet', 'phone'] as const).map(
@@ -1263,6 +1375,42 @@ export class LuxFrameCard extends LitElement {
           @remove=${on}
           @scope=${on}
         ></luxframe-badge-editor>
+      </luxframe-sheet>`;
+    }
+    if (sheet.kind === 'item-add' || sheet.kind === 'item-replace') {
+      const scenes = sheet.list === 'scenes';
+      const adding = sheet.kind === 'item-add';
+      const back = adding ? close : () => (this._sheet = { ...sheet, kind: 'item' });
+      return html`<luxframe-sheet
+        heading=${adding ? (scenes ? 'Add a scene' : 'Add a tile') : 'Show on this tile'}
+        ?back=${!adding}
+        @close=${back}
+      >
+        <luxframe-picker
+          .hass=${this.hass}
+          entities-only
+          .domains=${scenes ? ['scene', 'script'] : undefined}
+          @pick=${(e: CustomEvent) => this._picked(e.detail.tile)}
+        ></luxframe-picker>
+      </luxframe-sheet>`;
+    }
+    if (sheet.kind === 'item') {
+      const items = this._itemsOf(sheet.page, sheet.list);
+      const ref = items[sheet.index];
+      if (ref === undefined) return nothing;
+      const on = (e: CustomEvent) => this._itemSheetEvent(sheet, e);
+      return html`<luxframe-sheet heading=${resolve(this.hass, ref).name} @close=${close}>
+        <luxframe-tile-editor
+          listed
+          .hass=${this.hass}
+          .tile=${ref as GridTileConfig | string}
+          ?first=${sheet.index === 0}
+          ?last=${sheet.index === items.length - 1}
+          @change=${on}
+          @move=${on}
+          @remove=${on}
+          @replace=${on}
+        ></luxframe-tile-editor>
       </luxframe-sheet>`;
     }
     if (sheet.kind === 'add' || sheet.kind === 'replace') {
@@ -1400,7 +1548,10 @@ export class LuxFrameCard extends LitElement {
     const visible = this._visible;
     const scale = frameScale(config.scale);
     const alerts = this._editing ? [] : activeAlerts(this.hass, config.alerts).filter((a) => !this._dismissed.has(a.key));
-    const backdrop = wallpaper(this.hass, config.background, this);
+    const backdrop = wallpaper(this.hass, pickBackground(this.hass, config.background, config.backgrounds), this);
+    // Every wallpaper that may come, loaded ahead.
+    preloadBackgrounds(this.hass, config.backgrounds, this);
+    for (const { page } of visible) preloadBackgrounds(this.hass, page.backgrounds, this);
     // What's playing with no artwork shows this, everywhere a player is drawn.
     const mediaImage = pictureUrl(this.hass, config.media_image, this);
     const style = [
@@ -1437,7 +1588,10 @@ export class LuxFrameCard extends LitElement {
               <section
                 class="page"
                 aria-label="Page ${n + 1} of ${visible.length}"
-                style=${pageStyle(page, config, wallpaper(this.hass, page.background, this))}
+                style=${pageStyle(page, config, wallpaper(this.hass, pickBackground(this.hass, page.background, page.backgrounds), this))}
+                @luxframe-item-edit=${(e: CustomEvent<ItemDetail>) => this._onItem(i, e)}
+                @luxframe-item-add=${(e: CustomEvent<ItemDetail>) => this._onItem(i, e)}
+                @luxframe-item-remove=${(e: CustomEvent<ItemDetail>) => this._onItem(i, e)}
               >
                 ${this._renderPage(page, i)}
               </section>
@@ -1835,6 +1989,33 @@ export class LuxFrameCard extends LitElement {
         min-height: 48px;
         padding: 0 22px;
         font-weight: 600;
+        white-space: nowrap;
+      }
+
+      .screen {
+        white-space: nowrap;
+      }
+
+      /* On a phone the buttons wrap onto a second row rather than off the screen. */
+      @media (max-width: 599px) {
+        .editbar,
+        .group {
+          flex-wrap: wrap;
+          gap: 8px;
+        }
+
+        .group:last-child {
+          margin-left: auto;
+        }
+
+        .bar-btn {
+          min-height: 44px;
+          padding: 0 16px;
+        }
+
+        .screen {
+          padding: 0 12px;
+        }
       }
 
       /* Something needs attention: over every page, until it clears or is dismissed. */

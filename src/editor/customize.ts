@@ -9,8 +9,8 @@ import { findArea } from '../data';
 import { domainOf, resolve } from '../entity';
 import { icon, type IconName } from '../icons';
 import { hasPageBar, pageBarText } from '../nav';
-import { toBackground } from '../theme';
 import type {
+  BackgroundRule,
   BadgeLook,
   GridPageConfig,
   HomeAssistant,
@@ -228,6 +228,7 @@ export class LuxFrameCustomize extends LitElement {
         in_bar?: boolean;
         banner?: boolean;
         background?: string;
+        backgrounds?: BackgroundRule[];
       },
     exact = false,
   ): void {
@@ -535,7 +536,24 @@ export class LuxFrameCustomize extends LitElement {
           ></luxframe-image-input>
         </div>
       </div>
-      <p class="muted foot">It slides with the page, and the glass takes its color. A picture, or any CSS background.</p>`;
+      <p class="muted foot">It slides with the page, and the glass takes its color. A picture, or any CSS background.</p>
+      ${this._renderBackgrounds(page.backgrounds, (backgrounds) => this._setPage(this.page, { backgrounds }))}`;
+  }
+
+  /** Wallpapers that follow the house: each shown while its condition is met, the first met winning. */
+  private _renderBackgrounds(rules: BackgroundRule[] | undefined, set: (rules: BackgroundRule[] | undefined) => void) {
+    return html`<h3>Wallpapers that follow the house</h3>
+      <luxframe-picture-rules
+        .hass=${this.hass}
+        key="background"
+        css
+        .rules=${rules}
+        @rules-change=${(e: CustomEvent<BackgroundRule[] | undefined>) => set(e.detail)}
+      ></luxframe-picture-rules>
+      <p class="muted foot">
+        While one’s condition is met, it shows instead: one for the night, for cozy mode, or for Christmas. The first in
+        the list wins.
+      </p>`;
   }
 
   /** A room page's picture across the top: its own, or its area's in Home Assistant. */
@@ -924,18 +942,27 @@ export class LuxFrameCustomize extends LitElement {
     }
     return html`${segments}
       <div class="group">
-        <label class="line tall">
-          <span class="line-text">Wallpaper<span class="sub">An image under /local/, or any CSS background</span></span>
-          <input
-            type="text"
-            placeholder="/local/wallpaper.jpg"
-            .value=${config.background ?? ''}
-            @change=${(e: Event) => this._set({ background: toBackground((e.target as HTMLInputElement).value) })}
-          />
-        </label>
-        ${this._switch('Glass tint from the wallpaper', !config.tint, (on) =>
-          this._set({ tint: on ? undefined : '#a77d58' }))}
-        ${config.tint
+        <div class="line tall">
+          <luxframe-image-input
+            .hass=${this.hass}
+            css
+            .value=${config.background}
+            label="Wallpaper"
+            placeholder="A soft gradient"
+            @image-change=${(e: CustomEvent<string>) => this._set({ background: e.detail || undefined })}
+          ></luxframe-image-input>
+        </div>
+        ${this._select(
+          'Glass tint',
+          [
+            { value: 'wallpaper', label: 'From the wallpaper' },
+            { value: 'artwork', label: 'From what\u2019s playing' },
+            { value: 'color', label: 'A color' },
+          ],
+          !config.tint ? 'wallpaper' : config.tint === 'artwork' ? 'artwork' : 'color',
+          (how) => this._set({ tint: how === 'wallpaper' ? undefined : how === 'artwork' ? 'artwork' : '#a77d58' }),
+        )}
+        ${config.tint && config.tint !== 'artwork'
           ? html`<label class="line">
               <span class="line-text">Tint color</span>
               <input
@@ -946,7 +973,14 @@ export class LuxFrameCustomize extends LitElement {
               />
             </label>`
           : nothing}
-      </div>`;
+      </div>
+      <p class="muted foot">
+        A picture, or any CSS background, behind every page without one of its own.
+        ${config.tint === 'artwork'
+          ? 'While something plays, the glass takes the color of its artwork; otherwise the wallpaper\u2019s.'
+          : 'The glass takes its color, unless a color is set here.'}
+      </p>
+      ${this._renderBackgrounds(config.backgrounds, (backgrounds) => this._set({ backgrounds }))}`;
   }
 
   private _setAlerts(alerts: NonNullable<LuxFrameConfig['alerts']>): void {

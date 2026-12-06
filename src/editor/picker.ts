@@ -91,6 +91,7 @@ export class LuxFramePicker extends LitElement {
   static properties = {
     hass: { attribute: false },
     entitiesOnly: { type: Boolean, attribute: 'entities-only' },
+    domains: { attribute: false },
     _query: { state: true },
     _found: { state: true },
     _allCards: { state: true },
@@ -102,6 +103,8 @@ export class LuxFramePicker extends LitElement {
   declare hass?: HomeAssistant;
   /** Leave out the clocks, for choosing an entity rather than a tile. */
   declare entitiesOnly: boolean;
+  /** With `entities-only`, only entities of these kinds, such as scene and script. */
+  declare domains?: string[];
   declare _query: string;
   /** Cards on the user's dashboards; undefined while they're being read. */
   declare _found?: FoundCard[];
@@ -232,6 +235,7 @@ export class LuxFramePicker extends LitElement {
   private _entities() {
     const q = this._query.trim().toLowerCase();
     return pickable(this.hass)
+      .filter((s) => !this.domains || this.domains.includes(domainOf(s.entity_id)))
       .map((s) => {
         const { name } = resolve(this.hass, s.entity_id);
         return { s, name, area: areaName(this.hass, s.entity_id) ?? '' };
@@ -315,6 +319,7 @@ export class LuxFramePicker extends LitElement {
           .filter((a) => !q || a.name.toLowerCase().includes(q))
           .sort((a, b) => a.name.localeCompare(b.name));
     const entities = this._entities();
+    const scenesOnly = !!this.domains?.length && this.domains.every((d) => d === 'scene' || d === 'script');
     const useful = entities.filter(({ s }) => isUseful(s.entity_id));
     const rest = entities.filter(({ s }) => !isUseful(s.entity_id));
 
@@ -333,7 +338,7 @@ export class LuxFramePicker extends LitElement {
     return html`
       <input
         type="search"
-        placeholder="Search devices, rooms…"
+        placeholder=${scenesOnly ? 'Search scenes…' : 'Search devices, rooms…'}
         aria-label="Search"
         .value=${this._query}
         @input=${(e: Event) => (this._query = (e.target as HTMLInputElement).value)}
@@ -368,7 +373,7 @@ export class LuxFramePicker extends LitElement {
             </ul>`
         : nothing}
       ${useful.length
-        ? html`<h3>Devices</h3><ul class="list">${useful.slice(0, LIMIT).map(row)}</ul>`
+        ? html`<h3>${scenesOnly ? 'Scenes and scripts' : 'Devices'}</h3><ul class="list">${useful.slice(0, LIMIT).map(row)}</ul>`
         : nothing}
       ${rest.length && q
         ? html`<h3>Everything else</h3><ul class="list">${rest.slice(0, LIMIT).map(row)}</ul>`

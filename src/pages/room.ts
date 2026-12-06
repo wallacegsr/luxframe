@@ -2,14 +2,16 @@ import { LitElement, css, html, nothing } from 'lit';
 import { type BadgeItem } from '../badges';
 import { entitiesInArea, findArea } from '../data';
 import { define } from '../define';
-import { domainOf } from '../entity';
+import { domainOf, resolve } from '../entity';
 import { type Picked, pickRoomPicture, pictureStyles, renderPictures } from '../picture';
 import { pageStyles } from '../theme';
 import type { HassEntity, HomeAssistant, RoomPageConfig } from '../types';
+import { addItem, editableStyles, itemControls } from './editable';
 
 /**
  * A room: its title, its sensors and badges beside it, and a grid of tiles.
  * With a picture of the room, the title and badges sit over it, across the top.
+ * While editing, a tap on a tile opens its settings, and + adds one.
  */
 export class LuxFrameRoom extends LitElement {
   static properties = {
@@ -54,8 +56,12 @@ export class LuxFrameRoom extends LitElement {
       </div>
       <div class="grid">
         ${(this.config.entities ?? []).map(
-          (entity) => html`<luxframe-tile .hass=${this.hass} .entity=${entity} subtitle="state"></luxframe-tile>`,
+          (entity, i) => html`<div class="cell" style="--i: ${i}">
+            <luxframe-tile .hass=${this.hass} .entity=${entity} subtitle="state"></luxframe-tile>
+            ${this.editing ? itemControls(this, 'entities', i, resolve(this.hass, entity).name) : nothing}
+          </div>`,
         )}
+        ${this.editing ? addItem(this, 'entities', 'Add a tile') : nothing}
       </div>
     `;
   }
@@ -63,6 +69,7 @@ export class LuxFrameRoom extends LitElement {
   static styles = [
     pageStyles,
     pictureStyles,
+    editableStyles,
     css`
       /* The room's picture across the top, the title and badges at its foot. */
       .head.banner {

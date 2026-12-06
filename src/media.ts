@@ -74,6 +74,23 @@ export function pickPlayer(hass: HomeAssistant | undefined, configured?: string)
     )[0];
 }
 
+/**
+ * A speaker's artwork, as an address on Home Assistant itself: a picture from
+ * another website is asked for through Home Assistant's own proxy, so its
+ * color can be read.
+ */
+export function artworkUrl(s: HassEntity): string | undefined {
+  const a = s.attributes;
+  const picture = typeof a.entity_picture === 'string' ? a.entity_picture : undefined;
+  if (!picture) return undefined;
+  const elsewhere = /^https?:\/\//i.test(picture) && !picture.startsWith(location.origin);
+  if (elsewhere && typeof a.access_token === 'string') {
+    const cache = encodeURIComponent(String(a.media_image_hash ?? picture));
+    return `/api/media_player_proxy/${s.entity_id}?token=${a.access_token}&cache=${cache}`;
+  }
+  return picture;
+}
+
 /** Where playback is, in seconds: the last report, counted on while it plays. */
 export function mediaPosition(s: HassEntity, now = Date.now()): number | undefined {
   const a = s.attributes;

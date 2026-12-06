@@ -6,6 +6,27 @@ All notable changes to LuxFrame are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Wallpapers that follow the house: `backgrounds`, on a page or on the
+  card, lists wallpapers with conditions, such as one for the night or for
+  cozy mode, and the first met shows in place of `background`. Also under
+  Customize → This page → Wallpaper and Customize → Look → Background.
+- `tint: artwork` gives the glass the color of the artwork playing, and the
+  wallpaper's while nothing plays. Customize → Look → Background has a
+  **Glass tint** choice for it, for the wallpaper's color, or a color.
+- Room pages, the scenes page and the home page's scenes in the editor:
+  while editing, tap a device or scene to rename it, give it an icon or
+  pictures, set **Stays on** for a scene, change what it shows or move it;
+  **−** removes one and **+** adds one.
+- Upload an icon from the device: the button at the end of an Icon field
+  puts it in the media folder's `luxframe/icons`, at most 256px across.
+
+### Changed
+
+- The editing bar wraps onto a second row on a phone, rather than running
+  off the screen.
+
 ## [0.25.0] - 2026-12-05
 
 ### Added

@@ -3,7 +3,7 @@ import { repeat } from 'lit/directives/repeat.js';
 import { conditionsMet } from './conditions';
 import { photoUrl } from './data';
 import { toBackground } from './theme';
-import type { HomeAssistant, PictureRule, RoomPictures, TilePictures } from './types';
+import type { BackgroundRule, HomeAssistant, PictureRule, RoomPictures, TilePictures } from './types';
 
 // Pictures of your own on tiles: a photo of the room, the lamp lit and
 // unlit, the curtains open and closed. Every picture a tile may show is
@@ -58,6 +58,39 @@ export function pictureUrl(
     waiting.set(src, hosts);
   }
   return signed.get(src)?.url;
+}
+
+/** A picture's address (/local/…, a web address, one in Home Assistant's media), rather than CSS. */
+export function isAddress(value: string): boolean {
+  return /^(\/|\.{1,2}\/|https?:|media-source:)\S*$/.test(value.trim()) && !/[()]/.test(value);
+}
+
+/** The wallpaper to show: the first of `backgrounds` whose conditions are met, else `background`. */
+export function pickBackground(
+  hass: HomeAssistant | undefined,
+  background: string | undefined,
+  backgrounds: BackgroundRule[] | undefined,
+): string | undefined {
+  if (!Array.isArray(backgrounds)) return background;
+  const met = backgrounds.find(
+    (r) => typeof r?.background === 'string' && !!r.background.trim() && conditionsMet(r.conditions, hass),
+  );
+  return met?.background ?? background;
+}
+
+const preloaded = new Set<string>();
+
+/** Loads each picture a list of wallpapers may show, so the next is there when it's needed. */
+export function preloadBackgrounds(hass: HomeAssistant | undefined, backgrounds: BackgroundRule[] | undefined, host?: ReactiveElement): void {
+  if (!Array.isArray(backgrounds)) return;
+  for (const rule of backgrounds) {
+    const text = typeof rule?.background === 'string' ? rule.background.trim() : '';
+    const url = text && isAddress(text) ? pictureUrl(hass, text, host) : undefined;
+    if (url && !preloaded.has(url)) {
+      preloaded.add(url);
+      new Image().src = url;
+    }
+  }
 }
 
 /**

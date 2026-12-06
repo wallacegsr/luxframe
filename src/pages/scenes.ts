@@ -1,10 +1,12 @@
 import { LitElement, html, nothing } from 'lit';
 import { type BadgeItem } from '../badges';
 import { define } from '../define';
+import { resolve } from '../entity';
 import { pageStyles } from '../theme';
 import type { HomeAssistant, ScenesPageConfig } from '../types';
+import { addItem, editableStyles, itemControls } from './editable';
 
-/** One-tap scenes and scripts. */
+/** One-tap scenes and scripts. While editing, a tap on one opens its settings, and + adds one. */
 export class LuxFrameScenes extends LitElement {
   static properties = {
     hass: { attribute: false },
@@ -27,13 +29,17 @@ export class LuxFrameScenes extends LitElement {
       </div>
       <div class="grid">
         ${(this.config.scenes ?? []).map(
-          (scene) => html`<luxframe-tile .hass=${this.hass} .entity=${scene} subtitle="state"></luxframe-tile>`,
+          (scene, i) => html`<div class="cell" style="--i: ${i}">
+            <luxframe-tile .hass=${this.hass} .entity=${scene} subtitle="state"></luxframe-tile>
+            ${this.editing ? itemControls(this, 'scenes', i, resolve(this.hass, scene).name) : nothing}
+          </div>`,
         )}
+        ${this.editing ? addItem(this, 'scenes', 'Add a scene') : nothing}
       </div>
     `;
   }
 
-  static styles = pageStyles;
+  static styles = [pageStyles, editableStyles];
 }
 
 define('luxframe-scenes', LuxFrameScenes);

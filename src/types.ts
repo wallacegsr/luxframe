@@ -88,6 +88,15 @@ export interface PictureRule {
 }
 
 /**
+ * A wallpaper shown while its conditions are met: a picture or any CSS
+ * background, as `background` takes. In a list, the first met wins.
+ */
+export interface BackgroundRule {
+  background: string;
+  conditions?: Array<Record<string, unknown>>;
+}
+
+/**
  * A room's pictures: its own over its area's in Home Assistant, one for when
  * its lights are off, and pictures that follow the house.
  */
@@ -605,6 +614,8 @@ export type PageConfig = (
    * or one in Home Assistant's media) or any CSS background.
    */
   background?: string;
+  /** Wallpapers that follow the house: the first whose conditions are met, over `background`. */
+  backgrounds?: BackgroundRule[];
 };
 
 /** Something that shows a banner on every page while it needs attention. */
@@ -624,9 +635,14 @@ export interface LuxFrameConfig {
   pages: PageConfig[];
   /** LuxFrame's glass look (auto/light/dark), or `ha` to use the active HA theme. */
   theme?: 'auto' | 'light' | 'dark' | 'ha';
-  /** CSS background behind the pages, e.g. `center / cover url('/local/wall.jpg')`. */
+  /** CSS background behind the pages, e.g. `center / cover url('/local/wall.jpg')`, or a picture's address. */
   background?: string;
-  /** Color the glass is tinted with. Defaults to the background image's average color. */
+  /** Wallpapers that follow the house: the first whose conditions are met, over `background`. */
+  backgrounds?: BackgroundRule[];
+  /**
+   * Color the glass is tinted with. Default: the wallpaper's average color.
+   * `artwork`: what's playing's artwork while something plays, else the wallpaper's.
+   */
   tint?: string;
   /** Seconds without a touch before swinging back to the first page; 0 turns it off. */
   home_after?: number;

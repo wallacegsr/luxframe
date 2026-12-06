@@ -7,6 +7,7 @@ import type { HomeAssistant, QuickDockConfig } from '../types';
 import './card-visual';
 import { tileLabel } from './layout';
 import { editorStyles } from './sheet';
+import { canUpload } from './upload';
 import './icon-input';
 
 /**
@@ -221,7 +222,8 @@ export class LuxFrameDockEditor extends LitElement {
       ></luxframe-icon-input>
       <p class="hint muted">
         Type part of a name, such as coffee, to find one, or an icon file\u2019s address, such as
-        /local/icons/coffee.svg. Left empty, it shows
+        /local/icons/coffee.svg${canUpload(this.hass) ? html`, or upload your own with the button at the field\u2019s end` : nothing}.
+        Left empty, it shows
         ${kind === 'media' ? 'a speaker, or the artwork playing' : 'its own'}.
       </p>
 

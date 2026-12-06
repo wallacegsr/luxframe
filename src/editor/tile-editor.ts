@@ -32,6 +32,7 @@ const SWITCHABLE = new Set(['light', 'switch', 'fan', 'input_boolean']);
 /** Tile kinds that show one entity under a name of their own. */
 const NAMED = new Set(['entity', 'switch', 'thermostat', 'button', 'sensor', 'alarm', 'timer', 'vacuum', 'number', 'select']);
 import { editorStyles } from './sheet';
+import { canUpload } from './upload';
 
 const FITS: Array<{ fit: NonNullable<CardTileConfig['fit']>; label: string; hint: string }> = [
   { fit: 'stretch', label: 'Stretch', hint: 'Fills the tile if the card can grow; shrinks to fit if it\u2019s taller.' },
@@ -59,6 +60,9 @@ const SIZES: Array<{ size: TileSize; label: string; w: number; h: number }> = [
  * With `phone`, its size and place are the phone's: a size goes under the
  * tile's `phone`, `move` is in the phone's order, and `hide` leaves it off the
  * phone (or puts it back).
+ *
+ * With `listed`, it's one of a list on a room or scenes page, which lays its
+ * tiles out itself: no size, and a tap works as on any device's tile.
  */
 export class LuxFrameTileEditor extends LitElement {
   static properties = {
@@ -68,6 +72,7 @@ export class LuxFrameTileEditor extends LitElement {
     last: { type: Boolean },
     columns: { type: Number },
     phone: { type: Boolean },
+    listed: { type: Boolean },
     _yaml: { state: true },
     _error: { state: true },
     _mode: { state: true },
@@ -82,6 +87,8 @@ export class LuxFrameTileEditor extends LitElement {
   declare columns: number;
   /** Editing the phone's layout: size, place and hiding apply to the phone alone. */
   declare phone: boolean;
+  /** One of a room or scenes page's tiles, which have no size of their own. */
+  declare listed: boolean;
   /** A card tile's YAML while it's being edited, before Apply. */
   declare _yaml?: string;
   declare _error?: string;
@@ -98,6 +105,7 @@ export class LuxFrameTileEditor extends LitElement {
     this.last = false;
     this.columns = 4;
     this.phone = false;
+    this.listed = false;
     this._mode = 'visual';
   }
 
@@ -287,8 +295,11 @@ export class LuxFrameTileEditor extends LitElement {
           </label>`
         : nothing}
       <p class="hint muted">
-        Type part of a name, such as sofa, to find one, or an icon file’s address, such as /local/icons/sofa.svg. An SVG
-        takes the tile’s colors and lights with it; a PNG shows as it’s drawn.
+        Type part of a name, such as sofa, to find one, or an icon file’s address, such as /local/icons/sofa.svg${canUpload(
+          this.hass,
+        )
+          ? html`, or upload your own with the button at the field’s end`
+          : nothing}. An SVG takes the tile’s colors and lights with it; a PNG shows as it’s drawn.
       </p>
     `;
   }
@@ -473,20 +484,8 @@ export class LuxFrameTileEditor extends LitElement {
     </div>`;
   }
 
-  protected render() {
-    if (!this.tile) return nothing;
-    const tile = normalizeTile(this.tile);
-    // On the phone, the size it has there.
-    const placed = this.phone && tile.phone?.size ? { ...tile, size: tile.phone.size } : tile;
-    const size = sizeOf(placed);
-    const [w, h] = spanOf(placed, this.columns);
-    const hidden = this.phone && !!tile.phone?.hidden;
-    const kind = tile.type ?? 'entity';
-    const named = NAMED.has(kind);
-    const entity = 'entity' in tile ? tile.entity : undefined;
-    const switchable = (kind === 'entity' || kind === 'switch') && !!entity && SWITCHABLE.has(domainOf(entity));
-    const fallbackName = entity ? resolve(this.hass, entity).name : tileLabel(this.hass, tile);
-
+  /** Its size: a preset, or any width and height in grid cells. */
+  private _renderSize(size: ReturnType<typeof sizeOf>, w: number, h: number) {
     return html`
       <h3>${this.phone ? 'Size on the phone' : 'Size'}</h3>
       <div class="row" role="group" aria-label=${this.phone ? 'Size on the phone' : 'Size'}>
@@ -508,6 +507,25 @@ export class LuxFrameTileEditor extends LitElement {
       ${this.phone
         ? html`<p class="muted hint">Its size and place here are the phone's; the tablet keeps its own.</p>`
         : nothing}
+    `;
+  }
+
+  protected render() {
+    if (!this.tile) return nothing;
+    const tile = normalizeTile(this.tile);
+    // On the phone, the size it has there.
+    const placed = this.phone && tile.phone?.size ? { ...tile, size: tile.phone.size } : tile;
+    const size = sizeOf(placed);
+    const [w, h] = spanOf(placed, this.columns);
+    const hidden = this.phone && !!tile.phone?.hidden;
+    const kind = tile.type ?? 'entity';
+    const named = NAMED.has(kind);
+    const entity = 'entity' in tile ? tile.entity : undefined;
+    const switchable = !this.listed && (kind === 'entity' || kind === 'switch') && !!entity && SWITCHABLE.has(domainOf(entity));
+    const fallbackName = entity ? resolve(this.hass, entity).name : tileLabel(this.hass, tile);
+
+    return html`
+      ${this.listed ? nothing : this._renderSize(size, w, h)}
 
       ${named
         ? html`<h3>Name</h3>
@@ -590,7 +608,7 @@ export class LuxFrameTileEditor extends LitElement {
               ${hidden ? 'Show on the phone' : 'Hide on the phone'}
             </button>`
           : nothing}
-        <button class="chip danger" @click=${() => this._fire('remove')}>Remove tile</button>
+        <button class="chip danger" @click=${() => this._fire('remove')}>${this.listed ? 'Remove' : 'Remove tile'}</button>
       </div>
     `;
   }

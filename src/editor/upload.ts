@@ -10,6 +10,8 @@ import type { HomeAssistant } from '../types';
 export const UPLOADS = `${DEFAULT_PHOTOS}/luxframe`;
 /** A picture's longest side after shrinking: enough for a wallpaper. */
 const LONGEST = 1920;
+/** An icon's: enough for the largest icon on a sharp screen. */
+export const ICON_SIDE = 256;
 /** Over this, a picture small enough already is still made smaller. */
 const HEAVY = 1.5 * 1024 * 1024;
 /** The most Home Assistant takes in one upload. */
@@ -57,7 +59,7 @@ function seeThrough(canvas: HTMLCanvasElement): boolean {
  * else JPEG, or PNG for a cut-out. Drawings and moving GIFs are left as they
  * are, and so is anything the browser can't open.
  */
-export async function shrink(file: File): Promise<File> {
+export async function shrink(file: File, longest = LONGEST): Promise<File> {
   if (file.type === 'image/svg+xml' || file.type === 'image/gif') return file;
   let bitmap: ImageBitmap;
   try {
@@ -65,7 +67,7 @@ export async function shrink(file: File): Promise<File> {
   } catch {
     return file;
   }
-  const scale = Math.min(1, LONGEST / Math.max(bitmap.width, bitmap.height));
+  const scale = Math.min(1, longest / Math.max(bitmap.width, bitmap.height));
   if (scale === 1 && file.size <= HEAVY) {
     bitmap.close();
     return file;
@@ -105,13 +107,14 @@ async function freeName(hass: HomeAssistant, folder: string, name: string): Prom
 
 /**
  * Uploads a picture into a media folder, by default media/luxframe, and
- * gives its media address, as **Choose from media…** writes one. Throws with
- * a sentence to show when it can't.
+ * gives its media address, as **Choose from media…** writes one. A picture
+ * larger than `longest` along its longest side is made smaller first.
+ * Throws with a sentence to show when it can't.
  */
-export async function uploadPicture(hass: HomeAssistant, file: File, folder: string = UPLOADS): Promise<string> {
+export async function uploadPicture(hass: HomeAssistant, file: File, folder: string = UPLOADS, longest = LONGEST): Promise<string> {
   if (!hass.fetchWithAuth || !hass.callWS) throw new Error('Pictures can only be uploaded inside Home Assistant.');
   if (!file.type.startsWith('image/')) throw new Error('That isn’t a picture.');
-  const ready = await shrink(file);
+  const ready = await shrink(file, longest);
   if (ready.size > MAX_BYTES) throw new Error('It’s too large: Home Assistant takes pictures up to 20 MB.');
   const name = await freeName(hass, folder, safeName(ready.name));
   const form = new FormData();

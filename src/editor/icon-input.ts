@@ -3,12 +3,14 @@ import { define } from '../define';
 import { iconFile, isIconFile } from '../icon';
 import type { HomeAssistant } from '../types';
 import { editorStyles } from './sheet';
+import { canUpload, ICON_SIDE, uploadPicture, UPLOADS } from './upload';
 
 // A field for an icon's name that lists the icons matching what's typed:
 // "mdi:cof" shows mdi:coffee, mdi:coffee-maker and the rest. The names come
 // from Home Assistant itself, so every icon it can draw is there, with any
 // custom icon sets installed. An icon file of your own (/local/icons/cozy.svg)
-// goes in as it is, shown at the field's start.
+// goes in as it is, shown at the field's start, or is uploaded from the
+// device into Home Assistant's media, in media/luxframe/icons.
 
 interface IconEntry {
   name: string;
@@ -116,6 +118,8 @@ export class LuxFrameIconInput extends LitElement {
     label: {},
     _typed: { state: true },
     _icons: { state: true },
+    _uploading: { state: true },
+    _failed: { state: true },
   };
 
   /** For an icon file in Home Assistant's media, to show it. */
@@ -126,11 +130,36 @@ export class LuxFrameIconInput extends LitElement {
   /** What's in the field while it's being typed in; undefined when it shows the value. */
   declare private _typed: string | undefined;
   declare private _icons: IconEntry[] | undefined;
+  declare private _uploading: boolean;
+  /** Why the last upload didn't work. */
+  declare private _failed: string | undefined;
 
   constructor() {
     super();
     this.placeholder = '';
     this.label = 'Icon';
+    this._uploading = false;
+  }
+
+  private _chooseFile(): void {
+    this.renderRoot.querySelector<HTMLInputElement>('input[type="file"]')?.click();
+  }
+
+  /** Uploads the file chosen into media/luxframe/icons, small, and takes it. */
+  private async _upload(e: Event): Promise<void> {
+    const input = e.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file || !this.hass) return;
+    this._uploading = true;
+    this._failed = undefined;
+    try {
+      this._commit(await uploadPicture(this.hass, file, `${UPLOADS}/icons`, ICON_SIDE));
+    } catch (err) {
+      this._failed = err instanceof Error ? err.message : String(err);
+    } finally {
+      this._uploading = false;
+    }
   }
 
   protected updated(changed: PropertyValues<this>) {
@@ -183,8 +212,9 @@ export class LuxFrameIconInput extends LitElement {
     const draws = !!customElements.get('ha-icon');
     const unknown = this._typed === undefined && !!this.value && !file && !!this._icons && !isKnownIcon(this._icons, this.value);
     const none = !!this._typed?.trim() && !typingFile && !!this._icons && !found.length;
+    const uploads = canUpload(this.hass);
     return html`
-      <div class="field">
+      <div class="field ${uploads ? 'uploads' : ''}">
         ${file
           ? html`<span class="now">${iconFile(this.hass, this.value!, this)}</span>`
           : draws && this.value
@@ -203,7 +233,30 @@ export class LuxFrameIconInput extends LitElement {
           @keydown=${this._key}
           @blur=${(e: Event) => this._typed !== undefined && this._commit((e.target as HTMLInputElement).value)}
         />
+        ${uploads
+          ? html`<button
+                class="upload"
+                aria-label=${this._uploading ? 'Uploading the icon' : 'Upload an icon'}
+                title="Upload an icon"
+                ?disabled=${this._uploading}
+                @click=${this._chooseFile}
+              >
+                <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+                  <path
+                    d="M12 15V4M7.5 8.5 12 4l4.5 4.5M5 15v3.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V15"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                </svg>
+              </button>
+              <input type="file" accept="image/svg+xml,image/png,image/webp,image/gif,image/jpeg" hidden @change=${this._upload} />`
+          : nothing}
       </div>
+      ${this._uploading ? html`<p class="note" role="status">Uploading…</p>` : nothing}
+      ${this._failed ? html`<p class="note warn" role="status">${this._failed}</p>` : nothing}
       ${found.length
         ? html`<ul class="found" role="listbox" aria-label="Matching icons">
             ${found.map(
@@ -249,6 +302,36 @@ export class LuxFrameIconInput extends LitElement {
 
       .now + input {
         padding-left: 44px;
+      }
+
+      .uploads input {
+        padding-right: 48px;
+      }
+
+      /* Upload, at the field's end. */
+      .upload {
+        position: absolute;
+        right: 5px;
+        top: 50%;
+        transform: translateY(-50%);
+        display: grid;
+        place-items: center;
+        width: 38px;
+        height: 38px;
+        padding: 0;
+        border: 0;
+        border-radius: 50%;
+        background: transparent;
+        color: var(--lf-muted);
+        cursor: pointer;
+      }
+
+      .upload:active:not(:disabled) {
+        background: color-mix(in srgb, var(--lf-text) 14%, transparent);
+      }
+
+      .upload:disabled {
+        opacity: 0.4;
       }
 
       .found {

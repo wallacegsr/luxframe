@@ -122,8 +122,9 @@ the pages without touching YAML. See
 
 **Your look.** Frosted glass or flat tiles, light, dark or your Home
 Assistant theme, any wallpaper with the glass tinted to match (each page
-can have its own), icons of your own, the corner radius, and icons centered
-or in the corner. See [Theming](#theming) and
+can have its own, and it can change with the time of day or the house), or
+tinted by the artwork playing, icons of your own, the corner radius, and
+icons centered or in the corner. See [Theming](#theming) and
 [Card options](#card-options).
 
 **At home in a kiosk.** In [Kiosk Satellite](#kiosk-satellite) LuxFrame
@@ -241,6 +242,39 @@ pages:
     background: linear-gradient(160deg, #24485a, #101b24 70%)
     tiles: [light.kitchen]
 ```
+
+##### Wallpapers that follow the house
+
+`backgrounds`, on a page or on the card, is a list of wallpapers, each with
+conditions: one for the night, one for cozy mode, one for Christmas. The
+first whose conditions are met shows in place of `background`, and the
+glass takes its color. The conditions are those of
+[pictures that follow the house](#pictures-that-follow-the-house). A page's
+list is checked before the card's, so a page with a wallpaper of its own
+keeps it.
+
+```yaml
+pages:
+  - type: home
+    background: /local/walls/living-day.webp
+    backgrounds:
+      - background: /local/walls/living-cozy.webp
+        conditions:
+          - condition: state
+            entity: input_boolean.cozy_mode
+            state: "on"
+      - background: linear-gradient(160deg, #1d2540, #07090f 70%)
+        conditions:
+          - condition: time
+            after: "21:00"
+            before: "06:00"
+```
+
+Each picture is loaded ahead, so the change is instant. **Customize → This
+page → Wallpaper**, and **Customize → Look → Background** for the card's,
+list them under **Wallpapers that follow the house**, as picture fields do:
+**Add a wallpaper…**, then a picture or any CSS background, and when it
+shows.
 
 #### The page bar
 
@@ -693,7 +727,8 @@ the area's settings), dimmed while the room's lights are off. `image` on a
 room tile shows another instead, and `image_off` one for when its lights are
 off; both are in the room tile's editor too.
 
-On a [room page](#pages), an entity takes the same options, in YAML for now:
+On a [room page](#pages), an entity takes the same options. While
+[editing](#editing-on-the-tablet), tap it to set them, or write them in YAML:
 
 ```yaml
 - type: room
@@ -739,9 +774,9 @@ pages all take a list.
 Every picture in the list is loaded ahead, so one fades into the next; keep
 them small, such as WebP around 800px wide.
 
-On the tablet, the editors of entity, switch and room tiles, and
-**Customize → This page** for a room page, list them under **Pictures that
-follow the house**. **Add a picture…** adds one, and each shows while one
+On the tablet, the editors of entity, switch and room tiles, of a room
+page's devices and of scenes, and **Customize → This page** for a room page,
+list them under **Pictures that follow the house**. **Add a picture…** adds one, and each shows while one
 condition is met:
 
 - **A state**: while something is in a state, such as Cozy mode on, the
@@ -793,10 +828,10 @@ sensor, but LuxFrame only switches a helper.
       scene_off: scene.everyday
 ```
 
-This works for a scene's tile on a page of tiles, where the tile's editor
-has it under **Stays on**, on the scenes page, and on the home page, where a
-scene's chip shows its `image` as a small round picture and lights while
-it's on.
+This works for a scene's tile on a page of tiles, on the scenes page, and
+on the home page, where a scene's chip shows its `image` as a small round
+picture and lights while it's on. Each has it under **Stays on** while
+[editing](#editing-on-the-tablet).
 
 #### Icons of your own
 
@@ -824,7 +859,10 @@ tiles:
 
 The **Icon** fields in the editors take an address as well as an icon's
 name, with a preview; an entity or switch tile's editor has **When it's
-off** under it once there's an icon. An SVG on another website is drawn
+off** under it once there's an icon. The button at a field's end uploads an
+icon from the device, as [**Upload…**](#uploading-pictures) does a picture:
+into `luxframe/icons` in the media folder, at most 256px across (an SVG
+goes up as it is). It shows for administrators alone. An SVG on another website is drawn
 only if that site allows it (CORS); one in `www` always is.
 
 #### Photos from Immich
@@ -1020,9 +1058,9 @@ dialog for history, settings and attributes.
 
 Hold any tile on a grid page for a second. The tiles wiggle, and a bar appears
 at the top. On every other page (clock, weather, calendar, cameras, photos,
-night), hold anywhere for a second; on room and scenes pages, hold the page
-around the tiles. There the bar has Customize, Cancel and Done, with no Add
-tile.
+night), hold anywhere for a second; there the bar has Customize, Cancel and
+Done. On room and scenes pages and the home page, hold the page around the
+tiles.
 
 - **Drag** a tile to move it. The others make room.
 - **Drag the corner handle** (bottom right) to resize a tile a whole column or
@@ -1034,11 +1072,20 @@ tile.
   the end, adds one: a card from one of your dashboards, a widget such as a
   clock, a room, or any entity, searchable by name or room. Thermostats and
   weather entities get their own tile kinds.
+- **On a room page or the scenes page** the tiles wiggle too, in the page's
+  own layout. Tap one to rename it, give it an icon or pictures, change
+  what it shows, move it earlier or later, or remove it; a scene's has
+  **Stays on** too. **−** removes one, and **+ Add tile** (**+ Add scene**),
+  or the dashed tile at the end, adds one.
+- **On the home page**, tap a scene to do the same, or **+ Scene** to add
+  one. Until its scenes are changed, the home page shows the first eight by
+  itself; the first change keeps those as its list.
 - **Customize** lists its sections down the side, each with a line on how
   it stands ("14 pages", "6 tabs · 3 pinned"), and shows the one you pick
   beside them. On a narrow screen the sections run across the top instead.
-  - **This page**: the page on screen: its columns and rows, its badges, a
-    photo page's folder, a weather or night page's weather entity.
+  - **This page**: the page on screen: its columns and rows, its badges,
+    its wallpaper and [the ones that follow the house](#wallpapers-that-follow-the-house),
+    a photo page's folder, a weather or night page's weather entity.
   - **Pages**: drag a page by its handle (≡) to reorder it, type in its row
     to rename it, and tap **⋯** to start on it, hide it or delete it. Under
     the list: add a page, add a page for each room in Home Assistant that
@@ -1052,7 +1099,9 @@ tile.
     brightness slider).
   - **Look**, in three parts: **Theme** (the theme, the accent color and the
     size everything is drawn at), **Tiles** (their layout, corners and the
-    badges' look) and **Background** (the wallpaper and the glass tint).
+    badges' look) and **Background** (the wallpaper, the ones that follow
+    the house, and the glass tint: from the wallpaper, from what's playing,
+    or a color).
   - **Alerts**: what raises a banner. See [Alerts](#alerts).
 
   ![Customize: its sections down the side, the pages beside them](docs/screenshots/customize.webp)
@@ -1195,7 +1244,8 @@ says in place of the entity's name and state.
 | `pages`      | (required)                                 | At least one page.                                  |
 | `theme`      | `auto`                                     | `auto`, `light`, `dark`, or `ha`. See [Theming](#theming). |
 | `background` | a soft gradient                            | A picture's address, such as `/local/wall.jpg` or one in the media folder, or any CSS background, e.g. `center / cover url('/local/wall.jpg')`. A page's own [`background`](#a-pages-wallpaper) wins. |
-| `tint`       | the background image's average color       | The color the glass picks up, e.g. `"#e07a2c"`.      |
+| `backgrounds` | none                                      | [Wallpapers that follow the house](#wallpapers-that-follow-the-house): `background` with `conditions`; the first met shows in place of `background`. A page's own list wins. Also under Customize → Look → Background. |
+| `tint`       | the background image's average color       | The color the glass picks up, e.g. `"#e07a2c"`, or `artwork`: the color of the artwork playing on the [quick panel's speaker](#quick-panel-and-assist), and the wallpaper's while nothing plays. Also under Customize → Look → Background. |
 | `home_after` | `120`                                      | Seconds without a touch before going back to the start page; `0` stays on the page. Also under Customize → Pages. |
 | `accent`     | the theme's (orange)                       | The color of sliders, focus rings and things that are on, e.g. `"#0a84ff"`. Also under Customize → Look. |
 | `scale`      | `1`                                        | How big everything is drawn, from `0.7` to `1.5`: larger for a tablet read from across the room, smaller to fit more on a small one. Also under Customize → Look. |
@@ -1219,7 +1269,8 @@ LuxFrame's own look is frosted glass, inspired by visionOS: translucent,
 blurred tiles over a soft gradient, white text, and bright tiles for anything
 that's on. It looks best over a photo, so try setting `background` to a
 wallpaper in `/local/`. The glass then takes on the wallpaper's color
-automatically. Set `tint` to choose that color yourself.
+automatically. Set `tint` to choose that color yourself, or to `artwork` to
+take it from what's playing.
 
 Icons of things that are on take a color by kind, as in Apple's Home app:
 lights yellow, fans light blue, switches green, locks blue, shades and blinds

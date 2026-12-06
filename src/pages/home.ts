@@ -4,7 +4,7 @@ import { define } from '../define';
 import { pickable } from '../editor/layout';
 import { domainOf, resolve, runScene, trackedOn } from '../entity';
 import { icon, type IconName } from '../icons';
-import { pictureUrl } from '../picture';
+import { pickPicture, pictureUrl } from '../picture';
 import { controls, pageStyles, sectionLabel } from '../theme';
 import '../tiles/home';
 import type { EntityRef, HassEntity, HomePageConfig, HomeAssistant } from '../types';
@@ -131,19 +131,19 @@ export class LuxFrameHomePage extends LitElement {
     return areas.sort((a, b) => a.name.localeCompare(b.name));
   }
 
-  /** The scenes to offer, each as given (an id, or one with a picture and a tracker) with its id. */
-  private _scenes(): Array<{ id: string; ref: EntityRef }> {
-    const chosen = this.config?.scenes;
-    if (chosen?.length) {
-      return chosen
-        .map((ref) => ({ ref, id: typeof ref === 'string' ? ref : ref?.entity }))
-        .filter((s): s is { ref: EntityRef; id: string } => !!s.id && !!this.hass?.states[s.id]);
-    }
-    return pickable(this.hass)
-      .filter((s) => domainOf(s.entity_id) === 'scene')
-      .sort((a, b) => resolve(this.hass, a.entity_id).name.localeCompare(resolve(this.hass, b.entity_id).name))
-      .slice(0, 8)
-      .map((s) => ({ ref: s.entity_id, id: s.entity_id }));
+  /**
+   * The scenes to offer, each as given (an id, or one with a picture and a
+   * tracker) with its id and its place in the list. While editing, ones Home
+   * Assistant doesn't have show too, to be taken off.
+   */
+  private _scenes(): Array<{ id: string; ref: EntityRef; index: number }> {
+    return homeScenes(this.hass, this.config)
+      .map((ref, index) => ({ ref, index, id: typeof ref === 'string' ? ref : ref?.entity }))
+      .filter((s): s is { ref: EntityRef; id: string; index: number } => !!s.id && (this.editing || !!this.hass?.states[s.id]));
+  }
+
+  private _fire(name: string, detail: unknown): void {
+    this.dispatchEvent(new CustomEvent(name, { detail, bubbles: true, composed: true }));
   }
 
   protected render() {
@@ -151,7 +151,7 @@ export class LuxFrameHomePage extends LitElement {
     const summaries = this._summaries();
     const open = summaries.find((s) => s.id === this._open);
     const areas = this._areas();
-    const scenes = this.config.scenes?.length === 0 ? [] : this._scenes();
+    const scenes = this._scenes();
     const title = (this.config.title ?? 'Home').trim();
     return html`
       <div class="head">
@@ -191,21 +191,34 @@ export class LuxFrameHomePage extends LitElement {
               )}
             </div>`
         : nothing}
-      ${scenes.length
+      ${scenes.length || this.editing
         ? html`<h3>Scenes</h3>
-            <div class="row">
-              ${scenes.map(({ id, ref }) => {
+            <div class="row ${this.editing ? 'editing' : ''}">
+              ${scenes.map(({ id, ref, index }) => {
                 const own = typeof ref === 'object' ? ref : undefined;
                 // A scene that stays on lights while what tracks it is on.
                 const on = trackedOn(this.hass, own);
-                const thumb = own?.image ? pictureUrl(this.hass, own.image, this) : undefined;
+                // Its picture, as a tile's: the one whose conditions are met, the one for off.
+                const picked = own ? pickPicture(own, this.hass?.states[id]?.state, on ?? true, this.hass) : undefined;
+                const thumb = picked?.src ? pictureUrl(this.hass, picked.src, this) : undefined;
+                const name = resolve(this.hass, ref).name;
                 return html`<button class="chip glass ${on ? 'on' : ''} ${thumb ? 'with-thumb' : ''}"
-                  aria-pressed=${on === undefined ? nothing : on}
-                  @click=${() => this.hass && runScene(this.hass, id, own)}>
+                  style="--i: ${index}"
+                  aria-label=${this.editing ? `Edit ${name}` : nothing}
+                  aria-pressed=${on === undefined || this.editing ? nothing : on}
+                  @click=${() =>
+                    this.editing
+                      ? this._fire('luxframe-item-edit', { list: 'scenes', index })
+                      : this.hass && runScene(this.hass, id, own)}>
                   ${thumb ? html`<img class="thumb" src=${thumb} alt="" draggable="false" />` : nothing}
-                  ${resolve(this.hass, ref).name}
+                  ${name}
                 </button>`;
               })}
+              ${this.editing
+                ? html`<button class="chip glass add-scene" @click=${() => this._fire('luxframe-item-add', { list: 'scenes' })}>
+                    + Scene
+                  </button>`
+                : nothing}
             </div>`
         : nothing}
       ${!summaries.length && !areas.length
@@ -324,6 +337,32 @@ export class LuxFrameHomePage extends LitElement {
       }
 
       /* Its picture, round at the chip's start. */
+      /* While editing, a tap opens a scene's settings. */
+      .row.editing .chip:not(.add-scene) {
+        animation: wiggle 260ms ease-in-out infinite alternate;
+        animation-delay: calc(var(--i, 0) * -97ms);
+      }
+
+      .add-scene {
+        border: 2px dashed var(--lf-faint);
+        background: transparent;
+      }
+
+      @keyframes wiggle {
+        from {
+          transform: rotate(-1deg);
+        }
+        to {
+          transform: rotate(1deg);
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .row.editing .chip {
+          animation: none;
+        }
+      }
+
       .row .chip.with-thumb {
         padding-left: 6px;
       }
@@ -340,6 +379,19 @@ export class LuxFrameHomePage extends LitElement {
       }
     `,
   ];
+}
+
+/**
+ * The home page's scenes, as its config gives them, or when it gives none,
+ * the first eight scenes by name; `scenes: []` shows none.
+ */
+export function homeScenes(hass: HomeAssistant | undefined, config: HomePageConfig | undefined): EntityRef[] {
+  if (config?.scenes) return config.scenes;
+  return pickable(hass)
+    .filter((s) => domainOf(s.entity_id) === 'scene')
+    .sort((a, b) => resolve(hass, a.entity_id).name.localeCompare(resolve(hass, b.entity_id).name))
+    .slice(0, 8)
+    .map((s) => s.entity_id);
 }
 
 define('luxframe-home-page', LuxFrameHomePage);

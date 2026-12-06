@@ -2,8 +2,8 @@ import { LitElement, css, html, nothing } from 'lit';
 import { define } from '../define';
 import { domainOf, resolve } from '../entity';
 import { icon } from '../icons';
-import { pictureUrl } from '../picture';
-import type { HomeAssistant, PictureRule, TilePictures } from '../types';
+import { isAddress, pictureUrl } from '../picture';
+import type { BackgroundRule, HomeAssistant, TilePictures } from '../types';
 import './entity-input';
 import './image-input';
 import { editorStyles } from './sheet';
@@ -16,6 +16,8 @@ import { editorStyles } from './sheet';
 
 type Condition = Record<string, unknown>;
 type Kind = 'state' | 'time' | 'date';
+/** A picture, or a wallpaper, under `image` or `background`, with its conditions. */
+type Rule = Record<string, unknown> & { conditions?: Condition[] };
 
 const KINDS: Array<{ kind: Kind; label: string }> = [
   { kind: 'state', label: 'A state' },
@@ -91,7 +93,7 @@ function stateText(hass: HomeAssistant | undefined, entityId: string, state: str
  * The rule's one condition, when the editor can show it; null when it has
  * none; undefined when it has more, or one only YAML can say.
  */
-function shownCondition(rule: PictureRule): Condition | null | undefined {
+function shownCondition(rule: Rule): Condition | null | undefined {
   const all = rule.conditions;
   if (!Array.isArray(all) || !all.length) return null;
   const c = all[0];
@@ -143,30 +145,51 @@ const daysIn = (month: number) => new Date(2000, month, 0).getDate();
 /**
  * A list of pictures, each shown while its condition is met, the first met
  * winning. `rules` is a tile's `images`: a list, or (on an entity's tile) a
- * picture for each state, which becomes a list once it's changed. Fires
- * `rules-change` with the list, or undefined when it's empty.
+ * picture for each state, which becomes a list once it's changed. With
+ * `key` background, it's a list of wallpapers, `backgrounds`, and with
+ * `css` each can be any CSS background too. Fires `rules-change` with the
+ * list, or undefined when it's empty.
  */
 export class LuxFramePictureRules extends LitElement {
   static properties = {
     hass: { attribute: false },
     rules: { attribute: false },
     entity: {},
+    key: {},
+    css: { type: Boolean },
     _open: { state: true },
     _new: { state: true },
   };
 
   declare hass?: HomeAssistant;
-  declare rules?: TilePictures['images'];
+  declare rules?: TilePictures['images'] | BackgroundRule[];
   /** The tile's own entity: what a new picture waits on first, and "it" in what's said. */
   declare entity?: string;
+  /** Where each holds its picture: `image`, or `background` for wallpapers. */
+  declare key: 'image' | 'background';
+  /** Takes any CSS background as well as a picture, shown as a swatch. */
+  declare css: boolean;
   /** Which picture's settings are open. */
   declare private _open: number | undefined;
   /** A picture being added, until it has its picture. */
-  declare private _new: PictureRule | undefined;
+  declare private _new: Rule | undefined;
 
-  private _list(): PictureRule[] {
+  constructor() {
+    super();
+    this.key = 'image';
+    this.css = false;
+  }
+
+  private _value(rule: Rule): string {
+    const value = rule[this.key];
+    return typeof value === 'string' ? value : '';
+  }
+
+  private _list(): Rule[] {
     const rules = this.rules;
-    if (Array.isArray(rules)) return rules.filter((r) => !!r && typeof r === 'object' && typeof r.image === 'string');
+    if (Array.isArray(rules)) {
+      return (rules as unknown as Rule[]).filter((r) => !!r && typeof r === 'object' && typeof r[this.key] === 'string');
+    }
     if (!rules || typeof rules !== 'object') return [];
     // A picture for each of the entity's states: the same as a list of them.
     return Object.entries(rules)
@@ -174,11 +197,11 @@ export class LuxFramePictureRules extends LitElement {
       .map(([state, image]) => ({ image, conditions: [{ condition: 'state', entity: this.entity, state }] }));
   }
 
-  private _emit(rules: PictureRule[]): void {
+  private _emit(rules: Rule[]): void {
     this.dispatchEvent(new CustomEvent('rules-change', { detail: rules.length ? rules : undefined }));
   }
 
-  private _replace(index: number, rule: PictureRule): void {
+  private _replace(index: number, rule: Rule): void {
     this._emit(this._list().map((r, i) => (i === index ? rule : r)));
   }
 
@@ -198,8 +221,8 @@ export class LuxFramePictureRules extends LitElement {
   }
 
   /** The new picture so far; once it has its picture, it joins the list. */
-  private _draft(rule: PictureRule): void {
-    if (!rule.image) {
+  private _draft(rule: Rule): void {
+    if (!this._value(rule)) {
       this._new = rule;
       return;
     }
@@ -220,7 +243,7 @@ export class LuxFramePictureRules extends LitElement {
     return clean({ condition: 'state', entity: this.entity });
   }
 
-  private _summary(rule: PictureRule): string {
+  private _summary(rule: Rule): string {
     const c = shownCondition(rule);
     if (c === undefined) return 'Conditions set in YAML';
     if (c === null) return 'Always';
@@ -245,21 +268,29 @@ export class LuxFramePictureRules extends LitElement {
       ${this._new
         ? html`<div class="rule new">${this._renderForm(this._new, -1)}</div>`
         : html`<div class="row">
-            <button class="chip" @click=${() => ((this._open = undefined), (this._new = { image: '', conditions: [this._fresh('state')] }))}>
-              Add a picture…
+            <button
+              class="chip"
+              @click=${() => ((this._open = undefined), (this._new = { [this.key]: '', conditions: [this._fresh(this.css ? 'time' : 'state')] }))}
+            >
+              ${this.key === 'background' ? 'Add a wallpaper…' : 'Add a picture…'}
             </button>
           </div>`}
     `;
   }
 
-  private _renderRule(rule: PictureRule, i: number, count: number) {
+  private _renderRule(rule: Rule, i: number, count: number) {
     const open = this._open === i;
-    const url = pictureUrl(this.hass, rule.image, this);
-    const file = rule.image.slice(rule.image.lastIndexOf('/') + 1);
+    const value = this._value(rule);
+    // CSS rather than a picture: a swatch of it.
+    const swatch = this.css && !!value && !isAddress(value) ? value : undefined;
+    const url = swatch ? undefined : pictureUrl(this.hass, value, this);
+    const file = swatch ? (value.startsWith('linear-gradient') || value.startsWith('radial-gradient') ? 'A gradient' : value) : value.slice(value.lastIndexOf('/') + 1);
     return html`<li class="rule ${open ? 'open' : ''}">
       <div class="head">
         <button class="what" aria-expanded=${open} @click=${() => ((this._new = undefined), (this._open = open ? undefined : i))}>
-          <span class="thumb">${url ? html`<img src=${url} alt="" decoding="async" />` : icon('photo', 20)}</span>
+          <span class="thumb" style=${swatch ? `background: ${swatch}` : ''}>
+            ${swatch ? nothing : url ? html`<img src=${url} alt="" decoding="async" />` : icon('photo', 20)}
+          </span>
           <span class="text">
             <span class="name">${this._summary(rule)}</span>
             <span class="sub">${file || 'No picture yet'}</span>
@@ -272,18 +303,19 @@ export class LuxFramePictureRules extends LitElement {
     </li>`;
   }
 
-  private _renderForm(rule: PictureRule, i: number) {
+  private _renderForm(rule: Rule, i: number) {
     const c = shownCondition(rule);
-    const set = (next: PictureRule) => (i < 0 ? this._draft(next) : this._replace(i, next));
+    const set = (next: Rule) => (i < 0 ? this._draft(next) : this._replace(i, next));
     return html`<div class="form">
       <luxframe-image-input
         .hass=${this.hass}
-        .value=${rule.image}
-        label="Picture"
-        placeholder="Choose one"
+        ?css=${this.css}
+        .value=${this._value(rule)}
+        label=${this.key === 'background' ? 'Wallpaper' : 'Picture'}
+        placeholder=${this.css ? 'A picture, or any CSS background' : 'Choose one'}
         @image-change=${(e: CustomEvent<string>) => {
           e.stopPropagation();
-          set({ ...rule, image: e.detail });
+          set({ ...rule, [this.key]: e.detail });
         }}
       ></luxframe-image-input>
       ${c === undefined
@@ -298,7 +330,7 @@ export class LuxFramePictureRules extends LitElement {
     </div>`;
   }
 
-  private _renderCondition(rule: PictureRule, c: Condition | null, set: (rule: PictureRule) => void) {
+  private _renderCondition(rule: Rule, c: Condition | null, set: (rule: Rule) => void) {
     const kind = c ? kindOf(c) : undefined;
     const put = (next: Condition) => set({ ...rule, conditions: [clean(next)] });
     return html`
@@ -317,7 +349,7 @@ export class LuxFramePictureRules extends LitElement {
         </div>
       </div>
       ${!c
-        ? html`<p class="note">It always shows, over the pictures after it.</p>`
+        ? html`<p class="note">It always shows, over the ones after it.</p>`
         : kind === 'time'
           ? this._renderTime(c, put)
           : kind === 'date'

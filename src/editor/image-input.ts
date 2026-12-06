@@ -2,7 +2,7 @@ import { LitElement, css, html, nothing, type PropertyValues } from 'lit';
 import { DEFAULT_PHOTOS } from '../data';
 import { define } from '../define';
 import { icon } from '../icons';
-import { pictureUrl } from '../picture';
+import { isAddress, pictureUrl } from '../picture';
 import type { HomeAssistant } from '../types';
 import { editorStyles } from './sheet';
 import { canUpload, takesUploads, uploadPicture, UPLOADS } from './upload';
@@ -22,9 +22,6 @@ interface MediaItem {
 
 /** How many pictures a folder lists; more are left out. */
 const SHOWN = 60;
-
-/** A picture's address, rather than CSS. */
-const isAddress = (value: string) => /^(\/|\.{1,2}\/|https?:|media-source:)\S*$/.test(value.trim()) && !/[()]/.test(value);
 
 const isPicture = (item: MediaItem) => item.media_class === 'image' || !!item.media_content_type?.startsWith('image/');
 

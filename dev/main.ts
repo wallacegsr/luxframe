@@ -104,8 +104,17 @@ function picturesPage(): LuxFrameConfig['pages'] {
         { type: 'now-playing', entity: 'media_player.bedroom_speaker', size: 'm' },
       ],
     },
-    // A wallpaper of its own, sliding with the page.
-    { type: 'home', scenes: [COZY, MOVIE, 'scene.morning', 'scene.goodnight'], background: './ruud/livingroom-day.jpg' },
+    // A wallpaper of its own, sliding with the page; cozy mode and the
+    // evening each bring theirs.
+    {
+      type: 'home',
+      scenes: [COZY, MOVIE, 'scene.morning', 'scene.goodnight'],
+      background: './ruud/livingroom-day.jpg',
+      backgrounds: [
+        { background: './ruud/livingroom-2-cozy.png', conditions: [{ condition: 'state', entity: 'input_boolean.cozy_mode', state: 'on' }] },
+        { background: './ruud/livingroom-2-night-off.jpg', conditions: [{ condition: 'time', after: '20:00', before: '06:00' }] },
+      ],
+    },
   ];
 }
 
@@ -120,6 +129,8 @@ const config: LuxFrameConfig = {
   navigation: (params.get('nav') as 'dots' | 'bar' | 'icons' | null) ?? undefined,
   // ?wall puts a sample wallpaper behind the pages; the glass tints to match it.
   background: params.has('wall') ? "center / cover no-repeat url('./wallpaper.svg')" : undefined,
+  // ?tint=artwork tints the glass from what's playing; ?tint=%23a77d58 a color.
+  tint: params.get('tint') ?? undefined,
   quick_panel: {
     pinned: ['light.porch', 'lock.front_door', 'scene.movie'],
     dock: [
