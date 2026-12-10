@@ -11,3 +11,7 @@ updates:
         patterns: ['*']
     commit-message:
       prefix: ci
+    # Waits a week after a release before proposing it, so a bad or
+    # compromised one has time to be noticed first.
+    cooldown:
+      default-days: 7
