@@ -61,6 +61,12 @@ const HUB = [
 
 const BAGS: Record<string, number> = { 'Ethiopia Guji · Onyx': 142, 'House blend · Sey': 38 };
 
+/** Today's cup's suggestions, best first. */
+const CUPS = [
+  { bag: 'Ethiopia Guji · Onyx', recipe: 'Light roast bloom', dose_g: 16, reasons: ['liked', 'rated_again'] },
+  { bag: 'House blend · Sey', recipe: 'Morning pour-over', dose_g: 15, reasons: ['use_soon', 'brewed_with_bag'] },
+];
+
 type Spec = [string, Record<string, unknown>];
 
 const ENTITIES: Record<string, Spec> = {
@@ -74,11 +80,14 @@ const ENTITIES: Record<string, Spec> = {
   'sensor.last_recipe_card': ['unknown', {}],
   'sensor.coffee_lab_remaining': ['142', { unit_of_measurement: 'g' }],
   'sensor.coffee_lab_rating_question': ['unknown', {}],
+  'sensor.coffee_lab_todays_cup': ['unknown', {}],
+  'button.coffee_lab_use_todays_cup': ['unknown', {}],
+  'button.coffee_lab_suggest_another': ['unknown', {}],
+  'button.coffee_lab_another_cup': ['unknown', {}],
   'binary_sensor.brew_paused': ['off', {}],
   'binary_sensor.in_range': ['on', {}],
   'binary_sensor.recipe_ready': ['off', { preparing: false, reason: 'no_recipe' }],
   'select.recipe': ['unknown', { options: Object.keys(RECIPES) }],
-  'select.brew_taste': ['balanced', { options: ['balanced', 'less_sour', 'less_bitter'] }],
   'select.brew_pattern': ['spiral', { options: ['centered', 'circular', 'spiral'] }],
   'select.coffee_lab_active_bag': ['Ethiopia Guji · Onyx', { options: Object.keys(BAGS), remaining_g: 142 }],
   'select.coffee_lab_rate_brew': ['unknown', { options: ['again', 'fine', 'not_again'] }],
@@ -159,6 +168,10 @@ export function addXBloomStudio(hass: HomeAssistant, push: (next: HomeAssistant)
   };
   const send = () => push({ ...hass, states: { ...hass.states } });
 
+  let cup = 0;
+  const suggest = (due = true) => set('sensor.coffee_lab_todays_cup', due ? CUPS[cup].bag : 'unknown', { ...CUPS[cup], due, shows_from: null });
+  suggest();
+
   let timer: number | undefined;
   let paused = false;
 
@@ -210,12 +223,24 @@ export function addXBloomStudio(hass: HomeAssistant, push: (next: HomeAssistant)
         send();
         return;
       }
+      // ?drop: the connection is lost for eight seconds partway through. The
+      // machine pours on, and the sensors hold what they last had.
+      const lost = new URLSearchParams(location.search).has('drop') && at >= 8 && at < 24;
+      const back = new URLSearchParams(location.search).has('drop') && at >= 24;
       const [pour, grams] = plan[at];
       // The scale wobbles a little as water lands.
       weight += grams ? grams + (Math.random() - 0.5) * 1.6 : 0;
       set('sensor.brew_status', 'brewing');
-      set('sensor.current_pour', String(pour), { total_pours: pours.length });
       set('sensor.brew_time', String(Math.floor(at / 2)));
+      if (lost) {
+        send();
+        return;
+      }
+      const moved = String(pour) !== get('sensor.current_pour').state;
+      set('sensor.current_pour', String(pour), {
+        total_pours: pours.length,
+        ...(moved ? { caught_up: back && at === 24 } : {}),
+      });
       set('sensor.scale_weight', Math.max(0, weight).toFixed(1));
       send();
     }, 500);
@@ -239,6 +264,7 @@ export function addXBloomStudio(hass: HomeAssistant, push: (next: HomeAssistant)
     set('sensor.coffee_lab_remaining', String(BAGS[bag]));
     set('sensor.coffee_lab_rating_question', name, { bag, brew_id: 'mock-brew', changes: [] });
     set('select.coffee_lab_rate_brew', 'unknown');
+    suggest(false);
     prepare();
   };
 
@@ -372,7 +398,14 @@ export function addXBloomStudio(hass: HomeAssistant, push: (next: HomeAssistant)
           delete ARCHIVED[chosen];
           listed();
         }
-      } else if (name === 'start_brew' && get('binary_sensor.recipe_ready').state === 'on') brew();
+      } else if (name === 'coffee_lab_use_todays_cup') {
+        await hass.callService('select', 'select_option', { entity_id: ids['select.coffee_lab_active_bag'], option: CUPS[cup].bag });
+        await hass.callService('select', 'select_option', { entity_id: ids['select.recipe'], option: CUPS[cup].recipe });
+      } else if (name === 'coffee_lab_suggest_another') {
+        cup = (cup + 1) % CUPS.length;
+        suggest();
+      } else if (name === 'coffee_lab_another_cup') suggest(false);
+      else if (name === 'start_brew' && get('binary_sensor.recipe_ready').state === 'on') brew();
       else if (name === 'pause_brew') {
         paused = true;
         set('binary_sensor.brew_paused', 'on');

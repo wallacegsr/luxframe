@@ -6,6 +6,25 @@ All notable changes to LuxFrame are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- xBloom: a Today's cup card for the Brew tab, with Coffee Lab's suggestion
+  for the day (bag, recipe, dose and why), and buttons to use it, see
+  another, or hide it for today. It isn't on the page until you add it: hold
+  a card to edit, then +. Hiding needs xBloom Studio 5.7 or newer.
+
+### Changed
+
+- xBloom: the brew graph shows where the machine's Bluetooth connection was
+  lost, as a dashed line from the last reading to the next. It no longer
+  draws a spike in the flow when the connection comes back, or marks a pour
+  there that began unheard.
+
+### Removed
+
+- xBloom: the Taste buttons (Balanced, Less sour, Less bitter) on the Start
+  brew card. Change the brew's grind by tapping Grind on the recipe card.
+
 ## [0.26.0] - 2026-12-05
 
 ### Added

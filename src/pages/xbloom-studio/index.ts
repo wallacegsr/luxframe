@@ -34,11 +34,15 @@ type Tab = (typeof TABS)[number];
 /** The tabs laid out as a grid of cards, each with its cards. */
 type LaidOut = 'brew' | 'manual';
 const CARDS: Record<LaidOut, XBloomCardName[]> = {
-  brew: ['machine', 'recipe', 'graph', 'brew'],
+  brew: ['machine', 'recipe', 'graph', 'brew', 'today'],
   manual: ['grinder', 'pour', 'scale'],
 };
 
-/** The cards as they come, until moved or resized: three columns of two on a tablet held sideways. */
+/**
+ * The cards as they come, until moved or resized: three columns of two on a
+ * tablet held sideways. Today's cup isn't among them: it's added with + while
+ * editing.
+ */
 export const DEFAULT_LAYOUT: Record<LaidOut, XBloomCardConfig[]> = {
   brew: [
     { card: 'machine', size: '2x2' },

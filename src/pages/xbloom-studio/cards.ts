@@ -39,7 +39,8 @@ import {
  *   screen the machine is on. After a brew, Coffee Lab asks how it was.
  * - `graph`: the brew's weight and flow over time.
  * - `recipe`: the recipe's banner, picker, numbers and pours.
- * - `brew`: the bag of coffee, taste, and Start brew once the recipe's ready.
+ * - `brew`: the bag of coffee, and Start brew once the recipe's ready.
+ * - `today`: Coffee Lab's suggestion for the day, left out until it's added.
  *
  * Manual tab: `grinder`, `pour` and `scale`, run on their own.
  *
@@ -53,6 +54,7 @@ export const CARD_NAMES: Record<XBloomCardName, string> = {
   graph: 'Brew graph',
   recipe: 'Recipe',
   brew: 'Start brew',
+  today: 'Today’s cup',
   grinder: 'Grinder',
   pour: 'Pour',
   scale: 'Scale',
@@ -64,6 +66,20 @@ const NOT_READY: Record<string, string> = {
   no_bag: 'Pick the bag of coffee you’re brewing.',
   brewing: 'The machine is busy.',
   machine_not_found: 'The machine is out of range.',
+};
+
+/** Why Coffee Lab suggests a cup, from Today's cup's `reasons`. */
+const REASONS: Record<string, string> = {
+  liked: 'you liked it',
+  not_yesterday: 'not the coffee you had last',
+  use_soon: 'best used soon',
+  past_best: 'past its best',
+  open_next: 'time to open it',
+  rated_again: 'you said to keep this recipe with it',
+  brewed_with_bag: 'you’ve brewed it this way before',
+  like_this_coffee: 'it suits coffee like this',
+  community: 'a community recipe',
+  last_cup: 'the last cup of this bag',
 };
 
 /** What the steppers under the recipe's numbers are called. */
@@ -133,6 +149,8 @@ export class LuxFrameXBloomCard extends StudioBase {
         const ready = this.glow && this._canStart(status);
         return fitted(html`${this._bag()}${this._settings()}${this._start(status)}`, ready ? 'ready' : '');
       }
+      case 'today':
+        return fitted(this._today(status));
       case 'grinder':
         return fitted(this._manualGrinder(status));
       case 'pour':
@@ -360,6 +378,52 @@ export class LuxFrameXBloomCard extends StudioBase {
     `;
   }
 
+  /**
+   * Coffee Lab's suggestion: the bag, the recipe and dose, and why. It's
+   * offered once a day, from the usual time until the day's first coffee.
+   */
+  private _today(status: string) {
+    const cup = this._state('sensor.coffee_lab_todays_cup');
+    const head = html`<h2>Today’s cup</h2>`;
+    if (!cup) {
+      return html`${head}<p class="note">Coffee Lab suggests a cup a day here. Turn it on in xBloom Studio’s options.</p>`;
+    }
+    const { bag, recipe, dose_g, reasons, due, shows_from } = cup.attributes;
+    if (cup.state === 'unavailable') return html`${head}<p class="note">Today’s cup isn’t available right now.</p>`;
+    if (!bag) return html`${head}<p class="note">Nothing to suggest yet. Add a bag of coffee in Coffee Lab.</p>`;
+    if (!due) {
+      const from = shows_from ? new Date(shows_from) : undefined;
+      return html`${head}<p class="note">${from && from.getTime() > Date.now()
+        ? `The next suggestion shows from ${from.toLocaleTimeString(this.hass?.locale?.language, { hour: 'numeric', minute: '2-digit' })}.`
+        : 'That’s it for today. The next suggestion shows tomorrow.'}</p>`;
+    }
+    const why = ((reasons ?? []) as string[]).map((r) => REASONS[r]).filter(Boolean).join(', ');
+    const dose = Number(dose_g);
+    const busy = BUSY.includes(status);
+    // Before 5.7, Another cup moved to the next suggestion; since, it hides the card for the day.
+    const next = this.entities['button.coffee_lab_suggest_another'] ? 'button.coffee_lab_suggest_another' : 'button.coffee_lab_another_cup';
+    const button = (key: string, label: string, className: string) =>
+      this.entities[key]
+        ? html`<button class=${className} ?disabled=${busy || this._state(key)?.state === 'unavailable'}
+            @click=${() => this._press(key)}>${label}</button>`
+        : nothing;
+    return html`
+      ${head}
+      <div class="cup">
+        <strong>${bag}</strong>
+        ${recipe
+          ? html`<span>${recipe}${Number.isFinite(dose) && dose > 0 ? ` · ${formatNumber(this.hass, dose, '0.1')} g` : ''}</span>`
+          : nothing}
+        ${why ? html`<span class="muted">${why.charAt(0).toUpperCase() + why.slice(1)}.</span>` : nothing}
+      </div>
+      <div class="actions today">
+        ${button('button.coffee_lab_use_todays_cup', 'Use today’s cup', 'pill on')}
+        ${button(next, 'Suggest another', 'pill glass')}
+        ${next === 'button.coffee_lab_suggest_another' ? button('button.coffee_lab_another_cup', 'Hide for today', 'quiet') : nothing}
+      </div>
+    `;
+  }
+
   private _bag() {
     const bag = this._state('select.coffee_lab_active_bag');
     if (!bag) return nothing;
@@ -450,25 +514,21 @@ export class LuxFrameXBloomCard extends StudioBase {
   }
 
   private _settings() {
-    const taste = this._state('select.brew_taste');
     const grinder = this._state('switch.use_grinder');
-    if (!taste && !grinder) return nothing;
+    if (!grinder) return nothing;
     const grind = grinder?.state === 'on';
     const beans = (label: string, on: boolean) =>
       html`<button class="chip ${grind === on ? 'on' : ''}" role="radio" aria-checked=${grind === on}
-        ?disabled=${grinder!.state === 'unavailable'} @click=${() => grind !== on && this._toggle('switch.use_grinder')}>
+        ?disabled=${grinder.state === 'unavailable'} @click=${() => grind !== on && this._toggle('switch.use_grinder')}>
         ${label}
       </button>`;
     return html`
-      ${taste ? html`<div class="opt"><span class="label">Taste</span>${this._chips(taste, true)}</div>` : nothing}
-      ${grinder
-        ? html`<div class="opt">
-            <span class="label">Beans</span>
-            <div class="chips wrap" role="radiogroup" aria-label="Beans" data-no-swipe>
-              ${beans('Grind them', true)} ${beans('Already ground', false)}
-            </div>
-          </div>`
-        : nothing}
+      <div class="opt">
+        <span class="label">Beans</span>
+        <div class="chips wrap" role="radiogroup" aria-label="Beans" data-no-swipe>
+          ${beans('Grind them', true)} ${beans('Already ground', false)}
+        </div>
+      </div>
     `;
   }
 
@@ -901,6 +961,33 @@ export class LuxFrameXBloomCard extends StudioBase {
         height: 8px;
         border-radius: 50%;
         background: var(--luxframe-xbloom-gold, var(--lf-accent));
+      }
+
+      /* Today's cup: the bag, then the recipe and why. */
+      .cup {
+        display: grid;
+        gap: 6px;
+        margin-top: 14px;
+        font-size: 17px;
+      }
+
+      .cup strong {
+        font-size: 24px;
+        font-weight: 600;
+        line-height: 1.2;
+      }
+
+      .cup .muted {
+        font-size: 15px;
+      }
+
+      .actions.today {
+        align-items: center;
+        margin-top: 18px;
+      }
+
+      .quiet:disabled {
+        opacity: 0.5;
       }
 
       /* Clearing the recipe is there, and out of the button's way. */

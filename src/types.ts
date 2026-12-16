@@ -542,7 +542,7 @@ export interface NightPageConfig {
 }
 
 /** A card on the xBloom page's Brew or Manual tab (xBloom Studio). */
-export type XBloomCardName = 'machine' | 'graph' | 'recipe' | 'brew' | 'grinder' | 'pour' | 'scale';
+export type XBloomCardName = 'machine' | 'graph' | 'recipe' | 'brew' | 'today' | 'grinder' | 'pour' | 'scale';
 
 export interface XBloomCardConfig {
   card: XBloomCardName;

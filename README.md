@@ -364,11 +364,13 @@ ha-xbloom's panel, in LuxFrame's style:
   as it pours, filling toward the recipe's water (the dashed line), with each
   pour marked and the flow in grams a second as a second line; touch it to
   read the weight and flow at any moment. After a brew it keeps that brew
-  until the next begins. Beside it, the recipe card: a
+  until the next begins. If the machine's Bluetooth connection drops partway,
+  the weight is dashed from the last reading to the next, with no flow or
+  pours marked there, since nothing was heard. Beside it, the recipe card: a
   banner with the dose, the recipe picker, tiles for dose, ratio, water, grind
   and temperature (tap Dose, Ratio or Grind to change it), and each pour in
   turn with its running total, temperature, flow rate, pattern and wait, then
-  any bypass water. Then the bag of coffee, taste, whether to grind the
+  any bypass water. Then the bag of coffee, whether to grind the
   beans, and Start brew, which lights up once the machine has the recipe
   ready, and its card's edge glows gold. Point `beans_loaded` at an entity
   that's on once beans are in (an input_boolean you keep, say) and Start
@@ -377,6 +379,12 @@ ha-xbloom's panel, in LuxFrame's style:
   saving changes to the picked one, turns the switch off again, so the beans
   are confirmed for each recipe. After a brew, Coffee Lab asks how
   it was.
+  A **Today's cup** card is there to add (it isn't on the page until you do:
+  hold a card to edit, then +). It shows Coffee Lab's suggestion for the day,
+  the bag, recipe and dose, and why. **Use today's cup** picks all three,
+  without starting the brew; **Suggest another** moves to the next one; and
+  **Hide for today** puts it away until tomorrow, as the day's first coffee
+  does. Hiding needs xBloom Studio 5.7 or newer.
 - **Recipes** has My recipes, as cards to search and filter by coffee or tea.
   Open one for its numbers and pours, then Brew this, Edit, Duplicate,
   Archive, Delete, or write it to one of the machine's Easy slots (A, B, C).
@@ -422,7 +430,7 @@ pages:
     columns: 6           # default 6; portrait_columns, default 2
     rows: 2              # rows on one screen; portrait_rows, default rows + 2
     scale: 0.9           # the view's size, 0.5 to 2
-    brew:                # in the order shown: machine, recipe, graph, brew
+    brew:                # in the order shown: machine, recipe, graph, brew, today
       - card: machine
         size: 2x2
       - card: graph

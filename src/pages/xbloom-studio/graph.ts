@@ -2,7 +2,7 @@ import { LitElement, css, html, nothing, svg } from 'lit';
 import { define } from '../../define';
 import { formatNumber } from '../../history';
 import type { HomeAssistant } from '../../types';
-import { brewNow, onBrew, type Brew, type Sample } from './brewlog';
+import { brewNow, gapsOf, heardPours, onBrew, type Brew, type Gap } from './brewlog';
 import { clock } from './shared';
 
 /**
@@ -10,7 +10,9 @@ import { clock } from './shared';
  * recipe's water (the dashed line), with each pour marked where it began and
  * the flow, in grams a second, as a thinner line over it. After a brew it
  * keeps showing that one until the next begins. A finger on it reads the
- * weight and flow at that moment.
+ * weight and flow at that moment. Where the machine's connection was lost,
+ * the weight is a dashed line from the last reading to the next, with no
+ * flow and no pours marked, since nothing was heard.
  */
 
 /** The shortest span the graph shows, so the first seconds aren't stretched across it. */
@@ -22,19 +24,35 @@ interface Point {
   /** Seconds since the brew began. */
   s: number;
   w: number;
-  /** Grams a second. */
-  flow: number;
+  /** Grams a second; unset just after a gap, until there's enough to go by. */
+  flow?: number;
+  /** The first reading after the connection came back. */
+  back?: boolean;
 }
 
-function points(brew: Brew): Point[] {
+function points(brew: Brew, gaps: Gap[]): Point[] {
   const out: Point[] = [];
-  const samples = brew.samples;
+  // Through a gap the last weight only looks held.
+  const samples = brew.samples.filter((p) => !gaps.some((g) => p.t > g.from && p.t < g.to));
   let j = 0;
-  samples.forEach((p: Sample) => {
+  let after = false;
+  samples.forEach((p, i) => {
+    const returned = gaps.some((g) => g.to === p.t);
+    if (returned) {
+      j = i;
+      after = true;
+    }
     while (j < samples.length - 1 && p.t - samples[j].t > FLOW_WINDOW_MS) j++;
-    const back = samples[j];
-    const dt = (p.t - back.t) / 1000;
-    out.push({ s: (p.t - brew.start) / 1000, w: p.w, flow: dt > 0.5 ? Math.max(0, (p.w - back.w) / dt) : 0 });
+    const first = samples[j];
+    const dt = (p.t - first.t) / 1000;
+    const known = dt > 0.5;
+    if (known) after = false;
+    out.push({
+      s: (p.t - brew.start) / 1000,
+      w: p.w,
+      flow: known ? Math.max(0, (p.w - first.w) / dt) : after ? undefined : 0,
+      ...(returned ? { back: true } : {}),
+    });
   });
   return out;
 }
@@ -81,26 +99,40 @@ export class LuxFrameXBloomGraph extends LitElement {
         <div class="empty muted">The next brew’s weight and flow show here as it pours.</div>
       </div>`;
     }
-    const pts = points(brew);
+    const gaps = gapsOf(brew.samples);
+    const pours = heardPours(brew, gaps);
+    const pts = points(brew, gaps);
     const elapsed = ((brew.end ?? Date.now()) - brew.start) / 1000;
     const span = Math.max(MIN_SPAN_S, elapsed);
     const top = Math.max(10, brew.target ?? 0, ...pts.map((p) => p.w)) * 1.08;
-    const flowTop = Math.max(4, ...pts.map((p) => p.flow)) * 1.25;
+    const flowTop = Math.max(4, ...pts.map((p) => p.flow ?? 0)) * 1.25;
     const x = (s: number) => (s / span) * 100;
     const y = (w: number) => 100 - (w / top) * 100;
     const yf = (f: number) => 100 - (f / flowTop) * 100;
     // The weight holds between reports, so it's drawn in steps up to now.
     const end = live ? elapsed : (pts[pts.length - 1]?.s ?? 0);
-    const path = (key: 'w' | 'flow', to: (v: number) => number) => {
+    // `broken` lifts the pen over each gap.
+    const path = (key: 'w' | 'flow', to: (v: number) => number, broken = true) => {
       if (!pts.length) return '';
       let d = `M0 ${to(0).toFixed(2)} L${x(pts[0].s).toFixed(2)} ${to(0).toFixed(2)}`;
-      for (const p of pts) d += ` L${x(p.s).toFixed(2)} ${to(p[key]).toFixed(2)}`;
+      let lift = false;
+      for (const p of pts) {
+        if (p.back && broken) lift = true;
+        const v = p[key];
+        if (v === undefined) continue;
+        d += ` ${lift ? 'M' : 'L'}${x(p.s).toFixed(2)} ${to(v).toFixed(2)}`;
+        lift = false;
+      }
       const lastV = key === 'w' ? pts[pts.length - 1].w : live ? 0 : pts[pts.length - 1].flow;
-      d += ` L${x(end).toFixed(2)} ${to(lastV).toFixed(2)}`;
+      if (lastV !== undefined && !lift) d += ` L${x(end).toFixed(2)} ${to(lastV).toFixed(2)}`;
       return d;
     };
     const weightLine = path('w', y);
-    const area = `${weightLine} L${x(end).toFixed(2)} 100 L0 100 Z`;
+    const area = `${path('w', y, false)} L${x(end).toFixed(2)} 100 L0 100 Z`;
+    const unheard = pts
+      .map((p, i) => (p.back && i ? `M${x(pts[i - 1].s).toFixed(2)} ${y(pts[i - 1].w).toFixed(2)} L${x(p.s).toFixed(2)} ${y(p.w).toFixed(2)}` : ''))
+      .join(' ')
+      .trim();
     const now = pts[pts.length - 1];
     const at = this._at !== undefined ? pts.reduce((best, p) => (Math.abs(p.s - this._at!) < Math.abs(best.s - this._at!) ? p : best), pts[0]) : undefined;
     const shown = at ?? now;
@@ -120,12 +152,13 @@ export class LuxFrameXBloomGraph extends LitElement {
         @pointerleave=${() => (this._at = undefined)}
         @pointerup=${(e: PointerEvent) => e.pointerType !== 'mouse' && (this._at = undefined)}>
         <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-          ${brew.pours.map((p) => svg`<line class="pour" x1=${x((p.t - brew.start) / 1000)} x2=${x((p.t - brew.start) / 1000)} y1="0" y2="100" />`)}
+          ${pours.map((p) => svg`<line class="pour" x1=${x((p.t - brew.start) / 1000)} x2=${x((p.t - brew.start) / 1000)} y1="0" y2="100" />`)}
           ${brew.target ? svg`<line class="target" x1="0" x2="100" y1=${y(brew.target)} y2=${y(brew.target)} />` : nothing}
           ${svg`<path class="area" d=${area} /><path class="line" d=${weightLine} /><path class="flow-line" d=${path('flow', yf)} />`}
+          ${unheard ? svg`<path class="unheard" d=${unheard} />` : nothing}
           ${at ? svg`<line class="cursor" x1=${x(at.s)} x2=${x(at.s)} y1="0" y2="100" />` : nothing}
         </svg>
-        ${brew.pours.map(
+        ${pours.map(
           (p) => html`<span class="pour-label" style="left: ${x((p.t - brew.start) / 1000)}%">${p.n}</span>`,
         )}
         ${brew.target
@@ -133,7 +166,7 @@ export class LuxFrameXBloomGraph extends LitElement {
           : nothing}
         ${at ? html`<div class="dot" style="left: ${x(at.s)}%; top: ${y(at.w)}%"></div>` : nothing}
       </div>
-      <div class="times muted"><span>0:00</span><span>${clock(span)}</span></div>
+      <div class="times muted"><span>0:00</span>${unheard ? html`<span>Dashed: connection lost</span>` : nothing}<span>${clock(span)}</span></div>
     </div>`;
   }
 
@@ -252,6 +285,7 @@ export class LuxFrameXBloomGraph extends LitElement {
     }
 
     .line,
+    .unheard,
     .flow-line {
       fill: none;
       stroke-linejoin: round;
@@ -262,6 +296,13 @@ export class LuxFrameXBloomGraph extends LitElement {
     .line {
       stroke: var(--weight);
       stroke-width: 3;
+    }
+
+    .unheard {
+      stroke: var(--weight);
+      stroke-width: 2;
+      stroke-dasharray: 3 6;
+      opacity: 0.8;
     }
 
     .area {
