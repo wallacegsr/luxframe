@@ -6,6 +6,8 @@ All notable changes to LuxFrame are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.28.0] - 2026-12-23
+
 ### Added
 
 - A camera at the door: give an alert a `camera`, and its live picture comes
@@ -1076,7 +1078,8 @@ All notable changes to LuxFrame are recorded here. The format follows
 - The editor adds the new tiles (Widgets and Rooms) and pages (Weather,
   Calendar, Cameras, Photos, Night, Clock).
 
-[Unreleased]: https://github.com/wallacegsr/luxframe/compare/v0.27.0...HEAD
+[Unreleased]: https://github.com/wallacegsr/luxframe/compare/v0.28.0...HEAD
+[0.28.0]: https://github.com/wallacegsr/luxframe/compare/v0.27.0...v0.28.0
 [0.27.0]: https://github.com/wallacegsr/luxframe/compare/v0.26.0...v0.27.0
 [0.26.0]: https://github.com/wallacegsr/luxframe/compare/v0.25.0...v0.26.0
 [0.25.0]: https://github.com/wallacegsr/luxframe/compare/v0.24.0...v0.25.0
