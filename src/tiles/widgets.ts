@@ -1,4 +1,5 @@
 import { css, html, nothing, type PropertyValues } from 'lit';
+import { act } from '../act';
 import '../chart';
 import { alarmLook } from '../detail/alarm';
 import { numberRange, optionLabel, selectOption, setNumber } from '../detail/helpers';
@@ -12,6 +13,7 @@ import { changedAgo, domainOf, openDetail, openView, resolve, shortUnit, stateLa
 import { fetchSeries, formatNumber, isNumeric, type Point } from '../history';
 import { stateIcon } from '../icon';
 import { icon } from '../icons';
+import { OnScreen } from '../on-screen';
 import { Pending } from '../pending';
 import '../slider';
 import { controls, glass, tileBase } from '../theme';
@@ -241,9 +243,10 @@ export class LuxFrameButtonTile extends SizedTile {
     }
     this._asking = false;
     const target = c.entity ? { entity_id: c.entity } : {};
+    let sent: Promise<boolean>;
     if (c.action?.includes('.')) {
       const [domain, service] = c.action.split('.', 2);
-      this.hass.callService(domain, service, { ...target, ...(c.data ?? {}) });
+      sent = act(this.hass, domain, service, { ...target, ...c.data });
     } else if (c.entity) {
       const domain = domainOf(c.entity);
       const service =
@@ -254,13 +257,15 @@ export class LuxFrameButtonTile extends SizedTile {
             : domain === 'scene' || domain === 'script'
               ? 'turn_on'
               : undefined;
-      if (service) this.hass.callService(domain, service, target);
-      else this.hass.callService('homeassistant', 'toggle', target);
+      sent = service ? act(this.hass, domain, service, target) : act(this.hass, 'homeassistant', 'toggle', target);
     } else {
       return;
     }
     this._done = true;
     this._timer = window.setTimeout(() => (this._done = false), DONE_MS);
+    void sent.then((done) => {
+      if (!done) this._done = false;
+    });
   }
 
   /** When it last ran, for the kinds Home Assistant tells. */
@@ -475,6 +480,7 @@ export class LuxFrameAlarmTile extends SizedTile {
 
       .busy svg {
         animation: pulse 1.4s ease-in-out infinite;
+        animation-play-state: var(--lf-play, running);
       }
 
       @keyframes pulse {
@@ -505,13 +511,16 @@ export class LuxFrameTimerTile extends SizedTile {
   declare config?: TimerTileConfig;
 
   private _tick?: number;
+  private _screen = new OnScreen(this, (shown) => shown && this._count());
 
   connectedCallback(): void {
     super.connectedCallback();
-    this._tick = window.setInterval(() => {
-      const s = this.config ? this.hass?.states[this.config.entity] : undefined;
-      if (s?.state === 'active') this.requestUpdate();
-    }, 1000);
+    this._tick = window.setInterval(() => this._count(), 1000);
+  }
+
+  private _count(): void {
+    const s = this.config ? this.hass?.states[this.config.entity] : undefined;
+    if (this._screen.shown && s?.state === 'active') this.requestUpdate();
   }
 
   disconnectedCallback(): void {
@@ -521,7 +530,7 @@ export class LuxFrameTimerTile extends SizedTile {
 
   private _toggle(s: HassEntity, e: Event): void {
     e.stopPropagation();
-    this.hass?.callService('timer', s.state === 'active' ? 'pause' : 'start', { entity_id: s.entity_id });
+    act(this.hass, 'timer', s.state === 'active' ? 'pause' : 'start', { entity_id: s.entity_id });
   }
 
   protected render() {
@@ -769,6 +778,7 @@ export class LuxFrameVacuumTile extends SizedTile {
 
       .spin svg {
         animation: spin 3s linear infinite;
+        animation-play-state: var(--lf-play, running);
       }
 
       @keyframes spin {
@@ -821,8 +831,7 @@ export class LuxFrameNumberTile extends SizedTile {
               @click=${(e: Event) => e.stopPropagation()}
               @input=${(e: CustomEvent<number>) => this._value.hold(e.detail)}
               @change=${(e: CustomEvent<number>) => {
-                this._value.release(e.detail);
-                setNumber(this.hass, s, e.detail);
+                this._value.release(e.detail, setNumber(this.hass, s, e.detail));
               }}></luxframe-slider>`}
       </div>
     `;
@@ -884,8 +893,7 @@ export class LuxFrameSelectTile extends SizedTile {
                   ?disabled=${s.state === 'unavailable'}
                   @click=${(e: Event) => {
                     e.stopPropagation();
-                    this._chosen.release(o);
-                    selectOption(this.hass, s, o);
+                    this._chosen.release(o, selectOption(this.hass, s, o));
                   }}>${optionLabel(this.hass, s, o)}</button>`,
               )}
             </div>`}

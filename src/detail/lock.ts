@@ -1,4 +1,5 @@
 import { LitElement, html, nothing } from 'lit';
+import { act } from '../act';
 import '../confirm-button';
 import { define } from '../define';
 import { kindColor, stateLabel } from '../entity';
@@ -17,7 +18,7 @@ export class LuxFrameLockDetail extends LitElement {
   declare stateObj?: HassEntity;
 
   private _call(service: 'lock' | 'unlock'): void {
-    this.hass?.callService('lock', service, { entity_id: this.stateObj!.entity_id });
+    act(this.hass, 'lock', service, { entity_id: this.stateObj!.entity_id });
   }
 
   protected render() {

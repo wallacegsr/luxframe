@@ -1,4 +1,5 @@
 import { LitElement, css, html, nothing } from 'lit';
+import { act } from '../act';
 import { define } from '../define';
 import { domainOf } from '../entity';
 import { formatNumber } from '../history';
@@ -17,12 +18,12 @@ export function numberRange(s: HassEntity) {
   return { min, max, step, value: Number(s.state), unit: (a.unit_of_measurement as string | undefined) ?? '' };
 }
 
-export function setNumber(hass: HomeAssistant | undefined, s: HassEntity, value: number): void {
-  hass?.callService(domainOf(s.entity_id), 'set_value', { entity_id: s.entity_id, value });
+export function setNumber(hass: HomeAssistant | undefined, s: HassEntity, value: number): Promise<boolean> {
+  return act(hass, domainOf(s.entity_id), 'set_value', { entity_id: s.entity_id, value });
 }
 
-export function selectOption(hass: HomeAssistant | undefined, s: HassEntity, option: string): void {
-  hass?.callService(domainOf(s.entity_id), 'select_option', { entity_id: s.entity_id, option });
+export function selectOption(hass: HomeAssistant | undefined, s: HassEntity, option: string): Promise<boolean> {
+  return act(hass, domainOf(s.entity_id), 'select_option', { entity_id: s.entity_id, option });
 }
 
 /** An option as Home Assistant shows it, when it can. */
@@ -44,8 +45,7 @@ export class LuxFrameNumberDetail extends LitElement {
   private _set(value: number): void {
     const { min, max } = numberRange(this.stateObj!);
     const next = Math.max(min, Math.min(max, value));
-    this._value.release(next);
-    setNumber(this.hass, this.stateObj!, next);
+    this._value.release(next, setNumber(this.hass, this.stateObj!, next));
   }
 
   protected render() {
@@ -113,8 +113,7 @@ export class LuxFrameSelectDetail extends LitElement {
           (o) => html`<li>
             <button role="radio" aria-checked=${o === chosen} class=${o === chosen ? 'chosen' : ''} ?disabled=${unavailable}
               @click=${() => {
-                this._chosen.release(o);
-                selectOption(this.hass, s, o);
+                this._chosen.release(o, selectOption(this.hass, s, o));
               }}>
               <span>${optionLabel(this.hass, s, o)}</span>
               ${o === chosen ? icon('check', 24) : nothing}

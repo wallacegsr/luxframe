@@ -139,6 +139,7 @@ export const flowStyles = css`
     stroke-dasharray: 0.01 13.99;
     vector-effect: non-scaling-stroke;
     animation: flow 1.6s linear infinite;
+    animation-play-state: var(--lf-play, running);
   }
 
   .flow .dots.back {

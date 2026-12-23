@@ -1,6 +1,7 @@
 import { execSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
-import { defineConfig } from 'vite';
+import { defineConfig } from 'vitest/config';
+import { compact } from './build/compact-templates.ts';
 
 const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8'));
 
@@ -16,6 +17,7 @@ function commit(): string {
 }
 
 export default defineConfig({
+  plugins: [compact()],
   define: {
     __LF_VERSION__: JSON.stringify(pkg.version),
     __LF_COMMIT__: JSON.stringify(commit()),
@@ -30,5 +32,12 @@ export default defineConfig({
     },
     outDir: 'dist',
     target: 'es2021',
+    // A library build is left spaced out unless asked, for whatever bundles it next. Nothing does.
+    rolldownOptions: { output: { minify: true } },
+  },
+  test: {
+    include: ['test/**/*.test.ts'],
+    environment: 'happy-dom',
+    restoreMocks: true,
   },
 });

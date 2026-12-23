@@ -1,4 +1,5 @@
 import { LitElement, css, html, nothing, svg } from 'lit';
+import { act } from '../act';
 import { ACTION_LABELS, HVAC_ICONS, HVAC_LABELS, TempSetter, climateColor, formatTemp } from '../climate';
 import { define } from '../define';
 import { openDetail, resolve, stateLabel } from '../entity';
@@ -31,7 +32,7 @@ export class LuxFrameThermostatTile extends LitElement {
   declare size: TileSize;
 
   private _setter = new TempSetter(this, (temperature) =>
-    this.hass?.callService('climate', 'set_temperature', {
+    act(this.hass, 'climate', 'set_temperature', {
       entity_id: this.config!.entity,
       temperature,
     }),
@@ -56,8 +57,10 @@ export class LuxFrameThermostatTile extends LitElement {
 
   private _setMode(mode: string, e: Event): void {
     e.stopPropagation();
-    this._mode.release(mode);
-    this.hass?.callService('climate', 'set_hvac_mode', { entity_id: this.config!.entity, hvac_mode: mode });
+    this._mode.release(
+      mode,
+      act(this.hass, 'climate', 'set_hvac_mode', { entity_id: this.config!.entity, hvac_mode: mode }),
+    );
   }
 
   private _detail(): void {

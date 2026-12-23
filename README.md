@@ -214,7 +214,7 @@ views:
 | `scenes` | `title` (default "Scenes"), `scenes` (scene or script ids, or objects with `name`, `icon`, [pictures](#pictures-on-tiles), and [`active` and `scene_off`](#scenes-that-stay-on)) |
 | `weather` | `entity` (default: your first weather entity). Now, the next 12 hours and the week. |
 | `calendar` | `entities` (default: every calendar), `days` (default 7), `title`. An agenda by day. |
-| `cameras` | `entities` (default: every camera), `title`. Stills every 10 s; tap one to stream it. |
+| `cameras` | `entities` (default: every camera), `title`. Stills every 10 s while the page shows; tap one to stream it. |
 | `photos` | `folder` (a media folder, default the whole local media folder) or `album` (an [Immich album](#photos-from-immich)), `interval` (seconds, default 30), `clock` (default `true`). Tap the right half for the next photo, the left half to go back. |
 | `night`  | `weather` (optional, for the temperature). A dim clock on black that drifts a little each minute. |
 | `xbloom` | Your [xBloom](#xbloom-page) coffee machine: LuxFrame's own view for xBloom Studio, or ha-xbloom's panel. `tab` (`home`, `recipes`, `manual` or `settings`). With xBloom Studio: `title` (default "xBloom"; empty for none), `columns` (default 6), `portrait_columns` (2), `rows` (2), `portrait_rows` (rows + 2), `scale` (1), `beans_loaded` (an entity Start brew waits for), `glow` (default `true`), and `brew` and `manual`, the cards on those tabs (`card`, `size`, `fit`). With ha-xbloom: `theme` (`auto`, `light`, `dark`), `backdrop` (default `false`). |
@@ -999,7 +999,10 @@ spins faster the higher its speed.
   [details](#detail-pages); a tap outside, or Escape, closes it. Anything else,
   and any tile in the quick panel, opens its details straight away.
 - **Drag up or down** on a dimmable light, a shade or a fan to set its level.
-  A full tile height covers 0–100%.
+  A full tile height covers 0–100%. A light dims as you drag, about three
+  times a second and never faster than it answers; shades and fans move when
+  you let go. If your lights stutter (large Zigbee groups may), turn it off
+  under **Customize → Look → Tiles → Lights dim as you drag**.
 - **Tap a photo** tile or the photos page on its right half to skip ahead, or
   on its left half to go back through the photos already shown. The interval
   starts over. **Each photo for**, under the tile's settings or **Customize →
@@ -1007,7 +1010,7 @@ spins faster the higher its speed.
   `interval` takes any number of seconds from 5.
 - **Hold** for a second to start [editing](#editing-on-the-tablet) on a grid
   page. On room and scenes pages, holding a tile opens its details; holding the
-  page around the tiles starts editing.
+  page around the tiles starts editing. Two fingers never count as a hold.
 - Locks, and garage, door and gate covers, never act on one tap. The icon opens
   their details instead.
 - On the thermostat, **▼ / ▲** change the target. Several quick taps go to
@@ -1097,8 +1100,8 @@ tiles.
   - **Pages**: drag a page by its handle (≡) to reorder it, type in its row
     to rename it, and tap **⋯** to start on it, hide it or delete it. Under
     the list: add a page, add a page for each room in Home Assistant that
-    doesn't have one, and how long before the frame goes back to the start
-    page. A page's name is its heading: tile pages, Home, rooms, Calendar,
+    doesn't have one, how long before the frame goes back to the start page,
+    and [Lock editing](#locking-editing). A page's name is its heading: tile pages, Home, rooms, Calendar,
     Cameras and Scenes have one, while Weather, Clock, Photos and Night fill
     the screen and don't. **Blank** adds an empty page of tiles, turns to it
     and asks for its name; then **+ Add tile** fills it.
@@ -1106,11 +1109,12 @@ tiles.
     edit it), **Pinned** tiles, and **Options** (the speaker and the
     brightness slider).
   - **Look**, in three parts: **Theme** (the theme, the accent color and the
-    size everything is drawn at), **Tiles** (their layout, corners and the
-    badges' look) and **Background** (the wallpaper, the ones that follow
+    size everything is drawn at), **Tiles** (their layout and corners, whether
+    lights dim as you drag, and the badges' look) and **Background** (the wallpaper, the ones that follow
     the house, and the glass tint: from the wallpaper, from what's playing,
     or a color).
-  - **Alerts**: what raises a banner. See [Alerts](#alerts).
+  - **Alerts**: what raises a banner or brings up a camera. See
+    [Alerts](#alerts).
 
   ![Customize: its sections down the side, the pages beside them](docs/screenshots/customize.webp)
 
@@ -1129,6 +1133,18 @@ Where Done saves:
 
 If neither will take the change, because the browser won't store it either,
 LuxFrame says so and stays in editing, so nothing is lost.
+
+#### Locking editing
+
+**Customize → Pages → Lock editing** (`lock_editing: true`) stops a hold from
+starting editing, so guests and small hands can't rearrange a wall tablet. To
+edit a locked dashboard, open it with `?luxframe-edit` at the end of its
+address, such as `http://homeassistant.local:8123/lovelace/0?luxframe-edit`;
+it stays unlocked until the page reloads without it.
+
+It only guards against accidents. Someone who can type an address can get past
+it, and the tiles work as before. What a tablet can do in Home Assistant is up
+to the user it's signed in as: see [SECURITY.md](SECURITY.md).
 
 ### Quick panel and Assist
 
@@ -1245,6 +1261,42 @@ panel is `triggered`, a lock is `unlocked` or `jammed`, or a cover is `open`.
 `state` names another state, or a list of them; `message` is what the banner
 says in place of the entity's name and state.
 
+A doorbell's or camera's `event`, a `button` and an `input_button` have no
+state that lasts, so they raise an alert each time they go off, and the banner
+stays for 30 seconds. For an `event`, `state` names the types that count, such
+as `ring`; left out, all of them do.
+
+#### A camera at the door
+
+Give an alert a camera, and its live picture comes up over whatever page is
+showing when the alert goes off:
+
+```yaml
+alerts:
+  - entity: event.front_doorbell
+    camera: camera.front_door
+    message: Someone's at the door
+  - entity: binary_sensor.driveway_person
+    camera: camera.driveway
+    seconds: 60
+    wake: false
+```
+
+| Option    | Default | Notes                                                    |
+| --------- | ------- | -------------------------------------------------------- |
+| `camera`  | none    | The camera to show.                                      |
+| `seconds` | `30`    | How long it stays up; `0` leaves it until it's closed. Without a camera, how long the banner of an `event` or button stays. |
+| `wake`    | `true`  | In Kiosk Satellite, turns the screen on and ends the screensaver, and holds it off until the camera goes (with `seconds: 0`, only the first two). |
+
+It goes away by itself. **✕** or a tap outside closes it sooner, and a tap on
+the picture opens the camera's own view, which stays until you close it. A
+sensor that's still on then shows as a banner, as any alert does, and a tap on
+that opens the camera again. Another press while it's up starts the time over.
+
+It shows only for news: something that was already on when the dashboard
+loaded, or that happened while the tablet was offline, doesn't bring it up.
+Nor does anything while you're editing.
+
 ### Card options
 
 | Option       | Default                                    | Notes                                               |
@@ -1255,9 +1307,11 @@ says in place of the entity's name and state.
 | `backgrounds` | none                                      | [Wallpapers that follow the house](#wallpapers-that-follow-the-house): `background` with `conditions`; the first met shows in place of `background`. A page's own list wins. Also under Customize → Look → Background. |
 | `tint`       | the background image's average color       | The color the glass picks up, e.g. `"#e07a2c"`, or `artwork`: the color of the artwork playing on the [quick panel's speaker](#quick-panel-and-assist), and the wallpaper's while nothing plays. Also under Customize → Look → Background. |
 | `home_after` | `120`                                      | Seconds without a touch before going back to the start page; `0` stays on the page. Also under Customize → Pages. |
+| `lock_editing` | `false`                                  | `true` stops a hold from starting editing. See [Locking editing](#locking-editing). Also under Customize → Pages. |
+| `live_dimming` | `true`                                   | Lights dim as you drag; `false` sends the brightness only when you let go. Also under Customize → Look → Tiles. |
 | `accent`     | the theme's (orange)                       | The color of sliders, focus rings and things that are on, e.g. `"#0a84ff"`. Also under Customize → Look. |
 | `scale`      | `1`                                        | How big everything is drawn, from `0.7` to `1.5`: larger for a tablet read from across the room, smaller to fit more on a small one. Also under Customize → Look. |
-| `alerts`     | none                                       | [Alerts](#alerts): entities that raise a banner on every page. |
+| `alerts`     | none                                       | [Alerts](#alerts): entities that raise a banner on every page, or bring up a camera. |
 | `height`     | `calc(100dvh - var(--header-height, 0px))` | Becomes `100dvh` when Kiosk Satellite hides HA's header. |
 | `quick_panel` | on: what's playing, nothing pinned        | `dock`, `pinned`, `brightness`, `media_player`; `false` turns the panel off. See [Quick panel](#quick-panel-and-assist). |
 | `navigation` | `dots`                                     | `bar` shows a [page bar](#the-page-bar) of every page's icon and name in place of the page dots; `icons` shows the icons alone. Also under Customize → Pages. |
@@ -1265,7 +1319,7 @@ says in place of the entity's name and state.
 | `badge_align` | `right`                                   | `left`, `center` or `right`: where badges sit in the title bar. A page's own `badge_align` wins. |
 | `badge_style` | `pill`                                    | `plain` shows badges with no background. A page's own `badge_style` wins. |
 | `assist`     | `true`                                     | `false` hides Ask; `{agent_id}` picks the conversation agent. |
-| `style`      | `auto`                                     | `glass`, or `flat` for solid tiles with no blur. `auto` goes flat on a device that can't blur, or blurs below 30 frames a second (checked once per tablet). |
+| `style`      | `auto`                                     | `glass`, or `flat` for solid tiles with no blur. `auto` goes flat on a device that can't blur, or blurs below 30 frames a second: checked once for each LuxFrame version, and as pages are swiped. |
 | `tile_style` | `center`                                   | `corner` lays tiles out as Apple's Home app does: the icon in a circle at the top left, the name and state at the bottom left. `state` puts the icon in a chip at the top left, where it is (or what it is, on a room page) over its name, and its state in large type at the bottom; something that's on glows in its color, brighter for a brighter light. Also under Customize → Look. |
 | `media_style` | `standard`                                 | `cassette` shows what's playing, in the quick panel and a speaker's details, as a tape: the artwork is its label with the title written across the top, and the reels turn while it plays, the tape winding from one to the other as the song goes on. Under it, a readout shows whether it's playing, the time and the speaker; in the details, the counter under that is the bar to seek with. The speakers and library are as before. Also under Customize → Look → Tiles. |
 | `media_image` | none: a speaker                           | A picture shown in place of the artwork when a speaker has none, or nothing is playing: on what's-playing tiles, in the quick panel and a speaker's details, and as the cassette's label. A picture's address, as for [pictures on tiles](#pictures-on-tiles). A now-playing tile's own `image` wins. Also under Customize → Look → Tiles, as **When there's no artwork**. |
@@ -1349,7 +1403,13 @@ Outside Kiosk Satellite none of this runs and the card behaves normally.
 npm install
 npm run dev        # open /dev/ for the page with a mock Home Assistant
 npm run build      # typecheck, then write dist/luxframe.js
+npm test           # the tests in test/, once; npx vitest watches
+npm run lint       # oxlint
 ```
+
+GitHub runs the lint, tests and build on every push, and the tests and build
+again before a release. The build compacts the CSS and HTML inside templates
+(`build/compact-templates.ts`), which `npm run dev` leaves as written.
 
 Add `?wall` to the dev URL to put a sample wallpaper behind the pages, `?dark`
 to preview dark mode, `?icons` to draw icons where Home Assistant would

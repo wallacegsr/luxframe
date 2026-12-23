@@ -1,4 +1,5 @@
 import { LitElement, css, html, nothing } from 'lit';
+import { act } from '../act';
 import { ACTION_LABELS, HVAC_LABELS, TempSetter, formatTemp, modeLabel } from '../climate';
 import { define } from '../define';
 import { chevron } from '../tiles/thermostat';
@@ -20,8 +21,8 @@ export class LuxFrameClimateDetail extends LitElement {
   declare hass?: HomeAssistant;
   declare stateObj?: HassEntity;
 
-  private _send(data: Record<string, unknown>): void {
-    this.hass?.callService('climate', 'set_temperature', { entity_id: this.stateObj!.entity_id, ...data });
+  private _send(data: Record<string, unknown>): Promise<boolean> {
+    return act(this.hass, 'climate', 'set_temperature', { entity_id: this.stateObj!.entity_id, ...data });
   }
 
   private _target = new TempSetter(this, (temperature) => this._send({ temperature }));
@@ -63,7 +64,7 @@ export class LuxFrameClimateDetail extends LitElement {
             class="chip ${current === option ? 'on' : 'glass'}"
             aria-pressed=${current === option}
             ?disabled=${s.state === 'unavailable'}
-            @click=${() => this.hass?.callService('climate', service, { entity_id: s.entity_id, [field]: option })}
+            @click=${() => act(this.hass, 'climate', service, { entity_id: s.entity_id, [field]: option })}
           >
             ${modeLabel(option)}
           </button>`,
@@ -104,7 +105,7 @@ export class LuxFrameClimateDetail extends LitElement {
                 class="chip ${s.state === mode ? 'on' : 'glass'}"
                 aria-pressed=${s.state === mode}
                 @click=${() =>
-                  this.hass?.callService('climate', 'set_hvac_mode', {
+                  act(this.hass, 'climate', 'set_hvac_mode', {
                     entity_id: s.entity_id,
                     hvac_mode: mode,
                   })}

@@ -1,4 +1,5 @@
 import { LitElement, css, html, nothing } from 'lit';
+import { act } from '../act';
 import { dayLabel, fetchTodo, type TodoItem } from '../data';
 import { define } from '../define';
 import { icon } from '../icons';
@@ -55,7 +56,7 @@ export class LuxFrameTodoDetail extends LitElement {
   }
 
   private async _call(service: string, data: Record<string, unknown>): Promise<void> {
-    await this.hass?.callService('todo', service, { entity_id: this.stateObj!.entity_id, ...data });
+    await act(this.hass, 'todo', service, { entity_id: this.stateObj!.entity_id, ...data });
     this._load();
   }
 

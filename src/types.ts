@@ -623,11 +623,24 @@ export interface AlertConfig {
   entity: string;
   /**
    * The state, or states, that raise it. Default: `on`; `triggered` for an
-   * alarm panel; `unlocked` or `jammed` for a lock; `open` for a cover.
+   * alarm panel; `unlocked` or `jammed` for a lock; `open` for a cover. For
+   * an `event`, the types of event that do, such as `ring`; default any.
    */
   state?: string | string[];
   /** What the banner says. Default: the entity's name and state. */
   message?: string;
+  /** A camera to show live, over whatever page is up, when it's raised. */
+  camera?: string;
+  /**
+   * How long the camera stays up, in seconds, or the banner of a doorbell or
+   * button, which has no state to last. Default 30; 0 waits to be closed.
+   */
+  seconds?: number;
+  /**
+   * With a camera: turns the screen on and ends the screensaver, in Kiosk
+   * Satellite. Default true.
+   */
+  wake?: boolean;
 }
 
 export interface LuxFrameConfig {
@@ -674,6 +687,16 @@ export interface LuxFrameConfig {
   media_image?: string;
   /** How round the corners of tiles, panels and sheets are, in px; 0 is square. Defaults to the theme's: 22, or the HA theme's card radius. */
   corner_radius?: number;
+  /**
+   * Lights dim as you drag on them. Default true; false sends the brightness
+   * only when you let go, for lights that can't keep up.
+   */
+  live_dimming?: boolean;
+  /**
+   * Holding a tile or page doesn't start editing. To edit all the same, open
+   * the dashboard with `?luxframe-edit` at the end of its address.
+   */
+  lock_editing?: boolean;
   /**
    * How to move between pages besides swiping: `dots` (default) along the
    * bottom, a `bar` of each page's icon and name, or a bar of `icons` alone.

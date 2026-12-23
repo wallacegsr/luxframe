@@ -1,4 +1,5 @@
 import { LitElement, css, html, nothing, svg, type TemplateResult } from 'lit';
+import { act } from '../../act';
 import { numberRange, optionLabel, selectOption, setNumber } from '../../detail/helpers';
 import { formatNumber } from '../../history';
 import { icon } from '../../icons';
@@ -339,12 +340,12 @@ export class StudioBase extends LitElement {
 
   protected _press(key: string): void {
     const id = this.entities[key];
-    if (id) this.hass?.callService('button', 'press', { entity_id: id });
+    if (id) act(this.hass, 'button', 'press', { entity_id: id });
   }
 
   protected _toggle(key: string): void {
     const id = this.entities[key];
-    if (id) this.hass?.callService('switch', 'toggle', { entity_id: id });
+    if (id) act(this.hass, 'switch', 'toggle', { entity_id: id });
   }
 
   protected _go(tab: string): void {
@@ -366,8 +367,7 @@ export class StudioBase extends LitElement {
   }
 
   protected _choose(s: HassEntity, option: string): void {
-    this._pending(s.entity_id).release(option);
-    selectOption(this.hass, s, option);
+    this._pending(s.entity_id).release(option, selectOption(this.hass, s, option));
   }
 
   protected _pending(id: string): Pending<number | string> {
@@ -390,8 +390,7 @@ export class StudioBase extends LitElement {
   protected _setNumber(s: HassEntity, value: number): void {
     const { min, max } = numberRange(s);
     const next = Math.max(min, Math.min(max, value));
-    this._pending(s.entity_id).release(next);
-    setNumber(this.hass, s, next);
+    this._pending(s.entity_id).release(next, setNumber(this.hass, s, next));
   }
 
   protected _weight(): string {

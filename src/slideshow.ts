@@ -3,6 +3,7 @@ import { keyed } from 'lit/directives/keyed.js';
 import { DEFAULT_PHOTOS, IMMICH_ROOT, Poller, listPhotos, photoFolder, photoUrl } from './data';
 import { define } from './define';
 import { icon } from './icons';
+import { OnScreen } from './on-screen';
 import type { HomeAssistant } from './types';
 
 const LIST_REFRESH_MS = 30 * 60_000;
@@ -56,6 +57,8 @@ export class LuxFrameSlideshow extends LitElement {
   private _moves = 0;
   private _timer?: number;
   private _loadedFor?: string;
+  /** Off screen the photos wait where they are. */
+  private _screen = new OnScreen(this, () => this._schedule());
   private _list = new Poller(this, () => this._loadList(), LIST_REFRESH_MS);
 
   constructor() {
@@ -148,7 +151,7 @@ export class LuxFrameSlideshow extends LitElement {
 
   private _schedule(): void {
     window.clearTimeout(this._timer);
-    if (this.isConnected && (this._photos?.length ?? 0) > 1) {
+    if (this.isConnected && this._screen.shown && (this._photos?.length ?? 0) > 1) {
       this._timer = window.setTimeout(() => void this._step(1, false), Math.max(5, this.interval) * 1000);
     }
   }

@@ -1,4 +1,5 @@
 import { LitElement, html, nothing } from 'lit';
+import { act } from '../act';
 import { define } from '../define';
 import { changedAgo, domainOf, isActive, isMomentary, kindColor, stateLabel } from '../entity';
 import { stateIcon } from '../icon';
@@ -33,10 +34,10 @@ export class LuxFrameGenericDetail extends LitElement {
     let action: unknown = nothing;
     if (isMomentary(s)) {
       action = html`<button class="pill on" ?disabled=${unavailable}
-        @click=${() => this.hass?.callService(domain, 'turn_on', target)}>Run</button>`;
+        @click=${() => act(this.hass, domain, 'turn_on', target)}>Run</button>`;
     } else if (TOGGLES.has(domain)) {
       action = html`<button class="pill ${on ? 'on' : 'glass'}" ?disabled=${unavailable}
-        @click=${() => this.hass?.callService(domain, on ? 'turn_off' : 'turn_on', target)}>
+        @click=${() => act(this.hass, domain, on ? 'turn_off' : 'turn_on', target)}>
         ${on ? 'Turn off' : 'Turn on'}
       </button>`;
     }

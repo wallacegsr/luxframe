@@ -1,3 +1,4 @@
+import { act } from './act';
 import type { CountQuery } from './counts';
 import type { EntityRef, GridTileConfig, HassEntity, HomeAssistant, SceneTracking } from './types';
 
@@ -157,43 +158,54 @@ export function levelOf(stateObj: HassEntity | undefined): number | null {
   }
 }
 
-/** Sends a level chosen by dragging. 0 turns lights and fans off. */
-export function setLevel(hass: HomeAssistant, stateObj: HassEntity, level: number): void {
+/** Sends a level chosen by dragging, and says whether it went through. 0 turns lights and fans off. */
+export async function setLevel(hass: HomeAssistant | undefined, stateObj: HassEntity, level: number): Promise<boolean> {
   const entity_id = stateObj.entity_id;
   const value = Math.max(0, Math.min(100, Math.round(level)));
   switch (domainOf(entity_id)) {
     case 'light':
-      if (value === 0) hass.callService('light', 'turn_off', { entity_id });
-      else hass.callService('light', 'turn_on', { entity_id, brightness_pct: value });
-      break;
+      if (value === 0) return act(hass, 'light', 'turn_off', { entity_id });
+      return act(hass, 'light', 'turn_on', { entity_id, brightness_pct: value });
     case 'cover':
-      hass.callService('cover', 'set_cover_position', { entity_id, position: value });
-      break;
+      return act(hass, 'cover', 'set_cover_position', { entity_id, position: value });
     case 'fan':
-      if (value === 0) hass.callService('fan', 'turn_off', { entity_id });
-      else hass.callService('fan', 'set_percentage', { entity_id, percentage: value });
-      break;
+      if (value === 0) return act(hass, 'fan', 'turn_off', { entity_id });
+      return act(hass, 'fan', 'set_percentage', { entity_id, percentage: value });
+    default:
+      return false;
   }
 }
 
-/** What tapping the icon does. Returns false when it should open the detail view instead. */
-export function tapAction(hass: HomeAssistant, stateObj: HassEntity | undefined): boolean {
+/** What a toggle turns on or off there and then, so it can be shown before the device says so. */
+const INSTANT = new Set(['light', 'switch', 'fan', 'input_boolean', 'automation']);
+
+export const togglesAtOnce = (stateObj: HassEntity | undefined): boolean =>
+  !!stateObj && INSTANT.has(domainOf(stateObj.entity_id)) && (stateObj.state === 'on' || stateObj.state === 'off');
+
+/** A state object as it will be once it's switched: what's shown until the device says so itself. */
+export function asIf(stateObj: HassEntity, on: boolean): HassEntity {
+  if ((stateObj.state === 'on') === on) return stateObj;
+  return { ...stateObj, state: on ? 'on' : 'off' };
+}
+
+/**
+ * Does what tapping the icon does, and says whether it went through. Returns
+ * false at once when a tap should open the detail view instead.
+ */
+export function tapAction(hass: HomeAssistant, stateObj: HassEntity | undefined): Promise<boolean> | false {
   if (!stateObj) return false;
   const domain = domainOf(stateObj.entity_id);
   const target = { entity_id: stateObj.entity_id };
 
   if (domain === 'scene' || domain === 'script') {
-    hass.callService(domain, 'turn_on', target);
-    return true;
+    return act(hass, domain, 'turn_on', target);
   }
   if (domain === 'button' || domain === 'input_button') {
-    hass.callService(domain, 'press', target);
-    return true;
+    return act(hass, domain, 'press', target);
   }
   if (domain === 'cover' && GUARDED_COVERS.has(stateObj.attributes.device_class)) return false;
   if (TOGGLES.has(domain)) {
-    hass.callService('homeassistant', 'toggle', target);
-    return true;
+    return act(hass, 'homeassistant', 'toggle', target);
   }
   return false;
 }
@@ -214,11 +226,11 @@ export function runScene(hass: HomeAssistant, entityId: string, tracking?: Scene
   const undo = on && tracking?.scene_off ? tracking.scene_off : undefined;
   const target = undo ?? entityId;
   const domain = domainOf(target);
-  if (domain === 'scene' || domain === 'script') hass.callService(domain, 'turn_on', { entity_id: target });
-  else hass.callService('homeassistant', 'turn_on', { entity_id: target });
+  if (domain === 'scene' || domain === 'script') act(hass, domain, 'turn_on', { entity_id: target });
+  else act(hass, 'homeassistant', 'turn_on', { entity_id: target });
   const tracker = tracking?.active;
   if (tracker && domainOf(tracker) === 'input_boolean') {
-    hass.callService('input_boolean', undo ? 'turn_off' : 'turn_on', { entity_id: tracker });
+    act(hass, 'input_boolean', undo ? 'turn_off' : 'turn_on', { entity_id: tracker });
   }
 }
 

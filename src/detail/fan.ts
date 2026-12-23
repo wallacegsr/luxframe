@@ -1,8 +1,9 @@
 import { LitElement, html, nothing } from 'lit';
+import { act } from '../act';
 import { define } from '../define';
-import { kindColor, levelOf, setLevel } from '../entity';
+import { kindColor, levelOf } from '../entity';
 import { stateIcon } from '../icon';
-import { Pending, near } from '../pending';
+import { LevelSetter } from '../live';
 import type { HassEntity, HomeAssistant } from '../types';
 import { detailStyles } from './styles';
 
@@ -16,15 +17,10 @@ export class LuxFrameFanDetail extends LitElement {
   declare hass?: HomeAssistant;
   declare stateObj?: HassEntity;
 
-  private _speed = new Pending<number>(this);
+  private _speed = new LevelSetter(this, () => this.hass);
 
   private _call(service: string, data: Record<string, unknown> = {}): void {
-    this.hass?.callService('fan', service, { entity_id: this.stateObj!.entity_id, ...data });
-  }
-
-  private _setSpeed(value: number): void {
-    this._speed.release(value);
-    if (this.hass && this.stateObj) setLevel(this.hass, this.stateObj, value);
+    act(this.hass, 'fan', service, { entity_id: this.stateObj!.entity_id, ...data });
   }
 
   private _toggle(on: boolean): void {
@@ -38,7 +34,7 @@ export class LuxFrameFanDetail extends LitElement {
     const a = s.attributes;
     const unavailable = s.state === 'unavailable';
     const reported = levelOf(s);
-    const speed = reported === null ? null : (this._speed.get(reported, near(1)) ?? reported);
+    const speed = reported === null ? null : (this._speed.get(reported) ?? reported);
     const on = speed !== null ? speed > 0 : s.state === 'on';
     const step: number = a.percentage_step ?? 1;
     const presets: string[] = a.preset_modes ?? [];
@@ -56,8 +52,8 @@ export class LuxFrameFanDetail extends LitElement {
               label="Speed"
               .valueText=${status}
               ?disabled=${unavailable}
-              @input=${(e: CustomEvent<number>) => this._speed.hold(e.detail)}
-              @change=${(e: CustomEvent<number>) => this._setSpeed(e.detail)}
+              @input=${(e: CustomEvent<number>) => this._speed.drag(s, e.detail)}
+              @change=${(e: CustomEvent<number>) => this._speed.drop(s, e.detail)}
             ></luxframe-slider>`
           : html`<button
               class="orb glass ${on ? 'on' : ''}"

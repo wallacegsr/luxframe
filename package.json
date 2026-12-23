@@ -8,14 +8,19 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "lint": "oxlint --deny-warnings",
+    "test": "vitest run"
   },
   "dependencies": {
     "js-yaml": "^5.5.0",
     "lit": "^3.3.3"
   },
   "devDependencies": {
+    "happy-dom": "^21.0.4",
+    "oxlint": "^1.98.0",
     "typescript": "^7.0.2",
-    "vite": "^8.3.8"
+    "vite": "^8.3.8",
+    "vitest": "^5.1.2"
   }
 }

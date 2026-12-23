@@ -1,10 +1,22 @@
 import { LitElement, css, html, nothing, type PropertyValues } from 'lit';
+import { act } from '../act';
 import '../confirm-button';
 import { define } from '../define';
-import { domainOf, isActive, isGuardedCover, kindColor, levelOf, resolve, setLevel, stateLabel } from '../entity';
+import {
+  asIf,
+  domainOf,
+  isActive,
+  isGuardedCover,
+  kindColor,
+  levelOf,
+  resolve,
+  stateLabel,
+  togglesAtOnce,
+} from '../entity';
 import { stateIcon } from '../icon';
 import { icon } from '../icons';
-import { Pending, near } from '../pending';
+import { LevelSetter } from '../live';
+import { Pending } from '../pending';
 import '../slider';
 import { controls } from '../theme';
 import type { HassEntity, HomeAssistant } from '../types';
@@ -60,7 +72,9 @@ export class LuxFramePopover extends LitElement {
   declare anchor?: Anchor;
   declare _closing: boolean;
 
-  private _level = new Pending<number>(this);
+  private _level = new LevelSetter(this, () => this.hass);
+  /** Switches just tapped, by entity: on or off as asked until the device says so. */
+  private _switched = new Map<string, Pending<boolean>>();
   private _returnFocus?: Element | null;
 
   constructor() {
@@ -130,24 +144,34 @@ export class LuxFramePopover extends LitElement {
     this.dispatchEvent(new CustomEvent('more', { detail: { entityId: this.entityId } }));
   }
 
-  private _call(domain: string, service: string, entityId = this.entityId!): void {
-    this.hass?.callService(domain, service, { entity_id: entityId });
+  private _call(domain: string, service: string, entityId = this.entityId!): Promise<boolean> {
+    return act(this.hass, domain, service, { entity_id: entityId });
   }
 
   private _toggle(s: HassEntity): void {
     this._level.clear();
-    this._call('homeassistant', isActive(s) ? 'turn_off' : 'turn_on', s.entity_id);
+    const on = !isActive(this._shown(s));
+    this._pending(s.entity_id).release(on, this._call('homeassistant', on ? 'turn_on' : 'turn_off', s.entity_id));
   }
 
-  private _setLevel(s: HassEntity, value: number): void {
-    this._level.release(value);
-    if (this.hass) setLevel(this.hass, s, value);
+  private _pending(id: string): Pending<boolean> {
+    let pending = this._switched.get(id);
+    if (!pending) this._switched.set(id, (pending = new Pending<boolean>(this)));
+    return pending;
+  }
+
+  /** Its state as it was just switched, else as it's reported. */
+  private _shown(s: HassEntity): HassEntity {
+    const on = togglesAtOnce(s) ? this._pending(s.entity_id).get(isActive(s)) : undefined;
+    return on === undefined ? s : asIf(s, on);
   }
 
   private _renderLevel(s: HassEntity, label: string) {
-    const reported = levelOf(s);
-    if (reported === null) return nothing;
-    const level = this._level.get(reported, near(1)) ?? reported;
+    const current = levelOf(s);
+    if (current === null) return nothing;
+    // Just switched off, it's at zero; just switched on, how bright isn't known yet.
+    const reported = Math.min(current, levelOf(this._shown(s)) ?? current);
+    const level = this._level.get(reported) ?? reported;
     return html`<div class="level">
       <luxframe-slider
         filled
@@ -155,15 +179,15 @@ export class LuxFramePopover extends LitElement {
         label=${label}
         .valueText=${`${level}%`}
         style="--slider-fill: color-mix(in srgb, ${kindColor(s.entity_id)} 70%, transparent)"
-        @input=${(e: CustomEvent<number>) => this._level.hold(e.detail)}
-        @change=${(e: CustomEvent<number>) => this._setLevel(s, e.detail)}
+        @input=${(e: CustomEvent<number>) => this._level.drag(s, e.detail)}
+        @change=${(e: CustomEvent<number>) => this._level.drop(s, e.detail)}
       ></luxframe-slider>
       <span class="percent" aria-hidden="true">${level}%</span>
     </div>`;
   }
 
   private _renderSwitch(s: HassEntity, label: string) {
-    const on = isActive(s);
+    const on = isActive(this._shown(s));
     return html`<button class="switch" role="switch" aria-checked=${on ? 'true' : 'false'} aria-label=${label}
       @click=${() => this._toggle(s)}></button>`;
   }
@@ -175,13 +199,14 @@ export class LuxFramePopover extends LitElement {
     const members = ids.map((id: string) => this.hass?.states[id]).filter((m): m is HassEntity => !!m);
     if (!members.length) return nothing;
     return html`<ul class="members" aria-label="Lights in ${resolve(this.hass, s.entity_id).name}">
-      ${members.map((m) => {
-        const { name } = resolve(this.hass, m.entity_id);
+      ${members.map((member) => {
+        const { name } = resolve(this.hass, member.entity_id);
+        const m = this._shown(member);
         return html`<li class=${isActive(m) ? 'active' : ''} style="--tile-color: ${kindColor(m.entity_id)}">
           <span class="member-icon">${stateIcon(this.hass, m, undefined, name)}</span>
           <span class="member-name">${name}</span>
           <span class="member-state muted">${stateLabel(this.hass, m)}</span>
-          ${this._renderSwitch(m, `${name}`)}
+          ${this._renderSwitch(member, name)}
         </li>`;
       })}
     </ul>`;
@@ -227,9 +252,10 @@ export class LuxFramePopover extends LitElement {
     const { name, area, stateObj: s } = resolve(this.hass, this.entityId ?? '');
     if (!s) return html`<div class="scrim closing"></div>`;
     const domain = domainOf(s.entity_id);
-    const active = isActive(s);
-    const level = this._level.get(levelOf(s) ?? undefined, near(1));
-    const status = level !== undefined ? (level > 0 ? `${level}%` : 'Off') : stateLabel(this.hass, s);
+    const shown = this._shown(s);
+    const active = isActive(shown);
+    const level = this._level.get(levelOf(s));
+    const status = level !== undefined ? (level > 0 ? `${level}%` : 'Off') : stateLabel(this.hass, shown);
     // A lock's button is its on and off; everything else has a switch in the header.
     const switchable = domain !== 'lock' && domain !== 'cover';
 
@@ -243,7 +269,7 @@ export class LuxFramePopover extends LitElement {
         style="--tile-color: ${kindColor(s.entity_id)}"
       >
         <div class="head">
-          <span class="chip-icon ${active ? 'active' : ''}">${stateIcon(this.hass, s, undefined, name)}</span>
+          <span class="chip-icon ${active ? 'active' : ''}">${stateIcon(this.hass, shown, undefined, name)}</span>
           <div class="words">
             <div class="name">${name}</div>
             <div class="state muted" aria-live="polite">${area ? `${area} · ${status}` : status}</div>

@@ -1,4 +1,5 @@
 import { LitElement, css, html, nothing, type PropertyValues } from 'lit';
+import { act } from '../act';
 import '../chart';
 import { COUNTS, counted, type CountQuery } from '../counts';
 import { entitiesInArea, findArea } from '../data';
@@ -209,7 +210,7 @@ export class LuxFrameRoomView extends LitElement {
             ${lights.length
               ? html`<button class="chip ${on.length ? 'on' : ''}"
                   @click=${() =>
-                    this.hass?.callService('light', on.length ? 'turn_off' : 'turn_on', {
+                    act(this.hass, 'light', on.length ? 'turn_off' : 'turn_on', {
                       entity_id: (on.length ? on : lights).map((s) => s.entity_id),
                     })}>
                   ${icon('bulb', 20)} ${on.length ? `Turn off ${on.length === 1 ? 'the light' : `${on.length} lights`}` : 'Turn on the lights'}
@@ -296,7 +297,7 @@ export class LuxFrameCountView extends LitElement {
     return html`
       ${def.all && current.length
         ? html`<div class="row">
-            <button class="chip on" @click=${() => this.hass?.callService(def.all!.domain, def.all!.service, { entity_id: current })}>
+            <button class="chip on" @click=${() => act(this.hass, def.all!.domain, def.all!.service, { entity_id: current })}>
               ${icon(def.glyph, 20)} ${current.length === 1 ? def.all.label.replace(/ them all/, ' it') : def.all.label}
             </button>
           </div>`

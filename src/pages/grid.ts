@@ -4,6 +4,7 @@ import { type BadgeItem } from '../badges';
 import { tileShows } from '../conditions';
 import { define } from '../define';
 import { normalizeTile, tileLabel } from '../editor/layout';
+import { Hold, strayed } from '../gesture';
 import { pageStyles } from '../theme';
 import { renderTile } from '../tiles/render';
 import {
@@ -20,9 +21,6 @@ import {
 import { MAX_ROWS, shapeOf, sizeFor, spanOf } from '../sizes';
 import type { GridPageConfig, GridTileConfig, HomeAssistant, TileSize } from '../types';
 import { zoomOf } from '../zoom';
-
-const HOLD_MS = 1000;
-const MOVE_TOLERANCE = 10;
 
 interface Drag {
   pointerId: number;
@@ -110,9 +108,14 @@ export class LuxFrameGrid extends LitElement {
 
   private _portrait = window.matchMedia('(orientation: portrait)');
   private _onRotate = () => this.requestUpdate();
-  private _hold?: { x: number; y: number; timer: number };
+  private _hold = new Hold(() => this._startEditing());
   /** The last layout worked out, kept while the tiles and screen stay the same. */
   private _layout?: { tiles: GridPageConfig['tiles']; phone: boolean; placed: Placed[] };
+  /** The columns, rows and tiles' spans last drawn, and last checked for scrolling. */
+  private _rows = '';
+  private _checked = '';
+  /** The cell moved to follow a finger. */
+  private _lifted?: HTMLElement;
   /** Watches the cells' size, to scroll them when their rows run past it. */
   private _sizer = new ResizeObserver(() => this._checkScroll());
 
@@ -173,23 +176,15 @@ export class LuxFrameGrid extends LitElement {
   // ---- Holding to start editing -------------------------------------------
 
   private _holdDown(e: PointerEvent): void {
-    if (this.editing || e.button !== 0) return;
-    this._cancelHold();
-    this._hold = {
-      x: e.clientX,
-      y: e.clientY,
-      timer: window.setTimeout(() => this._startEditing(), HOLD_MS),
-    };
+    if (!this.editing && e.button === 0) this._hold.down(e);
   }
 
   private _holdMove(e: PointerEvent): void {
-    const hold = this._hold;
-    if (hold && Math.hypot(e.clientX - hold.x, e.clientY - hold.y) > MOVE_TOLERANCE) this._cancelHold();
+    this._hold.move(e);
   }
 
   private _cancelHold(): void {
-    if (this._hold) window.clearTimeout(this._hold.timer);
-    this._hold = undefined;
+    this._hold.cancel();
   }
 
   // ---- Moving tiles while editing -----------------------------------------
@@ -216,7 +211,7 @@ export class LuxFrameGrid extends LitElement {
     const drag = this._drag;
     if (!drag || e.pointerId !== drag.pointerId) return;
     if (!drag.active) {
-      if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) <= MOVE_TOLERANCE) return;
+      if (!strayed(drag, e)) return;
       drag.active = true;
       try {
         (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
@@ -372,22 +367,30 @@ export class LuxFrameGrid extends LitElement {
       this._drag = undefined;
       this._resize = undefined;
     }
+    // Asked only when the rows have changed: asking makes the browser lay out
+    // the page on the spot. The box changing size is the size watcher's to see.
+    if (this._rows !== this._checked) {
+      this._checked = this._rows;
+      this._checkScroll();
+    }
+    this._followDrag();
+  }
+
+  /** Keeps the lifted tile under the finger, wherever its slot now is. */
+  private _followDrag(): void {
     const drag = this._drag?.active ? this._drag : undefined;
+    if (!drag && !this._lifted) return;
     const grid = this.renderRoot.querySelector('.cells') as HTMLElement | null;
     if (!grid) return;
-    this._checkScroll();
+    const cell = drag ? grid.querySelector<HTMLElement>('.cell.dragging') : null;
+    if (this._lifted && this._lifted !== cell) this._lifted.style.removeProperty('transform');
+    this._lifted = cell ?? undefined;
+    if (!drag || !cell) return;
     const box = grid.getBoundingClientRect();
     const zoom = zoomOf(grid);
-    for (const cell of grid.querySelectorAll<HTMLElement>('.cell[data-index]')) {
-      if (drag && cell.classList.contains('dragging')) {
-        // Keep the lifted tile under the finger, wherever its slot now is.
-        const x = (drag.x - drag.grabX - box.left) / zoom - cell.offsetLeft;
-        const y = (drag.y - drag.grabY - box.top) / zoom + grid.scrollTop - cell.offsetTop;
-        cell.style.transform = `translate(${x}px, ${y}px) scale(1.04)`;
-      } else if (cell.style.transform) {
-        cell.style.removeProperty('transform');
-      }
-    }
+    const x = (drag.x - drag.grabX - box.left) / zoom - cell.offsetLeft;
+    const y = (drag.y - drag.grabY - box.top) / zoom + grid.scrollTop - cell.offsetTop;
+    cell.style.transform = `translate(${x}px, ${y}px) scale(1.04)`;
   }
 
   // ---- Rendering -----------------------------------------------------------
@@ -483,6 +486,7 @@ export class LuxFrameGrid extends LitElement {
         return { tile, index, key: keys[index], off, shows: !off && tileShows(tile, this.hass) };
       })
       .filter((item) => item.shows || this.editing);
+    this._rows = `${columns}×${rows} ${this.editing} ${items.map(({ tile }) => spanOf(tile, columns).join('×')).join(' ')}`;
 
     return html`
       ${!this.bare && (this.config.title || this.badges?.length || this.editing)

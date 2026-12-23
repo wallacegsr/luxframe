@@ -6,7 +6,8 @@ import { MAX_PINNED } from '../quick/panel';
 import { define } from '../define';
 import { zoomOf } from '../zoom';
 import { findArea } from '../data';
-import { domainOf, resolve } from '../entity';
+import { resolve } from '../entity';
+import { UNLOCK } from '../frame/lock';
 import { icon, type IconName } from '../icons';
 import { hasPageBar, pageBarText } from '../nav';
 import type {
@@ -25,6 +26,7 @@ import type {
   XBloomPageConfig,
 } from '../types';
 import { PAGE_KINDS, TITLE_DEFAULTS, kindLabel, pageLabel, suggestPages } from './layout';
+import { entityRow, rowStyles, selectRow, switchRow } from './rows';
 import { editorStyles } from './sheet';
 import './icon-input';
 import './image-input';
@@ -362,46 +364,12 @@ export class LuxFrameCustomize extends LitElement {
     `;
   }
 
-  /** A row in a group: something that's on or off. */
-  private _switch(label: string, on: boolean, set: (on: boolean) => void, note?: string) {
-    return html`<div class="line">
-      <span class="line-text">${label}${note ? html`<span class="sub">${note}</span>` : nothing}</span>
-      <button class="switch" role="switch" aria-checked=${on} aria-label=${label} @click=${() => set(!on)}></button>
-    </div>`;
-  }
+  // Rows in a group, under shorter names: there are many of them here.
+  private _switch = switchRow;
+  private _select = selectRow;
 
-  /** A row in a group: one of a few choices, showing the one chosen; a tap lists the rest. */
-  private _select(
-    label: string,
-    options: Array<{ value: string; label: string }>,
-    value: string,
-    set: (value: string) => void,
-    note?: string,
-  ) {
-    return html`<label class="line">
-      <span class="line-text">${label}${note ? html`<span class="sub">${note}</span>` : nothing}</span>
-      <span class="pick">
-        <select @change=${(e: Event) => set((e.target as HTMLSelectElement).value)}>
-          ${options.map((o) => html`<option value=${o.value} .selected=${o.value === value}>${o.label}</option>`)}
-        </select>
-        <span class="chevron" aria-hidden="true">›</span>
-      </span>
-    </label>`;
-  }
-
-  /** A row in a group: an entity, from the ones that would do. */
   private _entityRow(label: string, value: string | undefined, domains: string[], none: string, set: (id?: string) => void) {
-    const ids = Object.keys(this.hass?.states ?? {})
-      .filter((id) => domains.includes(domainOf(id)))
-      .sort((a, b) => resolve(this.hass, a).name.localeCompare(resolve(this.hass, b).name));
-    // One set in YAML that Home Assistant doesn't have still shows.
-    if (value && !ids.includes(value)) ids.unshift(value);
-    return this._select(
-      label,
-      [{ value: '', label: none }, ...ids.map((id) => ({ value: id, label: resolve(this.hass, id).name }))],
-      value ?? '',
-      (id) => set(id || undefined),
-    );
+    return entityRow(this.hass, label, value, domains, none, set);
   }
 
   /** The part of a section showing, where it has parts. */
@@ -750,11 +718,17 @@ export class LuxFrameCustomize extends LitElement {
         ${this._select('Back to the start page', afters, String(homeAfter), (v) =>
           this._set({ home_after: Number(v) === DEFAULT_HOME_AFTER ? undefined : Number(v) }), 'After this long without a touch')}
       </div>
+      <h3>Editing</h3>
+      <div class="group">
+        ${this._switch('Lock editing', this.config!.lock_editing === true, (on) =>
+          this._set({ lock_editing: on ? true : undefined }), 'Holding a tile no longer starts it')}
+      </div>
+      <p class="muted foot">To edit while it\u2019s locked, open the dashboard with ?${UNLOCK} at the end of its address.</p>
     `;
   }
 
   private _setQuick(changes: Partial<QuickPanelConfig>): void {
-    const next: Record<string, unknown> = { ...(this.config!.quick_panel || {}), ...changes };
+    const next: Record<string, unknown> = { ...(this.config!.quick_panel || undefined), ...changes };
     for (const [key, value] of Object.entries(next)) {
       // An empty dock is kept: it means no dock, where none means media alone.
       if (value === undefined || (Array.isArray(value) && !value.length && key !== 'dock')) delete next[key];
@@ -917,6 +891,8 @@ export class LuxFrameCustomize extends LitElement {
             this._set({ tile_style: v === 'center' ? undefined : (v as LuxFrameConfig['tile_style']) }))}
           ${this._select('Corners', corners, config.corner_radius === undefined ? '' : String(config.corner_radius), (v) =>
             this._set({ corner_radius: v === '' ? undefined : Number(v) }))}
+          ${this._switch('Lights dim as you drag', config.live_dimming !== false, (on) =>
+            this._set({ live_dimming: on ? undefined : false }), 'Off: they change when you let go')}
           ${this._select('What\'s playing', MEDIA_STYLES, config.media_style ?? 'standard', (v) =>
             this._set({ media_style: v === 'standard' ? undefined : (v as LuxFrameConfig['media_style']) }))}
           <div class="line tall">
@@ -983,10 +959,6 @@ export class LuxFrameCustomize extends LitElement {
       ${this._renderBackgrounds(config.backgrounds, (backgrounds) => this._set({ backgrounds }))}`;
   }
 
-  private _setAlerts(alerts: NonNullable<LuxFrameConfig['alerts']>): void {
-    this._set({ alerts: alerts.length ? alerts : undefined });
-  }
-
   private _renderAlerts() {
     const alerts = this.config!.alerts ?? [];
     return html`
@@ -995,11 +967,14 @@ export class LuxFrameCustomize extends LitElement {
             ${alerts.map((raw, i) => {
               const alert = alertOf(raw);
               const name = resolve(this.hass, alert.entity).name;
+              const camera = alert.camera ? `shows ${resolve(this.hass, alert.camera).name}` : '';
               return html`<li class="item page pin">
-                <span class="text"><span class="name">${name}</span>
-                  <div class="sub">${alertWhen(this.hass, alert)}</div></span>
-                <button class="round small plain" aria-label="Remove the alert for ${name}"
-                  @click=${() => this._setAlerts(alerts.filter((_, n) => n !== i))}>✕</button>
+                <button class="open" aria-label="Edit the alert for ${name}"
+                  @click=${() => this.dispatchEvent(new CustomEvent('alert-edit', { detail: { index: i } }))}>
+                  <span class="text"><span class="name">${name}</span>
+                    <div class="sub">${[alertWhen(this.hass, alert), camera].filter(Boolean).join(' · ')}</div></span>
+                  <span class="chevron" aria-hidden="true">›</span>
+                </button>
               </li>`;
             })}
           </ul>`
@@ -1008,7 +983,8 @@ export class LuxFrameCustomize extends LitElement {
         <button class="chip" @click=${() => this.dispatchEvent(new CustomEvent('alert-add'))}>Add an alert</button>
       </div>
       <p class="muted foot">
-        A banner across the top of every page while one of these needs you: a door left open, a leak, the alarm going off.
+        A banner across the top of every page while one of these needs you: a door left open, a leak, the alarm going
+        off. Give one a camera, and it shows live when a doorbell rings or someone’s seen.
       </p>
     `;
   }
@@ -1104,6 +1080,7 @@ export class LuxFrameCustomize extends LitElement {
 
   static styles = [
     editorStyles,
+    rowStyles,
     css`
       /* The sections down the side, the one chosen beside them. */
       .shell {
@@ -1215,87 +1192,8 @@ export class LuxFrameCustomize extends LitElement {
         background: var(--lf-surface-active);
       }
 
-      /* Settings that belong together, as rows on one card. */
-      .group {
-        border-radius: var(--lf-radius-s);
-        background: var(--lf-control-row);
-      }
-
-      .line {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        min-height: 56px;
-        padding: 4px 8px 4px 16px;
-        font-size: 17px;
-        box-sizing: border-box;
-      }
-
-      .line + .line,
       .rows > li + li {
         border-top: 1px solid color-mix(in srgb, var(--lf-text) 9%, transparent);
-      }
-
-      .line-text {
-        flex: 1;
-        min-width: 0;
-      }
-
-      .line .sub {
-        display: block;
-        font-size: 13px;
-        color: var(--lf-muted);
-      }
-
-      /* A row whose control goes under its name. */
-      .line.tall {
-        flex-direction: column;
-        align-items: stretch;
-        gap: 8px;
-        padding: 12px 16px;
-      }
-
-      .line .chip {
-        flex: none;
-        margin-right: 6px;
-        font-size: 15px;
-      }
-
-      .line > .switch,
-      .line > input[type='color'] {
-        margin-right: 8px;
-      }
-
-      .line .stepper {
-        background: none;
-      }
-
-      /* The choice made, and a chevron: a tap lists the others. */
-      .pick {
-        flex: 0 1 auto;
-        min-width: 0;
-        max-width: 62%;
-        display: flex;
-        align-items: center;
-        gap: 4px;
-        padding-right: 8px;
-        color: var(--lf-muted);
-      }
-
-      .pick select {
-        width: auto;
-        min-width: 0;
-        max-width: 100%;
-        min-height: 44px;
-        padding: 0 4px;
-        color: inherit;
-        background: none;
-        text-align: right;
-        text-align-last: right;
-        text-overflow: ellipsis;
-        cursor: pointer;
-        -webkit-appearance: none;
-        appearance: none;
       }
 
       .swatches {
@@ -1307,10 +1205,6 @@ export class LuxFrameCustomize extends LitElement {
 
       .swatches .chip {
         margin-right: 0;
-      }
-
-      .foot {
-        margin: 10px 4px 0;
       }
 
       /* Lists of pages, tabs and alerts sit on a card too. */
@@ -1380,13 +1274,6 @@ export class LuxFrameCustomize extends LitElement {
         padding: 0 12px 0 0;
         text-align: left;
         background: none;
-      }
-
-      .chevron {
-        flex: none;
-        font-size: 24px;
-        line-height: 1;
-        color: var(--lf-faint);
       }
 
       .swatch {

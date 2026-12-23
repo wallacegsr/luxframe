@@ -4,6 +4,7 @@ import { define } from '../define';
 import { openDetail, resolve } from '../entity';
 import '../now-playing';
 import '../slideshow';
+import { OnScreen } from '../on-screen';
 import { pictureUrl } from '../picture';
 import { cssUrl, glass, tileBase } from '../theme';
 import type { CameraTileConfig, NowPlayingTileConfig, PhotoTileConfig } from '../types';
@@ -57,17 +58,22 @@ export class LuxFrameCameraTile extends SizedTile {
   declare _tick: number;
 
   private _timer?: number;
+  /** Back on screen, a still from before it left is out of date. */
+  private _screen = new OnScreen(this, (shown) => shown && this._refresh(CAMERA_REFRESH_MS));
 
   constructor() {
     super();
     this._tick = Date.now();
   }
 
+  /** Asks for a new still if someone could see it, and the last is at least `age` old. */
+  private _refresh(age = 0): void {
+    if (!document.hidden && this._screen.shown && Date.now() - this._tick >= age) this._tick = Date.now();
+  }
+
   connectedCallback(): void {
     super.connectedCallback();
-    this._timer = window.setInterval(() => {
-      if (!document.hidden) this._tick = Date.now();
-    }, CAMERA_REFRESH_MS);
+    this._timer = window.setInterval(() => this._refresh(), CAMERA_REFRESH_MS);
   }
 
   disconnectedCallback(): void {

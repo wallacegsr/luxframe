@@ -1,7 +1,9 @@
 import { LitElement, html, nothing } from 'lit';
+import { act } from '../act';
 import { define } from '../define';
-import { kindColor, levelOf, setLevel } from '../entity';
+import { kindColor, levelOf } from '../entity';
 import { stateIcon } from '../icon';
+import { LevelSetter } from '../live';
 import { Pending, near } from '../pending';
 import type { HassEntity, HomeAssistant } from '../types';
 import { detailStyles } from './styles';
@@ -33,7 +35,8 @@ function fillColor(stateObj: HassEntity): string {
 /**
  * A light: a tall brightness slider in the light's own color, white and
  * color presets with hue and warmth sliders where the bulb has them, and Turn
- * On / Turn Off. Brightness, hue and warmth are sent when you let go.
+ * On / Turn Off. Brightness follows the finger; hue and warmth are sent when
+ * you let go.
  */
 export class LuxFrameLightDetail extends LitElement {
   static properties = {
@@ -44,29 +47,22 @@ export class LuxFrameLightDetail extends LitElement {
   declare hass?: HomeAssistant;
   declare stateObj?: HassEntity;
 
-  private _level = new Pending<number>(this);
+  private _level = new LevelSetter(this, () => this.hass);
   private _hue = new Pending<number>(this);
   private _kelvin = new Pending<number>(this);
 
-  private _call(service: string, data: Record<string, unknown> = {}): void {
-    this.hass?.callService('light', service, { entity_id: this.stateObj!.entity_id, ...data });
-  }
-
-  private _setLevel(value: number): void {
-    this._level.release(value);
-    if (this.hass && this.stateObj) setLevel(this.hass, this.stateObj, value);
+  private _call(service: string, data: Record<string, unknown> = {}): Promise<boolean> {
+    return act(this.hass, 'light', service, { entity_id: this.stateObj!.entity_id, ...data });
   }
 
   private _setHue(hue: number): void {
-    this._hue.release(hue);
     this._kelvin.clear();
-    this._call('turn_on', { hs_color: [hue, SATURATION] });
+    this._hue.release(hue, this._call('turn_on', { hs_color: [hue, SATURATION] }));
   }
 
   private _setKelvin(kelvin: number): void {
-    this._kelvin.release(kelvin);
     this._hue.clear();
-    this._call('turn_on', { color_temp_kelvin: kelvin });
+    this._kelvin.release(kelvin, this._call('turn_on', { color_temp_kelvin: kelvin }));
   }
 
   private _toggle(on: boolean): void {
@@ -137,7 +133,7 @@ export class LuxFrameLightDetail extends LitElement {
     const a = s.attributes;
     const unavailable = s.state === 'unavailable';
     const reported = levelOf(s);
-    const level = reported === null ? null : (this._level.get(reported, near(1)) ?? reported);
+    const level = reported === null ? null : (this._level.get(reported) ?? reported);
     const on = level !== null ? level > 0 : s.state === 'on';
 
     const modes: string[] = a.supported_color_modes ?? [];
@@ -164,8 +160,8 @@ export class LuxFrameLightDetail extends LitElement {
               .valueText=${status}
               ?disabled=${unavailable}
               style="--slider-fill: ${fillColor(s)}"
-              @input=${(e: CustomEvent<number>) => this._level.hold(e.detail)}
-              @change=${(e: CustomEvent<number>) => this._setLevel(e.detail)}
+              @input=${(e: CustomEvent<number>) => this._level.drag(s, e.detail)}
+              @change=${(e: CustomEvent<number>) => this._level.drop(s, e.detail)}
             ></luxframe-slider>`
           : html`<button
               class="orb glass ${on ? 'on' : ''}"

@@ -6,6 +6,49 @@ All notable changes to LuxFrame are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- A camera at the door: give an alert a `camera`, and its live picture comes
+  up over any page when a doorbell rings or someone's seen, then goes away by
+  itself. `seconds` sets how long (30 unless you say), and in Kiosk Satellite
+  it wakes the screen unless `wake: false`.
+- Alerts work for things that happen rather than last: a doorbell's or
+  camera's `event`, a `button` or an `input_button` raises a banner for 30
+  seconds each time.
+- Each alert has its own settings under **Customize → Alerts**, with its
+  camera, how long it stays and its place in the list.
+- Lights dim as you drag, on tiles, in the popover and in their details.
+  `live_dimming: false`, or **Customize → Look → Tiles → Lights dim as you
+  drag**, goes back to changing them when you let go.
+- `lock_editing: true`, or **Customize → Pages → Lock editing**, stops a hold
+  from starting editing. Add `?luxframe-edit` to the dashboard's address to
+  edit it all the same.
+
+### Changed
+
+- Tiles answer at once: they show the press as your finger lands, and a light
+  or switch shows on or off without waiting for Home Assistant. If Home
+  Assistant refuses, the tile goes back to what it was.
+- Much less work for the tablet. A change in Home Assistant now redraws only
+  the page showing; the others catch up in quiet moments and as they slide
+  in. Pulling down the quick panel no longer redraws the pages behind it.
+- The first page appears sooner. It's drawn first and the rest follow, and
+  the file is a quarter smaller.
+- Off screen, cameras stop fetching stills, photos stop changing, and tapes,
+  timers and other moving parts stop. Each picks up where it should when it
+  comes back.
+- `style: auto` checks a tablet's speed again after each update and while
+  pages are swiped, instead of once ever.
+
+### Fixed
+
+- Two fingers resting on a tile no longer start editing.
+- By touch, a tile's popover could close as soon as it opened.
+- The analog clock's second hand ran fast while Home Assistant sent updates.
+- A to-do item that couldn't be ticked off comes back to the list instead of
+  disappearing from the tile, and other controls go back to what the device
+  reports as soon as an action fails.
+
 ## [0.27.0] - 2026-12-16
 
 ### Added

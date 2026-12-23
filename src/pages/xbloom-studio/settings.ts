@@ -1,4 +1,5 @@
 import { css, html, nothing } from 'lit';
+import { act } from '../../act';
 import { define } from '../../define';
 import { icon } from '../../icons';
 import { controls, sectionLabel } from '../../theme';
@@ -236,7 +237,7 @@ export class LuxFrameXBloomSettings extends StudioBase {
         ? html`<div class="actions">
             ${available
               ? html`<button class="pill on" ?disabled=${installing} @click=${() =>
-                  this.hass?.callService('update', 'install', { entity_id: update.entity_id })}>
+                  act(this.hass, 'update', 'install', { entity_id: update.entity_id })}>
                   ${installing ? 'Installing…' : 'Install update'}
                 </button>`
               : html`<span class="muted">${update.state === 'off' ? 'Up to date' : 'Update status unknown'}</span>`}

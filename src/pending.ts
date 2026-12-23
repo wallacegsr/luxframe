@@ -14,24 +14,37 @@ export class Pending<T> {
   private _value?: T;
   private _until = 0;
   private _timer?: number;
+  /** Counts choices, so an old one failing doesn't undo a newer one. */
+  private _run = 0;
 
   constructor(private readonly _host: ReactiveControllerHost) {}
 
   /** The finger is down: show `value` with no time limit. */
   hold(value: T): void {
+    this._run++;
     window.clearTimeout(this._timer);
     this._value = value;
     this._until = Infinity;
     this._host.requestUpdate();
   }
 
-  /** The value was sent: show it until reported, or for `ms` at most. */
-  release(value: T, ms = DEFAULT_MS): void {
+  /**
+   * The value was sent: show it until reported, or for `ms` at most. With
+   * `sent`, how that went: if it failed, what the device reports shows again
+   * at once.
+   */
+  release(value: T, sent?: Promise<boolean>, ms = DEFAULT_MS): void {
     this._value = value;
     this._until = Date.now() + ms;
+    const run = ++this._run;
     window.clearTimeout(this._timer);
     this._timer = window.setTimeout(() => this._host.requestUpdate(), ms + 10);
     this._host.requestUpdate();
+    void sent?.then((done) => {
+      if (done || run !== this._run) return;
+      this.clear();
+      this._host.requestUpdate();
+    });
   }
 
   get holding(): boolean {
@@ -50,6 +63,7 @@ export class Pending<T> {
   }
 
   clear(): void {
+    this._run++;
     window.clearTimeout(this._timer);
     this._value = undefined;
   }

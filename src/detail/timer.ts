@@ -1,4 +1,5 @@
 import { LitElement, css, html, nothing, svg } from 'lit';
+import { act } from '../act';
 import { define } from '../define';
 import { icon } from '../icons';
 import type { HassEntity, HomeAssistant } from '../types';
@@ -111,7 +112,7 @@ export class LuxFrameTimerDetail extends LitElement {
   }
 
   private _call(service: string, data: Record<string, unknown> = {}): void {
-    this.hass?.callService('timer', service, { entity_id: this.stateObj!.entity_id, ...data });
+    act(this.hass, 'timer', service, { entity_id: this.stateObj!.entity_id, ...data });
   }
 
   private _start(): void {

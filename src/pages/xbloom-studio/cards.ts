@@ -1,4 +1,5 @@
 import { css, html, nothing, type TemplateResult } from 'lit';
+import { act } from '../../act';
 import '../../confirm-button';
 import { define } from '../../define';
 import '../../fit';
@@ -575,7 +576,7 @@ export class LuxFrameXBloomCard extends StudioBase {
         : html`<div class="opt loaded ${load ? 'needed' : ''}">
             <span class="label">${what}</span>
             <button class="switch" role="switch" aria-checked=${beans} aria-label=${what} ?disabled=${!settable || busy}
-              @click=${() => this.hass?.callService(domain, beans ? 'turn_off' : 'turn_on', { entity_id: this.beansLoaded })}></button>
+              @click=${() => act(this.hass, domain, beans ? 'turn_off' : 'turn_on', { entity_id: this.beansLoaded })}></button>
           </div>`}
       <div class="start">
         <button class="pill on start-brew" ?disabled=${!this._canStart(status)} @click=${() => this._press('button.start_brew')}>
@@ -745,6 +746,7 @@ export class LuxFrameXBloomCard extends StudioBase {
 
       .stages li.active .dots {
         animation: pulse 1.6s ease-in-out infinite;
+        animation-play-state: var(--lf-play, running);
       }
 
       @keyframes pulse {
@@ -896,6 +898,7 @@ export class LuxFrameXBloomCard extends StudioBase {
       .panel.ready {
         --glow: var(--luxframe-xbloom-gold, var(--lf-accent));
         animation: ready-glow 2.4s ease-in-out infinite;
+        animation-play-state: var(--lf-play, running);
       }
 
       @keyframes ready-glow {

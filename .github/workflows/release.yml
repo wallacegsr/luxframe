@@ -27,6 +27,7 @@ jobs:
           node-version: 24
           package-manager-cache: false
       - run: npm ci
+      - run: npm test
       - run: npm run build
       - run: node scripts/release-notes.mjs "$GITHUB_REF_NAME" > "$RUNNER_TEMP/release-notes.md"
       # The notes, then GitHub's "Full Changelog" link below them.

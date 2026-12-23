@@ -1,10 +1,12 @@
 import { LitElement, css, html, nothing } from 'lit';
+import { act } from './act';
 import { define } from './define';
 import { openDetail, resolve } from './entity';
 import { icon } from './icons';
 import './cassette';
 import { deckStyles, deckStatus } from './cassette';
 import { MEDIA, formatTime, mediaPosition, pickPlayer, supports } from './media';
+import { OnScreen } from './on-screen';
 import { Pending, near } from './pending';
 import { controls, cssUrl } from './theme';
 import type { HomeAssistant, MediaStyle, TileSize } from './types';
@@ -37,6 +39,7 @@ export class LuxFrameNowPlaying extends LitElement {
 
   private _volume = new Pending<number>(this);
   private _timer?: number;
+  private _screen = new OnScreen(this, (shown) => shown && this._tickTape());
 
   constructor() {
     super();
@@ -46,9 +49,12 @@ export class LuxFrameNowPlaying extends LitElement {
   connectedCallback(): void {
     super.connectedCallback();
     // The tape's clock and reels move on by themselves while it plays.
-    this._timer = window.setInterval(() => {
-      if (this._cassette && pickPlayer(this.hass, this.entity)?.state === 'playing') this.requestUpdate();
-    }, 1000);
+    this._timer = window.setInterval(() => this._tickTape(), 1000);
+  }
+
+  private _tickTape(): void {
+    if (!this._screen.shown || !this._cassette) return;
+    if (pickPlayer(this.hass, this.entity)?.state === 'playing') this.requestUpdate();
   }
 
   disconnectedCallback(): void {
@@ -61,8 +67,8 @@ export class LuxFrameNowPlaying extends LitElement {
     return this.look === 'cassette' && (this.size === 'm' || this.size === 'l');
   }
 
-  private _call(entityId: string, service: string, data: Record<string, unknown> = {}): void {
-    this.hass?.callService('media_player', service, { entity_id: entityId, ...data });
+  private _call(entityId: string, service: string, data: Record<string, unknown> = {}): Promise<boolean> {
+    return act(this.hass, 'media_player', service, { entity_id: entityId, ...data });
   }
 
   private _openKey(e: KeyboardEvent, entityId: string): void {
@@ -138,8 +144,7 @@ export class LuxFrameNowPlaying extends LitElement {
               ?disabled=${off || !supports(player, MEDIA.VOLUME_SET)}
               @input=${(e: CustomEvent<number>) => this._volume.hold(e.detail)}
               @change=${(e: CustomEvent<number>) => {
-                this._volume.release(e.detail);
-                this._call(id, 'volume_set', { volume_level: e.detail / 100 });
+                this._volume.release(e.detail, this._call(id, 'volume_set', { volume_level: e.detail / 100 }));
               }}
             ></luxframe-slider>
           </div>`;

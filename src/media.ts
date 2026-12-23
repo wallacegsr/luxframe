@@ -1,3 +1,4 @@
+import { act } from './act';
 import type { HassEntity, HomeAssistant } from './types';
 
 /** media_player supported_features bits. */
@@ -220,7 +221,7 @@ export async function massSearch(hass: HomeAssistant, entityId: string, query: s
 
 /** Plays an item, queued the way Music Assistant is set to queue its kind. */
 export function massPlay(hass: HomeAssistant, entityId: string, item: MassItem): Promise<unknown> {
-  return hass.callService('music_assistant', 'play_media', {
+  return act(hass, 'music_assistant', 'play_media', {
     entity_id: entityId,
     media_id: item.uri,
     media_type: item.media_type,
@@ -229,7 +230,7 @@ export function massPlay(hass: HomeAssistant, entityId: string, item: MassItem):
 
 /** Moves what `from` is playing, its queue and all, to `to`. */
 export function massTransfer(hass: HomeAssistant, to: string, from: string): Promise<unknown> {
-  return hass.callService('music_assistant', 'transfer_queue', { entity_id: to, source_player: from, auto_play: true });
+  return act(hass, 'music_assistant', 'transfer_queue', { entity_id: to, source_player: from, auto_play: true });
 }
 
 /** The name of what plays next in a player's queue. */

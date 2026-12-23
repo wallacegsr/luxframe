@@ -131,6 +131,10 @@ const config: LuxFrameConfig = {
   background: params.has('wall') ? "center / cover no-repeat url('./wallpaper.svg')" : undefined,
   // ?tint=artwork tints the glass from what's playing; ?tint=%23a77d58 a color.
   tint: params.get('tint') ?? undefined,
+  // ?doorbell: someone's at the door three seconds after it loads, and again on `ring()`.
+  alerts: params.has('doorbell')
+    ? [{ entity: 'event.front_door_motion', message: 'Someone’s at the door', camera: 'camera.front_door' }]
+    : undefined,
   quick_panel: {
     pinned: ['light.porch', 'lock.front_door', 'scene.movie'],
     dock: [
@@ -678,6 +682,17 @@ if (params.has('xbloom')) {
   addXBloomStudio(hass, (next) => (card.hass = next));
 }
 // ?slow holds Home Assistant's states back a few seconds, to see tiles load.
+if (params.has('doorbell')) {
+  const ring = () => {
+    const at = new Date().toISOString();
+    const id = 'event.front_door_motion';
+    const now = card.hass!;
+    const rung = { ...now.states[id], state: at, last_changed: at, last_updated: at };
+    card.hass = { ...now, states: { ...now.states, [id]: rung } };
+  };
+  Object.assign(window, { ring });
+  setTimeout(ring, 3000);
+}
 if (params.has('slow')) {
   card.hass = { ...hass, states: {} };
   setTimeout(() => (card.hass = hass), 4000);

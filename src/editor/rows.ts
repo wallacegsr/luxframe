@@ -1,0 +1,151 @@
+import { css, html, nothing } from 'lit';
+import { domainOf, resolve } from '../entity';
+import type { HomeAssistant } from '../types';
+
+// Settings as rows on a card, as Customize and an alert's settings show them:
+// a name on the left, and a switch or the choice made on the right.
+
+export interface Choice {
+  value: string;
+  label: string;
+}
+
+/** Something that's on or off. */
+export function switchRow(label: string, on: boolean, set: (on: boolean) => void, note?: string) {
+  return html`<div class="line">
+    <span class="line-text">${label}${note ? html`<span class="sub">${note}</span>` : nothing}</span>
+    <button class="switch" role="switch" aria-checked=${on} aria-label=${label} @click=${() => set(!on)}></button>
+  </div>`;
+}
+
+/** One of a few choices, showing the one chosen; a tap lists the rest. */
+export function selectRow(label: string, options: Choice[], value: string, set: (value: string) => void, note?: string) {
+  return html`<label class="line">
+    <span class="line-text">${label}${note ? html`<span class="sub">${note}</span>` : nothing}</span>
+    <span class="pick">
+      <select @change=${(e: Event) => set((e.target as HTMLSelectElement).value)}>
+        ${options.map((o) => html`<option value=${o.value} .selected=${o.value === value}>${o.label}</option>`)}
+      </select>
+      <span class="chevron" aria-hidden="true">›</span>
+    </span>
+  </label>`;
+}
+
+/** An entity, from the ones that would do. */
+export function entityRow(
+  hass: HomeAssistant | undefined,
+  label: string,
+  value: string | undefined,
+  domains: string[],
+  none: string,
+  set: (id?: string) => void,
+  note?: string,
+) {
+  const ids = Object.keys(hass?.states ?? {})
+    .filter((id) => domains.includes(domainOf(id)))
+    .sort((a, b) => resolve(hass, a).name.localeCompare(resolve(hass, b).name));
+  // One set in YAML that Home Assistant doesn't have still shows.
+  if (value && !ids.includes(value)) ids.unshift(value);
+  return selectRow(
+    label,
+    [{ value: '', label: none }, ...ids.map((id) => ({ value: id, label: resolve(hass, id).name }))],
+    value ?? '',
+    (id) => set(id || undefined),
+    note,
+  );
+}
+
+export const rowStyles = css`
+  /* Settings that belong together, as rows on one card. */
+  .group {
+    border-radius: var(--lf-radius-s);
+    background: var(--lf-control-row);
+  }
+
+  .line {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 56px;
+    padding: 4px 8px 4px 16px;
+    font-size: 17px;
+    box-sizing: border-box;
+  }
+
+  .line + .line {
+    border-top: 1px solid color-mix(in srgb, var(--lf-text) 9%, transparent);
+  }
+
+  .line-text {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .line .sub {
+    display: block;
+    font-size: 13px;
+    color: var(--lf-muted);
+  }
+
+  /* A row whose control goes under its name. */
+  .line.tall {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    padding: 12px 16px;
+  }
+
+  .line .chip {
+    flex: none;
+    margin-right: 6px;
+    font-size: 15px;
+  }
+
+  .line > .switch,
+  .line > input[type='color'] {
+    margin-right: 8px;
+  }
+
+  .line .stepper {
+    background: none;
+  }
+
+  /* The choice made, and a chevron: a tap lists the others. */
+  .pick {
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 62%;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding-right: 8px;
+    color: var(--lf-muted);
+  }
+
+  .pick select {
+    width: auto;
+    min-width: 0;
+    max-width: 100%;
+    min-height: 44px;
+    padding: 0 4px;
+    color: inherit;
+    background: none;
+    text-align: right;
+    text-align-last: right;
+    text-overflow: ellipsis;
+    cursor: pointer;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+
+  .foot {
+    margin: 10px 4px 0;
+  }
+
+  .chevron {
+    flex: none;
+    font-size: 24px;
+    line-height: 1;
+    color: var(--lf-faint);
+  }
+`;

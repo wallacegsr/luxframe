@@ -6,6 +6,23 @@ export function alertOf(raw: string | AlertConfig): AlertConfig {
   return typeof raw === 'string' ? { entity: raw } : raw;
 }
 
+/** An alert as short as it can be written: a bare id when that's all it says. */
+export function compactAlert(alert: AlertConfig): string | AlertConfig {
+  const next = Object.fromEntries(Object.entries(alert).filter(([, v]) => v !== undefined)) as unknown as AlertConfig;
+  return Object.keys(next).length === 1 ? next.entity : next;
+}
+
+/** Things that happen rather than last: their state is the time they last did. */
+const MOMENTS = new Set(['event', 'button', 'input_button']);
+
+export const isMoment = (entity: string): boolean => MOMENTS.has(domainOf(entity));
+
+/** Whether a moment is one its alert is for: any press, or an event of the types it names. */
+export function happened(alert: AlertConfig, s: HassEntity): boolean {
+  if (Number.isNaN(Date.parse(s.state))) return false;
+  return alert.state === undefined || alertStates(alert).includes(String(s.attributes.event_type));
+}
+
 /** The states that raise an alert when it doesn't name its own. */
 function defaultStates(entity: string): string[] {
   switch (domainOf(entity)) {
@@ -43,13 +60,26 @@ function wording(hass: HomeAssistant | undefined, s: HassEntity | undefined, sta
 export function alertWhen(hass: HomeAssistant | undefined, alert: AlertConfig): string {
   const s = hass?.states[alert.entity];
   if (!s) return 'Not found in Home Assistant';
+  if (isMoment(alert.entity)) {
+    if (domainOf(alert.entity) !== 'event') return 'Each time it’s pressed';
+    return alert.state === undefined ? 'Each time it happens' : `Each time: ${alertStates(alert).join(' or ')}`;
+  }
   return `While ${alertStates(alert)
     .map((state) => wording(hass, s, state).toLowerCase())
     .join(' or ')}`;
 }
 
+/** What an alert says: its message, else what it's about and how that stands. */
+export function alertText(hass: HomeAssistant, alert: AlertConfig, s: HassEntity): string {
+  if (alert.message) return alert.message;
+  const { name } = resolve(hass, alert.entity);
+  return isMoment(alert.entity) ? name : `${name} · ${stateLabel(hass, s)}`;
+}
+
 export interface ActiveAlert {
   entity: string;
+  /** What a tap opens in place of the entity: its camera. */
+  camera?: string;
   /** Changes when the alert clears and comes back, so a dismissed one shows again. */
   key: string;
   text: string;
@@ -68,8 +98,9 @@ export function activeAlerts(
     if (!s || !alertStates(alert).includes(s.state)) continue;
     active.push({
       entity: alert.entity,
+      camera: alert.camera,
       key: `${alert.entity}@${s.last_changed}`,
-      text: alert.message ?? `${resolve(hass, alert.entity).name} · ${stateLabel(hass, s)}`,
+      text: alertText(hass, alert, s),
     });
   }
   return active;

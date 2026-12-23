@@ -21,6 +21,10 @@ interface KioskSatellite {
   /** The screen's backlight, 0–1. Missing on old versions. */
   getBrightness?(): Promise<number | null>;
   setBrightness?(level: number): Promise<boolean>;
+  screenOn?(): Promise<boolean>;
+  stopScreensaver?(): Promise<boolean>;
+  /** Holds off the screensaver, and the app's own page turning, while something on the page matters. */
+  setInteractionActive?(active: boolean): Promise<boolean>;
 }
 
 declare global {
@@ -37,6 +41,17 @@ export function onKiosk<T = unknown>(name: string, handler: (detail: T) => void)
   const listener = (e: Event) => handler((e as CustomEvent<T>).detail);
   window.addEventListener(`kiosksatellite:${name}`, listener);
   return () => window.removeEventListener(`kiosksatellite:${name}`, listener);
+}
+
+/** Turns the screen on and ends the screensaver, so what comes up is seen. */
+export function wakeScreen(): void {
+  void kiosk?.screenOn?.();
+  void kiosk?.stopScreensaver?.();
+}
+
+/** Keeps the screensaver away until it's called again with false. */
+export function holdScreen(on: boolean): void {
+  void kiosk?.setInteractionActive?.(on);
 }
 
 export type { KioskTheme, KioskState };

@@ -1,4 +1,5 @@
 import { LitElement, css, html, nothing, type PropertyValues } from 'lit';
+import { act } from '../act';
 import { define } from '../define';
 import { icon } from '../icons';
 import { MEDIA, favoriteButton, formatTime, isMusicAssistant, massUpNext, mediaPosition, supports } from '../media';
@@ -109,9 +110,9 @@ export class LuxFrameMediaDetail extends LitElement {
       .catch(() => undefined);
   }
 
-  private _call(service: string, data: Record<string, unknown> = {}): void {
+  private async _call(service: string, data: Record<string, unknown> = {}): Promise<boolean> {
     const s = this.stateObj;
-    if (s) this.hass?.callService('media_player', service, { entity_id: s.entity_id, ...data });
+    return !!s && act(this.hass, 'media_player', service, { entity_id: s.entity_id, ...data });
   }
 
   // ---- Seeking --------------------------------------------------------------
@@ -149,8 +150,7 @@ export class LuxFrameMediaDetail extends LitElement {
 
   private _seekTo(seconds: number): void {
     const position = Math.round(seconds);
-    this._sought.release(position, SEEK_HOLD_MS);
-    this._call('media_seek', { seek_position: position });
+    this._sought.release(position, this._call('media_seek', { seek_position: position }), SEEK_HOLD_MS);
   }
 
   private _seekKey(e: KeyboardEvent, position: number | undefined): void {
@@ -224,8 +224,7 @@ export class LuxFrameMediaDetail extends LitElement {
             ?disabled=${unavailable}
             @input=${(e: CustomEvent<number>) => this._volume.hold(e.detail)}
             @change=${(e: CustomEvent<number>) => {
-              this._volume.release(e.detail);
-              this._call('volume_set', { volume_level: e.detail / 100 });
+              this._volume.release(e.detail, this._call('volume_set', { volume_level: e.detail / 100 }));
             }}
           ></luxframe-slider>`
         : nothing}
@@ -269,7 +268,7 @@ export class LuxFrameMediaDetail extends LitElement {
           aria-pressed=${faved}
           ?disabled=${!active || faved}
           @click=${() => {
-            this.hass?.callService('button', 'press', { entity_id: heart });
+            act(this.hass, 'button', 'press', { entity_id: heart });
             this._faved = this._song();
           }}
         >

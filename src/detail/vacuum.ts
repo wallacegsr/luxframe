@@ -1,4 +1,5 @@
 import { LitElement, css, html, nothing } from 'lit';
+import { act } from '../act';
 import { define } from '../define';
 import { stateLabel } from '../entity';
 import { icon } from '../icons';
@@ -39,7 +40,7 @@ export const isCleaning = (s: HassEntity | undefined) => s?.state === 'cleaning'
 export function startOrPause(hass: HomeAssistant | undefined, s: HassEntity): void {
   const features = s.attributes.supported_features ?? 0;
   const service = s.state === 'cleaning' ? (features & PAUSE ? 'pause' : 'stop') : 'start';
-  hass?.callService('vacuum', service, { entity_id: s.entity_id });
+  act(hass, 'vacuum', service, { entity_id: s.entity_id });
 }
 
 /**
@@ -56,7 +57,7 @@ export class LuxFrameVacuumDetail extends LitElement {
   declare stateObj?: HassEntity;
 
   private _call(service: string, data: Record<string, unknown> = {}): void {
-    this.hass?.callService('vacuum', service, { entity_id: this.stateObj!.entity_id, ...data });
+    act(this.hass, 'vacuum', service, { entity_id: this.stateObj!.entity_id, ...data });
   }
 
   protected render() {

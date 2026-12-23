@@ -1,4 +1,5 @@
 import { LitElement, css, html, nothing } from 'lit';
+import { act } from '../act';
 import { define } from '../define';
 import { stateLabel } from '../entity';
 import { icon, type IconName } from '../icons';
@@ -75,7 +76,7 @@ export class LuxFrameAlarmDetail extends LitElement {
 
   private _send(action: Mode | 'disarm', code?: string): void {
     const service = action === 'disarm' ? 'alarm_disarm' : `alarm_arm_${action}`;
-    this.hass?.callService('alarm_control_panel', service, {
+    act(this.hass, 'alarm_control_panel', service, {
       entity_id: this.stateObj!.entity_id,
       ...(code ? { code } : {}),
     });

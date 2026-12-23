@@ -1,4 +1,5 @@
 import { LitElement, css, html, nothing } from 'lit';
+import { act } from '../act';
 import { define } from '../define';
 import { openDetail } from '../entity';
 import { icon } from '../icons';
@@ -68,10 +69,11 @@ export class LuxFrameMediaSpeakers extends LitElement {
   private _toggle(id: string, joined: boolean): void {
     const current = this.player ? this.hass?.states[this.player] : undefined;
     if (!this.hass || !current) return;
-    this._pending(this._joins, id).release(!joined, JOIN_HOLD_MS);
-    if (joined) this.hass.callService('media_player', 'unjoin', { entity_id: id });
-    // A group takes new speakers through its leader, which Home Assistant lists first.
-    else this.hass.callService('media_player', 'join', { entity_id: groupOf(current)[0], group_members: [id] });
+    const sent = joined
+      ? act(this.hass, 'media_player', 'unjoin', { entity_id: id })
+      : // A group takes new speakers through its leader, which Home Assistant lists first.
+        act(this.hass, 'media_player', 'join', { entity_id: groupOf(current)[0], group_members: [id] });
+    this._pending(this._joins, id).release(!joined, sent, JOIN_HOLD_MS);
   }
 
   private _move(id: string): void {
@@ -131,8 +133,10 @@ export class LuxFrameMediaSpeakers extends LitElement {
               .valueText=${`${volume}%`}
               @input=${(e: CustomEvent<number>) => volumes.hold(e.detail)}
               @change=${(e: CustomEvent<number>) => {
-                volumes.release(e.detail);
-                this.hass?.callService('media_player', 'volume_set', { entity_id: id, volume_level: e.detail / 100 });
+                volumes.release(
+                  e.detail,
+                  act(this.hass, 'media_player', 'volume_set', { entity_id: id, volume_level: e.detail / 100 }),
+                );
               }}
             ></luxframe-slider>
           </div>`

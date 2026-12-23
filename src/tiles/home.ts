@@ -1,4 +1,5 @@
 import { css, html, nothing, svg } from 'lit';
+import { act } from '../act';
 import { entitiesInArea, fetchTodo, findArea, type TodoItem } from '../data';
 import { define } from '../define';
 import { domainOf, openDetail, openView } from '../entity';
@@ -173,19 +174,26 @@ export class LuxFrameTodoTile extends SizedTile {
     const key = s ? `${s.entity_id}|${s.state}|${s.last_changed ?? ''}` : '';
     if (key && key !== this._seen) {
       this._seen = key;
-      fetchTodo(this.hass, s!.entity_id)
-        .then((items) => (this._items = items))
-        .catch(() => (this._items = []));
+      this._load();
     }
+  }
+
+  private _load(): void {
+    fetchTodo(this.hass, this.config!.entity)
+      .then((items) => (this._items = items))
+      .catch(() => (this._items = []));
   }
 
   private _complete(item: TodoItem, e: Event): void {
     e.stopPropagation();
     this._items = this._items?.filter((i) => i.uid !== item.uid);
-    this.hass?.callService('todo', 'update_item', {
+    void act(this.hass, 'todo', 'update_item', {
       entity_id: this.config!.entity,
       item: item.uid,
       status: 'completed',
+    }).then((done) => {
+      // Still to do: ask for the list again, so the item comes back where it was.
+      if (!done) this._load();
     });
   }
 
@@ -336,7 +344,7 @@ export class LuxFrameRoomTile extends SizedTile {
     const on = lights.filter((s) => s.state === 'on');
     const target = on.length ? on : lights;
     if (!target.length) return;
-    this.hass?.callService('light', on.length ? 'turn_off' : 'turn_on', {
+    act(this.hass, 'light', on.length ? 'turn_off' : 'turn_on', {
       entity_id: target.map((s) => s.entity_id),
     });
   }

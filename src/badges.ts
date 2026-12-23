@@ -1,9 +1,11 @@
 import { LitElement, css, html, nothing } from 'lit';
+import { act } from './act';
 import { conditionsMet } from './conditions';
 import { COUNTS, countLabel, counted, isCountKind } from './counts';
 import { findArea } from './data';
 import { define } from './define';
 import { domainOf, isActive, isGuardedCover, openDetail, openView, resolve, stateLabel, tapAction } from './entity';
+import { Hold } from './gesture';
 import { isIconFile, ownIcon, stateIcon } from './icon';
 import { icon } from './icons';
 import { isLoading } from './skeleton';
@@ -52,15 +54,26 @@ export function hasTitleBar(page: PageConfig): boolean {
 
 /** A page's badges in order: a room's sensors, the page's own, then the frame's. */
 export function badgeItems(page: PageConfig, config: LuxFrameConfig): BadgeItem[] {
-  if (!hasTitleBar(page)) return [];
+  if (!hasTitleBar(page)) return NONE;
+  const kept = worked.get(page);
+  if (kept && kept.frame === config.badges) return kept.items;
   const own = ('badges' in page && page.badges) || [];
   const sensors = page.type === 'room' ? (page.sensors ?? []) : [];
-  return [
+  const items = [
     ...sensors.map((entity, index) => ({ badge: { entity }, scope: 'fixed' as const, index })),
     ...own.map((b, index) => ({ badge: normalizeBadge(b), scope: 'page' as const, index })),
     ...(config.badges ?? []).map((b, index) => ({ badge: normalizeBadge(b), scope: 'frame' as const, index })),
   ];
+  worked.set(page, { frame: config.badges, items });
+  return items;
 }
+
+const NONE: BadgeItem[] = [];
+/**
+ * Each page's badges as last worked out. The same list every time, so a page
+ * isn't redrawn for a new one that says the same.
+ */
+const worked = new WeakMap<PageConfig, { frame: LuxFrameConfig['badges']; items: BadgeItem[] }>();
 
 /** "29 minutes ago", "in 2 hours": how Home Assistant's badges give a time. */
 export function relativeTime(hass: HomeAssistant | undefined, iso: string | undefined, now = Date.now()): string {
@@ -137,9 +150,6 @@ export function shortState(hass: HomeAssistant | undefined, stateObj: HassEntity
   return stateLabel(hass, stateObj);
 }
 
-/** Holding a badge this long starts editing, as holding a tile does. */
-const HOLD_MS = 1000;
-const HOLD_TOLERANCE = 10;
 const DONE_MS = 1200;
 /** How often times like "29 minutes ago" move on. */
 const TICK_MS = 30_000;
@@ -169,8 +179,11 @@ export class LuxFrameBadges extends LitElement {
   declare _now: number;
   private _tick?: number;
 
-  private _holdTimer?: number;
-  private _holdAt?: { x: number; y: number };
+  /** Holding a badge starts editing, as holding a tile does. */
+  private _hold = new Hold(() => {
+    this._held = true;
+    this._fire('luxframe-edit-start');
+  });
   private _held = false;
   private _doneTimer?: number;
 
@@ -189,7 +202,7 @@ export class LuxFrameBadges extends LitElement {
   disconnectedCallback(): void {
     super.disconnectedCallback();
     window.clearInterval(this._tick);
-    window.clearTimeout(this._holdTimer);
+    this._hold.cancel();
     window.clearTimeout(this._doneTimer);
   }
 
@@ -201,23 +214,15 @@ export class LuxFrameBadges extends LitElement {
     // The badge keeps its hold to itself, so the release isn't also a tap.
     e.stopPropagation();
     this._held = false;
-    window.clearTimeout(this._holdTimer);
-    if (this.editing || e.button !== 0) return;
-    this._holdAt = { x: e.clientX, y: e.clientY };
-    this._holdTimer = window.setTimeout(() => {
-      this._held = true;
-      this._fire('luxframe-edit-start');
-    }, HOLD_MS);
+    if (!this.editing && e.button === 0) this._hold.down(e);
   }
 
   private _move(e: PointerEvent): void {
-    const at = this._holdAt;
-    if (at && Math.hypot(e.clientX - at.x, e.clientY - at.y) > HOLD_TOLERANCE) this._up();
+    this._hold.move(e);
   }
 
   private _up(): void {
-    window.clearTimeout(this._holdTimer);
-    this._holdAt = undefined;
+    this._hold.cancel();
   }
 
   private _tap(item: BadgeItem): void {
@@ -244,30 +249,33 @@ export class LuxFrameBadges extends LitElement {
     if (badge.action) {
       const [domain, service] = badge.action.split('.');
       if (!domain || !service) return;
-      const data = { ...(badge.data ?? {}) };
+      const data: Record<string, unknown> = { ...badge.data };
       if (badge.entity && data.entity_id === undefined) data.entity_id = badge.entity;
-      hass.callService(domain, service, data);
-      return this._flash(item);
+      return this._flash(item, act(hass, domain, service, data));
     }
     if (!badge.entity) return;
     const domain = domainOf(badge.entity);
     if (domain === 'button' || domain === 'input_button') {
-      hass.callService(domain, 'press', { entity_id: badge.entity });
-      return this._flash(item);
+      return this._flash(item, act(hass, domain, 'press', { entity_id: badge.entity }));
     }
     if (domain === 'scene' || domain === 'script') {
-      tapAction(hass, stateObj);
-      return this._flash(item);
+      const sent = tapAction(hass, stateObj);
+      if (sent) this._flash(item, sent);
+      return;
     }
     const guarded = domain === 'lock' || (stateObj && isGuardedCover(stateObj));
     if (badge.tap === 'toggle' && !guarded && tapAction(hass, stateObj)) return;
     openDetail(this, badge.entity);
   }
 
-  private _flash(item: BadgeItem): void {
+  /** Says "Done" on a badge, and takes it back if it wasn't. */
+  private _flash(item: BadgeItem, sent: Promise<boolean>): void {
     window.clearTimeout(this._doneTimer);
     this._done = item;
     this._doneTimer = window.setTimeout(() => (this._done = undefined), DONE_MS);
+    void sent.then((done) => {
+      if (!done && this._done === item) this._done = undefined;
+    });
   }
 
   /** "3 lights on", tinted the color of what it counts. */

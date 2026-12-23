@@ -1,5 +1,6 @@
 import { LitElement, css, html, svg } from 'lit';
 import { define } from '../define';
+import { OnScreen } from '../on-screen';
 import { glass, tileBase } from '../theme';
 import { formatDate, formatTime, onMinute } from '../time';
 import type { HomeAssistant, TileSize } from '../types';
@@ -39,11 +40,25 @@ const TICKS = Array.from({ length: 12 }, (_, i) => i * 30);
  * The second hand is a CSS animation, so it costs no script per second.
  */
 export class LuxFrameAnalogClockTile extends MinuteTile {
+  /** Off screen the second hand stops, and starts again at the right second. */
+  private _screen = new OnScreen(this, () => this.requestUpdate());
+  /**
+   * How far round the minute the second hand began. Set once each time it
+   * starts: the animation counts on from there, so changing it as the clock
+   * redraws would push the hand ahead.
+   */
+  private _began?: number;
+
+  disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this._began = undefined;
+  }
+
   protected render() {
     const now = new Date();
     const minutes = now.getMinutes() + now.getSeconds() / 60;
     const hours = (now.getHours() % 12) + minutes / 60;
-    const secondsDelay = -(now.getSeconds() + now.getMilliseconds() / 1000);
+    this._began = this._screen.shown ? (this._began ?? now.getSeconds() + now.getMilliseconds() / 1000) : undefined;
 
     return html`
       <div class="tile" role="img" aria-label=${formatTime(this.hass, now)}>
@@ -55,7 +70,7 @@ export class LuxFrameAnalogClockTile extends MinuteTile {
           <line x1="50" y1="50" x2="50" y2="27" class="hour" transform="rotate(${hours * 30} 50 50)" />
           <line x1="50" y1="50" x2="50" y2="12" class="minute"
             transform="rotate(${minutes * 6} 50 50)" />
-          <g class="second" style="animation-delay: ${secondsDelay}s">
+          <g class="second ${this._began === undefined ? '' : 'going'}" style="animation-delay: -${this._began ?? 0}s">
             <line x1="50" y1="58" x2="50" y2="10" />
           </g>
           <circle cx="50" cy="50" r="2.4" class="pin" />
@@ -103,6 +118,9 @@ export class LuxFrameAnalogClockTile extends MinuteTile {
 
       .second {
         transform-origin: 50px 50px;
+      }
+
+      .second.going {
         animation: sweep 60s linear infinite;
       }
 

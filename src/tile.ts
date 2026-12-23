@@ -1,6 +1,7 @@
 import { LitElement, css, html, nothing } from 'lit';
 import { define } from './define';
 import {
+  asIf,
   domainOf,
   isActive,
   isMomentary,
@@ -10,20 +11,22 @@ import {
   openDetail,
   resolve,
   runScene,
-  setLevel,
   stateLabel,
   tapAction,
+  togglesAtOnce,
   trackedOn,
 } from './entity';
+import { Hold, strayed } from './gesture';
 import { stateIcon } from './icon';
+import { LevelSetter } from './live';
 import { Pending } from './pending';
 import { pickPicture, pictureStyles, renderPictures } from './picture';
 import { isLoading } from './skeleton';
 import { glass, tileBase } from './theme';
 import type { EntityRef, HassEntity, HomeAssistant, TileSize } from './types';
 
-const HOLD_MS = 1000;
-const MOVE_TOLERANCE = 10;
+/** A tap shows as pressed for at least this long, however quick it was. */
+const PRESS_MS = 120;
 
 type Region = 'icon' | 'body';
 
@@ -31,7 +34,7 @@ type Region = 'icon' | 'body';
  * One entity as a glass tile: icon centered over the name and its area.
  *   - tap the icon: toggle it (scenes and scripts run from anywhere on the tile)
  *   - tap anywhere else: open its detail view
- *   - drag up or down on a light, shade or fan: set its level
+ *   - drag up or down on a light, shade or fan: set its level; a light dims as it goes
  *   - hold: fires `luxframe-hold`; a grid page starts editing, otherwise details
  * A sideways swipe is left to the frame, which turns the page.
  *
@@ -46,6 +49,7 @@ export class LuxFrameTile extends LitElement {
     subtitle: {},
     toggles: { type: Boolean, reflect: true },
     _flash: { state: true },
+    _pressed: { state: true },
   };
 
   declare hass?: HomeAssistant;
@@ -56,8 +60,13 @@ export class LuxFrameTile extends LitElement {
   /** A light switch: a tap anywhere toggles it, rather than opening details. */
   declare toggles: boolean;
   declare _flash: boolean;
+  /** A finger is on it, and may still be tapping or holding. */
+  declare _pressed: boolean;
 
+  /** One finger's press. A second finger ends it: two aren't a tap, a hold or a drag. */
   private _press?: {
+    id: number;
+    at: number;
     x: number;
     y: number;
     region: Region;
@@ -65,11 +74,18 @@ export class LuxFrameTile extends LitElement {
     level: number;
     height: number;
     dragging: boolean;
-    held: boolean;
-    timer: number;
   };
+  private _hold = new Hold(() => {
+    this._press = undefined;
+    this._pressed = false;
+    // A grid page claims the hold to start editing; elsewhere it opens details.
+    const hold = new CustomEvent('luxframe-hold', { bubbles: true, composed: true, cancelable: true });
+    if (this.dispatchEvent(hold)) this._detail();
+  });
   /** The level being dragged to, then held until the device reports it. */
-  private _level = new Pending<number>(this);
+  private _level = new LevelSetter(this, () => this.hass);
+  /** On or off as just tapped, until the device says so. */
+  private _on = new Pending<boolean>(this);
 
   constructor() {
     super();
@@ -77,6 +93,12 @@ export class LuxFrameTile extends LitElement {
     this.subtitle = 'area';
     this.toggles = false;
     this._flash = false;
+    this._pressed = false;
+  }
+
+  disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this._cancel();
   }
 
   private get _stateObj(): HassEntity | undefined {
@@ -84,77 +106,73 @@ export class LuxFrameTile extends LitElement {
   }
 
   private _down(e: PointerEvent): void {
-    if (e.button !== 0) return;
+    if (e.button !== 0 || this._press?.dragging) return;
+    if (!this._hold.down(e)) return this._cancel();
     const icon = this.renderRoot.querySelector('.icon');
     const tile = e.currentTarget as HTMLElement;
-    const press = {
+    this._pressed = true;
+    this._press = {
+      id: e.pointerId,
+      at: e.timeStamp,
       x: e.clientX,
       y: e.clientY,
-      region: (icon && e.composedPath().includes(icon) ? 'icon' : 'body') as Region,
+      region: icon && e.composedPath().includes(icon) ? 'icon' : 'body',
       startLevel: levelOf(this._stateObj),
       level: 0,
       height: tile.getBoundingClientRect().height,
       dragging: false,
-      held: false,
-      timer: 0,
     };
-    press.timer = window.setTimeout(() => {
-      press.held = true;
-      // A grid page claims the hold to start editing; elsewhere it opens details.
-      const hold = new CustomEvent('luxframe-hold', { bubbles: true, composed: true, cancelable: true });
-      if (this.dispatchEvent(hold)) this._detail();
-    }, HOLD_MS);
-    this._press = press;
   }
 
   private _move(e: PointerEvent): void {
     const press = this._press;
-    if (!press) return;
+    if (!press || press.id !== e.pointerId) return;
     const dx = e.clientX - press.x;
     const dy = e.clientY - press.y;
+    const stateObj = this._stateObj;
 
     if (!press.dragging) {
-      if (Math.hypot(dx, dy) <= MOVE_TOLERANCE) return;
-      window.clearTimeout(press.timer);
-      if (press.startLevel === null || press.held || Math.abs(dy) < Math.abs(dx)) {
-        this._press = undefined;
-        return;
-      }
+      if (!strayed(press, e)) return;
+      if (press.startLevel === null || !stateObj || Math.abs(dy) < Math.abs(dx)) return this._cancel();
+      this._hold.cancel();
+      this._pressed = false;
       press.dragging = true;
       (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
     }
     // A full-height drag sweeps the whole range.
     const level = press.startLevel! - (dy / press.height) * 100;
     press.level = Math.round(Math.max(0, Math.min(100, level)));
-    this._level.hold(press.level);
+    if (stateObj) this._level.drag(stateObj, press.level);
   }
 
-  private _up(): void {
+  private _up(e: PointerEvent): void {
     const press = this._press;
-    if (!press) return;
-    window.clearTimeout(press.timer);
+    if (!press || press.id !== e.pointerId) return;
+    this._hold.cancel();
     this._press = undefined;
 
     if (press.dragging) {
       const stateObj = this._stateObj;
-      if (this.hass && stateObj) {
-        setLevel(this.hass, stateObj, press.level);
-        this._level.release(press.level);
-      } else {
-        this._level.clear();
-      }
+      if (stateObj) this._level.drop(stateObj, press.level);
+      else this._level.clear();
       return;
     }
-    if (!press.held) this._tap(press.region);
+    // A quick tap still shows it was felt.
+    window.setTimeout(() => (this._pressed = !!this._press), Math.max(0, PRESS_MS - (e.timeStamp - press.at)));
+    this._tap(press.region);
   }
 
+  /** The press came to nothing: the finger moved off to swipe, or another joined it. */
   private _cancel(): void {
-    if (this._press) window.clearTimeout(this._press.timer);
-    if (this._press?.dragging) {
-      this._level.clear();
-      this.requestUpdate();
-    }
+    const press = this._press;
+    this._hold.cancel();
     this._press = undefined;
+    this._pressed = false;
+    if (press?.dragging) this._level.cancel(this._stateObj, press.startLevel ?? 0);
+  }
+
+  private _gone(e: PointerEvent): void {
+    if (this._press?.id === e.pointerId) this._cancel();
   }
 
   /** Its own options, when it's given as an object rather than an id. */
@@ -170,14 +188,30 @@ export class LuxFrameTile extends LitElement {
   }
 
   private _tap(region: Region): void {
+    const { hass } = this;
     const stateObj = this._stateObj;
     if (region === 'body' && !isMomentary(stateObj) && !this.toggles) return this._detail();
     const tracking = this._tracking(stateObj);
-    if (this.hass && stateObj && tracking) runScene(this.hass, stateObj.entity_id, tracking);
-    else if (!this.hass || !tapAction(this.hass, stateObj)) return this._detail();
+    if (hass && stateObj && tracking) {
+      runScene(hass, stateObj.entity_id, tracking);
+    } else {
+      // Off again when it's tapped twice before the device has answered.
+      const on = !isActive(this._shown(stateObj));
+      const sent = hass && tapAction(hass, stateObj);
+      if (!sent) return this._detail();
+      this._level.clear();
+      // What can be shown at once is; anything else flashes, to say it's been asked for.
+      if (togglesAtOnce(stateObj)) return this._on.release(on, sent);
+    }
     this._level.clear();
     this._flash = true;
     window.setTimeout(() => (this._flash = false), 350);
+  }
+
+  /** Its state as it was just tapped on or off, else as it's reported. */
+  private _shown(stateObj: HassEntity | undefined): HassEntity | undefined {
+    const on = stateObj && togglesAtOnce(stateObj) ? this._on.get(isActive(stateObj)) : undefined;
+    return stateObj && on !== undefined ? asIf(stateObj, on) : stateObj;
   }
 
   /** Its controls: in a popover beside the tile when they fit in one, else the detail view. */
@@ -195,8 +229,9 @@ export class LuxFrameTile extends LitElement {
     if (!this.entity) return nothing;
     // Before Home Assistant's states arrive, its shape rather than "Not found".
     if (isLoading(this.hass)) return html`<luxframe-skeleton></luxframe-skeleton>`;
-    const { name, icon, area, stateObj } = resolve(this.hass, this.entity);
-    const shownLevel = this._level.get(levelOf(stateObj) ?? undefined);
+    const { name, icon, area, stateObj: reported } = resolve(this.hass, this.entity);
+    const stateObj = this._shown(reported);
+    const shownLevel = this._level.get(levelOf(reported));
     const level = shownLevel ?? levelOf(stateObj);
     // A scene that stays on is on while what tracks it is.
     const tracked = trackedOn(this.hass, this._tracking(stateObj));
@@ -234,7 +269,7 @@ export class LuxFrameTile extends LitElement {
 
     return html`
       <div
-        class="tile glass ${active ? 'active' : ''} ${this._flash ? 'flash' : ''} ${photo ? 'pictured' : ''} ${stateObj
+        class="tile glass ${active ? 'active' : ''} ${this._pressed || this._flash ? 'pressed' : ''} ${photo ? 'pictured' : ''} ${stateObj
           ? ''
           : 'missing'}"
         style="touch-action: ${levelOf(stateObj) === null ? 'pan-x pan-y' : 'pan-x'}; --tile-color: ${kindColor(stateObj?.entity_id)}"
@@ -243,7 +278,7 @@ export class LuxFrameTile extends LitElement {
         @pointerdown=${this._down}
         @pointermove=${this._move}
         @pointerup=${this._up}
-        @pointercancel=${this._cancel}
+        @pointercancel=${this._gone}
         @lostpointercapture=${this._up}
         @contextmenu=${(e: Event) => e.preventDefault()}
       >
@@ -300,7 +335,7 @@ export class LuxFrameTile extends LitElement {
           transform var(--lf-fast);
       }
 
-      .tile.flash {
+      .tile.pressed {
         transform: scale(0.96);
       }
 
@@ -349,6 +384,7 @@ export class LuxFrameTile extends LitElement {
 
       .icon.spin > * {
         animation: spin var(--spin, 2s) linear infinite;
+        animation-play-state: var(--lf-play, running);
       }
 
       /* A cut-out picture in place of the icon, larger than an icon. */

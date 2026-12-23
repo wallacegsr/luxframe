@@ -249,6 +249,7 @@ export class LuxFrameCassette extends LitElement {
       width: 11cqw;
       height: 11cqw;
       animation: turn 2.6s linear infinite;
+      animation-play-state: var(--lf-play, running);
       animation-play-state: paused;
     }
 

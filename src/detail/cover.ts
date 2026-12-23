@@ -1,9 +1,10 @@
 import { LitElement, html, nothing, svg } from 'lit';
+import { act } from '../act';
 import '../confirm-button';
 import { define } from '../define';
-import { isGuardedCover, kindColor, setLevel, stateLabel } from '../entity';
+import { isGuardedCover, kindColor, stateLabel } from '../entity';
 import { stateIcon } from '../icon';
-import { Pending, near } from '../pending';
+import { LevelSetter } from '../live';
 import type { HassEntity, HomeAssistant } from '../types';
 import { detailStyles } from './styles';
 
@@ -38,16 +39,11 @@ export class LuxFrameCoverDetail extends LitElement {
   declare hass?: HomeAssistant;
   declare stateObj?: HassEntity;
 
-  private _position = new Pending<number>(this);
+  private _position = new LevelSetter(this, () => this.hass);
 
   private _call(service: string): void {
     this._position.clear();
-    this.hass?.callService('cover', service, { entity_id: this.stateObj!.entity_id });
-  }
-
-  private _setPosition(value: number): void {
-    this._position.release(value);
-    if (this.hass && this.stateObj) setLevel(this.hass, this.stateObj, value);
+    act(this.hass, 'cover', service, { entity_id: this.stateObj!.entity_id });
   }
 
   private _renderGuarded(s: HassEntity) {
@@ -84,7 +80,7 @@ export class LuxFrameCoverDetail extends LitElement {
     const unavailable = s.state === 'unavailable';
     const reported: number | undefined =
       typeof a.current_position === 'number' ? a.current_position : undefined;
-    const position = reported === undefined ? undefined : (this._position.get(reported, near(1)) ?? reported);
+    const position = reported === undefined ? undefined : (this._position.get(reported) ?? reported);
     const status = unavailable
       ? 'Unavailable'
       : position === undefined
@@ -106,8 +102,8 @@ export class LuxFrameCoverDetail extends LitElement {
               label="Position"
               .valueText=${status}
               ?disabled=${unavailable}
-              @input=${(e: CustomEvent<number>) => this._position.hold(e.detail)}
-              @change=${(e: CustomEvent<number>) => this._setPosition(e.detail)}
+              @input=${(e: CustomEvent<number>) => this._position.drag(s, e.detail)}
+              @change=${(e: CustomEvent<number>) => this._position.drop(s, e.detail)}
             ></luxframe-slider>`
           : html`<div class="orb glass ${s.state === 'closed' ? '' : 'on'}" style="--tile-color: ${kindColor(s.entity_id)}" aria-hidden="true">
               ${stateIcon(this.hass, s, undefined, 'S')}

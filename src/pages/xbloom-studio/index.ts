@@ -1,4 +1,5 @@
 import { css, html, nothing, type PropertyValues } from 'lit';
+import { act } from '../../act';
 import { define } from '../../define';
 import { icon } from '../../icons';
 import '../grid';
@@ -173,7 +174,7 @@ export class LuxFrameXBloomStudio extends StudioBase {
     const domain = id?.split('.')[0];
     if (!id || !this.hass || (domain !== 'input_boolean' && domain !== 'switch')) return;
     if (this.hass.states[id]?.state !== 'on') return;
-    void this.hass.callService(domain, 'turn_off', { entity_id: id });
+    void act(this.hass, domain, 'turn_off', { entity_id: id });
   }
 
   private _show(tab: Tab): void {

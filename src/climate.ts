@@ -92,7 +92,7 @@ export class TempSetter {
 
   constructor(
     host: ReactiveControllerHost,
-    private readonly _send: (value: number) => void,
+    private readonly _send: (value: number) => Promise<boolean>,
   ) {
     this._pending = new Pending(host);
   }
@@ -114,8 +114,7 @@ export class TempSetter {
     this._pending.hold(next);
     window.clearTimeout(this._timer);
     this._timer = window.setTimeout(() => {
-      this._pending.release(next);
-      this._send(next);
+      this._pending.release(next, this._send(next));
     }, SEND_AFTER_MS);
   }
 }
