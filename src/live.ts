@@ -1,5 +1,6 @@
 import type { ReactiveControllerHost } from 'lit';
 import { domainOf, setLevel } from './entity';
+import { isShut } from './guard';
 import { Pending, near } from './pending';
 import type { HassEntity, HomeAssistant } from './types';
 
@@ -98,7 +99,8 @@ export class LevelSetter {
   drag(stateObj: HassEntity, level: number): void {
     if (!this.holding) {
       this._to = stateObj;
-      this._follows = domainOf(stateObj.entity_id) === 'light' && dimsLive(this._host);
+      // One the PIN is for waits too: the keypad mustn't come up under a finger.
+      this._follows = domainOf(stateObj.entity_id) === 'light' && !isShut(stateObj.entity_id) && dimsLive(this._host);
     }
     this._pending.hold(level);
     // Off waits for the finger to lift: a light dragged through zero on its way up shouldn't go out.

@@ -698,6 +698,13 @@ export interface LuxFrameConfig {
    */
   lock_editing?: boolean;
   /**
+   * 4 to 8 digits, in quotes, asked for before editing and before using any
+   * of `pin_entities`.
+   */
+  pin?: string | number;
+  /** The devices, scenes and scripts that ask for the `pin` before they're used, wherever they are. */
+  pin_entities?: string[];
+  /**
    * How to move between pages besides swiping: `dots` (default) along the
    * bottom, a `bar` of each page's icon and name, or a bar of `icons` alone.
    */

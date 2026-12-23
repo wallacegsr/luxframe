@@ -26,6 +26,11 @@ So what a wall tablet can do is up to the user it's signed in as:
 - **`lock_editing` isn't a lock on the house.** It stops a passer-by who holds
   a tile from rearranging the dashboard. It doesn't limit what the tiles
   control, and someone who can type an address can get past it.
+- **Neither is `pin`.** It keeps children and guests from editing and from the
+  devices you choose, on LuxFrame's own controls. It's kept as plain text in
+  the dashboard's config, which every Home Assistant user who can open the
+  dashboard can read, and Home Assistant never checks it. Don't use a PIN that
+  opens anything else.
 - **An alarm asks for its code** when Home Assistant says it has one. A lock
-  asks only for a second tap, so leave a door off a tablet a visitor can reach
-  if they shouldn't open it.
+  asks only for a second tap, and the `pin` if you list it there, so leave a
+  door off a tablet a visitor can reach if they mustn't open it.

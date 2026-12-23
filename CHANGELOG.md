@@ -6,6 +6,19 @@ All notable changes to LuxFrame are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- A PIN, under **Customize → Locks**: the frame asks for it before anyone
+  edits the dashboard, and before using the devices you choose, wherever they
+  are. It's for children and guests rather than burglars; the README says what
+  it doesn't cover.
+- **Ask for the PIN** in a tile's settings, once a PIN is set.
+
+### Changed
+
+- **Lock editing** has moved from **Customize → Pages** to **Customize →
+  Locks**.
+
 ## [0.28.0] - 2026-12-23
 
 ### Added

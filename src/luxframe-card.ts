@@ -5,18 +5,21 @@ import { define } from './define';
 import { hasPopover, type Anchor } from './detail/popover';
 import { starterPages } from './editor/layout';
 import { clearLocal, describe, loadLocal, save, stableJson } from './editor/store';
-import { openMoreInfo, type DetailView } from './entity';
+import { openMoreInfo, resolve, type DetailView } from './entity';
 import { Calls, type Call } from './frame/calls';
 import './frame/camera-popup';
 import { checkConfig } from './frame/check';
 import { FrameEditor, type EditorHost } from './frame/editor';
 import { PageFeed } from './frame/feed';
+import './frame/keypad';
 import { LayerGuard } from './frame/layers';
 import { editingLocked } from './frame/lock';
 import { cornerStyle, frameScale, pageStyle } from './frame/look';
+import { PinLock } from './frame/pin';
 import { QuickPull } from './frame/pull';
 import { frameStyles } from './frame/styles';
 import { Hold } from './gesture';
+import { permit } from './guard';
 import { icon } from './icons';
 import { holdScreen, kiosk, onKiosk, wakeScreen, type KioskTheme } from './kiosk';
 import { artworkUrl, pickPlayer } from './media';
@@ -142,6 +145,8 @@ export class LuxFrameCard extends LitElement implements EditorHost {
     // It's being watched already.
     if (this._detail?.entityId === call.camera) this._calls.dismiss(call.key);
   });
+  /** Asked for before editing, and before using the devices it's for. */
+  private _pin = new PinLock(this);
   /** A camera is up, so the kiosk's screensaver is being held off. */
   private _holding = false;
   private _pulls = new QuickPull({
@@ -243,6 +248,7 @@ export class LuxFrameCard extends LitElement implements EditorHost {
     this.addEventListener('keydown', this._onKey);
     this.addEventListener('luxframe-open-detail', this._onOpenDetail);
     this.addEventListener('luxframe-edit-start', this._startEditing);
+    this.addEventListener('hass-more-info', this._onMoreInfo);
     this.addEventListener('luxframe-goto', this._onGoto);
     this.addEventListener('luxframe-badge-edit', this._onBadgeEdit);
     this.addEventListener('luxframe-badge-add', this._onBadgeAdd);
@@ -265,6 +271,7 @@ export class LuxFrameCard extends LitElement implements EditorHost {
     this.removeEventListener('keydown', this._onKey);
     this.removeEventListener('luxframe-open-detail', this._onOpenDetail);
     this.removeEventListener('luxframe-edit-start', this._startEditing);
+    this.removeEventListener('hass-more-info', this._onMoreInfo);
     this.removeEventListener('luxframe-goto', this._onGoto);
     this.removeEventListener('luxframe-badge-edit', this._onBadgeEdit);
     this.removeEventListener('luxframe-badge-add', this._onBadgeAdd);
@@ -320,6 +327,7 @@ export class LuxFrameCard extends LitElement implements EditorHost {
   }
 
   protected willUpdate(changed: PropertyValues): void {
+    if (changed.has('_config')) this._pin.configure(this._config);
     if (changed.has('hass') || changed.has('_config')) this._calls.watch(this.hass, this._config?.alerts);
   }
 
@@ -507,6 +515,7 @@ export class LuxFrameCard extends LitElement implements EditorHost {
     this._popover = undefined;
     this._quick = false;
     this._assist = false;
+    this._pin.shutNow();
     this.goTo(this._homeIndex, smooth);
   }
 
@@ -563,7 +572,19 @@ export class LuxFrameCard extends LitElement implements EditorHost {
     openMoreInfo(this, e.detail.entityId);
   }
 
+  /** Home Assistant's own dialog works a device too, so it waits for the PIN as well. */
+  private _onMoreInfo = (e: Event): void => {
+    const { detail } = e as CustomEvent<{ entityId?: string | null }>;
+    const asked = this.hass && detail?.entityId ? permit(this.hass, '', { entity_id: detail.entityId }) : undefined;
+    if (!asked) return;
+    e.stopImmediatePropagation();
+    void asked.then((given) => {
+      if (given) this.dispatchEvent(new CustomEvent('hass-more-info', { detail, bubbles: true, composed: true }));
+    });
+  };
+
   private _onKey = (e: KeyboardEvent): void => {
+    if (this._pin.asking) return;
     if (this._detail || this._popover || this._editor.sheet || this._quick || this._assist || this._camera) return;
     if (e.composedPath()[0] instanceof HTMLInputElement) return;
     if (e.key === 'ArrowRight') this.goTo(this._index + 1);
@@ -678,6 +699,12 @@ export class LuxFrameCard extends LitElement implements EditorHost {
       this._showToast('Editing is locked on this dashboard');
       return;
     }
+    if (!this._pin.length) this._edit();
+    else void this._pin.ask().then((given) => given && this._edit());
+  };
+
+  private _edit(): void {
+    if (this._editing || !this._config) return;
     this._detail = undefined;
     this._popover = undefined;
     this._holdPage();
@@ -685,7 +712,7 @@ export class LuxFrameCard extends LitElement implements EditorHost {
     this._editor.screen = deviceScreen();
     this._editing = true;
     this._resetIdle();
-  };
+  }
 
   cancelEditing(): void {
     this._holdPage();
@@ -1084,6 +1111,13 @@ export class LuxFrameCard extends LitElement implements EditorHost {
             ></luxframe-camera-popup>`
           : nothing}
         ${this._editing ? this._editor.renderBar() : nothing} ${this._editor.renderSheet()}
+        ${this._pin.asking
+          ? html`<luxframe-keypad
+              .lock=${this._pin}
+              note=${this._pin.asking.entity ? `For ${resolve(this.hass, this._pin.asking.entity).name}` : 'To edit this dashboard'}
+              @close=${() => this._pin.cancel()}
+            ></luxframe-keypad>`
+          : nothing}
         ${this._toast ? html`<div class="toast" role="status">${this._toast}</div>` : this._renderUpdate()}
         <div class="veil" style="opacity: ${veilOpacity(this._brightness)}"></div>
       </div>

@@ -7,7 +7,9 @@ import { define } from '../define';
 import { zoomOf } from '../zoom';
 import { findArea } from '../data';
 import { resolve } from '../entity';
+import { setAsks, setPin } from '../frame/draft';
 import { UNLOCK } from '../frame/lock';
+import { pinOf } from '../frame/pin';
 import { icon, type IconName } from '../icons';
 import { hasPageBar, pageBarText } from '../nav';
 import type {
@@ -91,7 +93,7 @@ const ACCENTS: Array<{ value: string; label: string }> = [
 ];
 
 /** The sheet's sections, one showing at a time. */
-export type CustomizeSection = 'page' | 'pages' | 'quick' | 'look' | 'alerts' | 'tablet';
+export type CustomizeSection = 'page' | 'pages' | 'quick' | 'look' | 'alerts' | 'locks' | 'tablet';
 
 const SECTIONS: Array<{ id: CustomizeSection; label: string; icon: IconName }> = [
   { id: 'page', label: 'This page', icon: 'grid' },
@@ -99,6 +101,7 @@ const SECTIONS: Array<{ id: CustomizeSection; label: string; icon: IconName }> =
   { id: 'quick', label: 'Quick panel', icon: 'dock' },
   { id: 'look', label: 'Look', icon: 'sliders' },
   { id: 'alerts', label: 'Alerts', icon: 'shield-alert' },
+  { id: 'locks', label: 'Locks', icon: 'lock' },
   { id: 'tablet', label: 'This tablet', icon: 'refresh' },
 ];
 
@@ -718,10 +721,48 @@ export class LuxFrameCustomize extends LitElement {
         ${this._select('Back to the start page', afters, String(homeAfter), (v) =>
           this._set({ home_after: Number(v) === DEFAULT_HOME_AFTER ? undefined : Number(v) }), 'After this long without a touch')}
       </div>
+    `;
+  }
+
+  private _renderLocks() {
+    const pin = pinOf(this.config);
+    const ids = this.config!.pin_entities ?? [];
+    const locked = this.config!.lock_editing === true;
+    const send = (name: string) => () => this.dispatchEvent(new CustomEvent(name));
+    return html`
+      <h3>PIN</h3>
+      <div class="group">
+        <div class="line">
+          <span class="line-text">${pin ? `${pin.length} digits` : 'Not set'}
+            <span class="sub">For editing, and for what you choose</span></span>
+          <button class="chip" @click=${send('pin-choose')}>${pin ? 'Change' : 'Set a PIN'}</button>
+          ${pin ? html`<button class="chip" @click=${() => this._change(setPin(this.config!))}>Remove</button>` : nothing}
+        </div>
+      </div>
+      ${pin
+        ? html`<h3>Ask for it before using</h3>
+            ${ids.length
+              ? html`<ul class="list group rows">
+                  ${ids.map((id) => {
+                    const { name } = resolve(this.hass, id);
+                    return html`<li class="item page pin">
+                      <span class="text"><span class="name">${name}</span></span>
+                      <button class="round small plain" aria-label="Stop asking for ${name}"
+                        @click=${() => this._change(setAsks(this.config!, id, false))}>✕</button>
+                    </li>`;
+                  })}
+                </ul>`
+              : nothing}
+            <div class="row add"><button class="chip" @click=${send('asks-add')}>Add a device</button></div>`
+        : nothing}
+      <p class="muted foot">
+        For children and guests, not burglars: anyone who can open the dashboard\u2019s settings in Home Assistant can read
+        it, so don\u2019t use your alarm\u2019s code.${ids.length ? ' Assist and Home Assistant\u2019s own cards don\u2019t ask for it.' : ''}
+      </p>
       <h3>Editing</h3>
       <div class="group">
-        ${this._switch('Lock editing', this.config!.lock_editing === true, (on) =>
-          this._set({ lock_editing: on ? true : undefined }), 'Holding a tile no longer starts it')}
+        ${this._switch('Lock editing', locked, (on) =>
+          this._set({ lock_editing: on ? true : undefined }), 'Holding a tile no longer starts it, PIN or not')}
       </div>
       <p class="muted foot">To edit while it\u2019s locked, open the dashboard with ?${UNLOCK} at the end of its address.</p>
     `;
@@ -1014,6 +1055,8 @@ export class LuxFrameCustomize extends LitElement {
         return this._renderLook();
       case 'alerts':
         return this._renderAlerts();
+      case 'locks':
+        return this._renderLocks();
       case 'tablet':
         return this._renderTablet();
     }
@@ -1046,6 +1089,11 @@ export class LuxFrameCustomize extends LitElement {
       case 'alerts': {
         const n = config.alerts?.length ?? 0;
         return n ? `${n} set` : 'None';
+      }
+      case 'locks': {
+        const n = config.pin_entities?.length ?? 0;
+        if (pinOf(config)) return `PIN set${n ? ` · ${n} ${n === 1 ? 'device' : 'devices'}` : ''}`;
+        return config.lock_editing ? 'Editing locked' : 'None';
       }
       case 'tablet':
         return 'Its own layout';

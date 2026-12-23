@@ -1100,8 +1100,8 @@ tiles.
   - **Pages**: drag a page by its handle (≡) to reorder it, type in its row
     to rename it, and tap **⋯** to start on it, hide it or delete it. Under
     the list: add a page, add a page for each room in Home Assistant that
-    doesn't have one, how long before the frame goes back to the start page,
-    and [Lock editing](#locking-editing). A page's name is its heading: tile pages, Home, rooms, Calendar,
+    doesn't have one, and how long before the frame goes back to the start
+    page. A page's name is its heading: tile pages, Home, rooms, Calendar,
     Cameras and Scenes have one, while Weather, Clock, Photos and Night fill
     the screen and don't. **Blank** adds an empty page of tiles, turns to it
     and asks for its name; then **+ Add tile** fills it.
@@ -1115,6 +1115,8 @@ tiles.
     or a color).
   - **Alerts**: what raises a banner or brings up a camera. See
     [Alerts](#alerts).
+  - **Locks**: a [PIN](#a-pin) for editing and for devices you choose, and
+    [Lock editing](#locking-editing).
 
   ![Customize: its sections down the side, the pages beside them](docs/screenshots/customize.webp)
 
@@ -1134,17 +1136,61 @@ Where Done saves:
 If neither will take the change, because the browser won't store it either,
 LuxFrame says so and stays in editing, so nothing is lost.
 
+#### A PIN
+
+Set one under **Customize → Locks**, and the frame asks for it before anyone
+edits the dashboard. It can also ask before a device is used, such as the
+garage door or the nursery light: add it there, or turn on **Ask for the PIN**
+in a tile's settings.
+
+```yaml
+pin: "2468"                 # 4 to 8 digits, in quotes
+pin_entities:
+  - cover.garage
+  - lock.front_door
+  - scene.goodnight
+```
+
+- It goes with the device, not the tile, so it's asked for wherever LuxFrame
+  shows it: every page, the quick panel, its details, and a button that turns
+  off a whole room it's in. Anyone can still see how the device stands.
+- Once it's given, those devices work without it until a minute after one was
+  last used, or until the frame goes back to its start page or wakes from the
+  screensaver. Editing asks every time.
+- After five wrong tries it makes you wait 30 seconds, and longer each time
+  after that.
+- **Forgotten it?** It's in the dashboard's YAML in Home Assistant, where you
+  can read it or change it. If you set it at a tablet whose user isn't an
+  administrator, it's only on that tablet; any change to the dashboard in Home
+  Assistant puts the tablet back on the dashboard's own layout.
+
+It keeps children and guests from what isn't theirs to change, and no more than
+that. Anyone who can open the dashboard's settings can read it, so don't use
+your alarm's code. It also doesn't cover:
+
+- **Assist**, which does whatever it's asked. `assist: false` takes it off the
+  frame.
+- **The buttons on Home Assistant's own cards**. A tap that opens a device's
+  dialog does ask.
+- **Actions that don't name the device**, such as a script, a group or an
+  action button that ends up changing it. Add the script or group to the list
+  too.
+- **Home Assistant itself**, anywhere outside this dashboard. See
+  [SECURITY.md](SECURITY.md).
+
 #### Locking editing
 
-**Customize → Pages → Lock editing** (`lock_editing: true`) stops a hold from
+**Customize → Locks → Lock editing** (`lock_editing: true`) stops a hold from
 starting editing, so guests and small hands can't rearrange a wall tablet. To
 edit a locked dashboard, open it with `?luxframe-edit` at the end of its
 address, such as `http://homeassistant.local:8123/lovelace/0?luxframe-edit`;
 it stays unlocked until the page reloads without it.
 
-It only guards against accidents. Someone who can type an address can get past
-it, and the tiles work as before. What a tablet can do in Home Assistant is up
-to the user it's signed in as: see [SECURITY.md](SECURITY.md).
+With a [PIN](#a-pin) as well, that address still asks for it.
+
+On its own it only guards against accidents. Someone who can type an address
+can get past it, and the tiles work as before. What a tablet can do in Home
+Assistant is up to the user it's signed in as: see [SECURITY.md](SECURITY.md).
 
 ### Quick panel and Assist
 
@@ -1307,7 +1353,9 @@ Nor does anything while you're editing.
 | `backgrounds` | none                                      | [Wallpapers that follow the house](#wallpapers-that-follow-the-house): `background` with `conditions`; the first met shows in place of `background`. A page's own list wins. Also under Customize → Look → Background. |
 | `tint`       | the background image's average color       | The color the glass picks up, e.g. `"#e07a2c"`, or `artwork`: the color of the artwork playing on the [quick panel's speaker](#quick-panel-and-assist), and the wallpaper's while nothing plays. Also under Customize → Look → Background. |
 | `home_after` | `120`                                      | Seconds without a touch before going back to the start page; `0` stays on the page. Also under Customize → Pages. |
-| `lock_editing` | `false`                                  | `true` stops a hold from starting editing. See [Locking editing](#locking-editing). Also under Customize → Pages. |
+| `lock_editing` | `false`                                  | `true` stops a hold from starting editing. See [Locking editing](#locking-editing). Also under Customize → Locks. |
+| `pin`        | none                                       | 4 to 8 digits, in quotes, asked for before editing. See [A PIN](#a-pin). Also under Customize → Locks. |
+| `pin_entities` | none                                     | Devices, scenes and scripts that ask for the `pin` before they're used. Also under Customize → Locks. |
 | `live_dimming` | `true`                                   | Lights dim as you drag; `false` sends the brightness only when you let go. Also under Customize → Look → Tiles. |
 | `accent`     | the theme's (orange)                       | The color of sliders, focus rings and things that are on, e.g. `"#0a84ff"`. Also under Customize → Look. |
 | `scale`      | `1`                                        | How big everything is drawn, from `0.7` to `1.5`: larger for a tablet read from across the room, smaller to fit more on a small one. Also under Customize → Look. |

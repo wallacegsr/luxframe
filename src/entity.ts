@@ -1,4 +1,5 @@
 import { act } from './act';
+import { isShut, permit } from './guard';
 import type { CountQuery } from './counts';
 import type { EntityRef, GridTileConfig, HassEntity, HomeAssistant, SceneTracking } from './types';
 
@@ -176,11 +177,11 @@ export async function setLevel(hass: HomeAssistant | undefined, stateObj: HassEn
   }
 }
 
-/** What a toggle turns on or off there and then, so it can be shown before the device says so. */
+/** What a toggle turns on or off there and then, so it can be shown before the device says so; not while a PIN is in the way. */
 const INSTANT = new Set(['light', 'switch', 'fan', 'input_boolean', 'automation']);
 
 export const togglesAtOnce = (stateObj: HassEntity | undefined): boolean =>
-  !!stateObj && INSTANT.has(domainOf(stateObj.entity_id)) && (stateObj.state === 'on' || stateObj.state === 'off');
+  !!stateObj && INSTANT.has(domainOf(stateObj.entity_id)) && !isShut(stateObj.entity_id) && (stateObj.state === 'on' || stateObj.state === 'off');
 
 /** A state object as it will be once it's switched: what's shown until the device says so itself. */
 export function asIf(stateObj: HassEntity, on: boolean): HassEntity {
@@ -226,12 +227,18 @@ export function runScene(hass: HomeAssistant, entityId: string, tracking?: Scene
   const undo = on && tracking?.scene_off ? tracking.scene_off : undefined;
   const target = undo ?? entityId;
   const domain = domainOf(target);
-  if (domain === 'scene' || domain === 'script') act(hass, domain, 'turn_on', { entity_id: target });
-  else act(hass, 'homeassistant', 'turn_on', { entity_id: target });
-  const tracker = tracking?.active;
-  if (tracker && domainOf(tracker) === 'input_boolean') {
-    act(hass, 'input_boolean', undo ? 'turn_off' : 'turn_on', { entity_id: tracker });
-  }
+  const run = (): void => {
+    if (domain === 'scene' || domain === 'script') act(hass, domain, 'turn_on', { entity_id: target });
+    else act(hass, 'homeassistant', 'turn_on', { entity_id: target });
+    const tracker = tracking?.active;
+    if (tracker && domainOf(tracker) === 'input_boolean') {
+      act(hass, 'input_boolean', undo ? 'turn_off' : 'turn_on', { entity_id: tracker });
+    }
+  };
+  // Asked here, so a scene that isn't allowed doesn't light its button.
+  const asked = permit(hass, domain, { entity_id: target });
+  if (asked) void asked.then((given) => given && run());
+  else run();
 }
 
 export function isGuardedCover(stateObj: HassEntity): boolean {

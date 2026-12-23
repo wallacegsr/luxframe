@@ -1,4 +1,5 @@
 import type { LuxFrameConfig } from '../types';
+import { PIN_MAX, PIN_MIN, isPin, pinOf } from './pin';
 
 const PAGE_TYPES = ['home', 'clock', 'room', 'scenes', 'grid', 'weather', 'calendar', 'cameras', 'photos', 'night', 'xbloom'];
 
@@ -29,5 +30,17 @@ export function checkConfig(config: LuxFrameConfig): void {
   }
   if (config.home_after !== undefined && !(typeof config.home_after === 'number' && config.home_after >= 0)) {
     throw new Error('home_after is a number of seconds, or 0 to stay on the page.');
+  }
+  const pin = pinOf(config);
+  if (pin !== undefined && !isPin(pin)) {
+    // Never the PIN itself: this shows on the screen. An unquoted one starting with 0 is a different number in YAML.
+    throw new Error(`pin is ${PIN_MIN} to ${PIN_MAX} digits, in quotes: pin: "0000".`);
+  }
+  if (config.pin_entities !== undefined && config.pin_entities !== null) {
+    const { pin_entities: ids } = config;
+    if (!Array.isArray(ids) || ids.some((id) => typeof id !== 'string')) {
+      throw new Error('pin_entities is a list of entities, such as lock.front_door.');
+    }
+    if (ids.length && pin === undefined) throw new Error('pin_entities needs a pin to ask for.');
   }
 }

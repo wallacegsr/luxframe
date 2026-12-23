@@ -3,6 +3,7 @@ import { LitElement, css, html, nothing, type PropertyValues } from 'lit';
 import { define } from '../define';
 import { energySensors, SOURCES } from '../energy';
 import { domainOf, resolve } from '../entity';
+import { WORKED } from '../guard';
 import { withPhone } from '../screens';
 import { MAX_ROWS, sizeFor, sizeOf, spanOf } from '../sizes';
 import { findArea } from '../data';
@@ -31,6 +32,7 @@ import type { PhotoSettings } from './photo-settings';
 const SWITCHABLE = new Set(['light', 'switch', 'fan', 'input_boolean']);
 /** Tile kinds that show one entity under a name of their own. */
 const NAMED = new Set(['entity', 'switch', 'thermostat', 'button', 'sensor', 'alarm', 'timer', 'vacuum', 'number', 'select']);
+import { rowStyles, switchRow } from './rows';
 import { editorStyles } from './sheet';
 import { canUpload } from './upload';
 
@@ -73,6 +75,7 @@ export class LuxFrameTileEditor extends LitElement {
     columns: { type: Number },
     phone: { type: Boolean },
     listed: { type: Boolean },
+    asks: { attribute: false },
     _yaml: { state: true },
     _error: { state: true },
     _mode: { state: true },
@@ -87,6 +90,8 @@ export class LuxFrameTileEditor extends LitElement {
   declare columns: number;
   /** Editing the phone's layout: size, place and hiding apply to the phone alone. */
   declare phone: boolean;
+  /** Whether what it shows asks for the frame's PIN; unset when there's no PIN. */
+  declare asks?: boolean;
   /** One of a room or scenes page's tiles, which have no size of their own. */
   declare listed: boolean;
   /** A card tile's YAML while it's being edited, before Apply. */
@@ -596,6 +601,13 @@ export class LuxFrameTileEditor extends LitElement {
         <button class="chip" @click=${() => this._fire('replace')}>Change…</button>
       </div>
 
+      ${this.asks !== undefined && entity && WORKED.includes(domainOf(entity))
+        ? html`<h3>PIN</h3>
+            <div class="group">
+              ${switchRow('Ask for the PIN', this.asks, (on) => this._fire('asks', { entity, on }), 'Before using it, here or anywhere else')}
+            </div>`
+        : nothing}
+
       <h3>${this.phone ? 'Position on the phone' : 'Position'}</h3>
       <div class="row">
         <button class="chip" ?disabled=${this.first} @click=${() => this._fire('move', -1)}>Move earlier</button>
@@ -615,6 +627,7 @@ export class LuxFrameTileEditor extends LitElement {
 
   static styles = [
     editorStyles,
+    rowStyles,
     css`
       .size {
         display: inline-flex;

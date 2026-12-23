@@ -131,6 +131,9 @@ const config: LuxFrameConfig = {
   background: params.has('wall') ? "center / cover no-repeat url('./wallpaper.svg')" : undefined,
   // ?tint=artwork tints the glass from what's playing; ?tint=%23a77d58 a color.
   tint: params.get('tint') ?? undefined,
+  // ?pin: asks for 2468 before editing, and before a few devices.
+  pin: params.has('pin') ? '2468' : undefined,
+  pin_entities: params.has('pin') ? ['light.reading', 'light.porch', 'cover.garage', 'lock.front_door'] : undefined,
   // ?doorbell: someone's at the door three seconds after it loads, and again on `ring()`.
   alerts: params.has('doorbell')
     ? [{ entity: 'event.front_door_motion', message: 'Someone’s at the door', camera: 'camera.front_door' }]

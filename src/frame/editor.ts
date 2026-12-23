@@ -12,6 +12,7 @@ import '../editor/picker';
 import '../editor/sheet';
 import '../editor/tile-editor';
 import { resolve } from '../entity';
+import { WORKED } from '../guard';
 import type { ItemDetail, ItemList } from '../pages/editable';
 import { dockOf, normalizeDock, toDockItem } from '../quick/dock';
 import { gridColumns, placeTiles, type Screen } from '../screens';
@@ -29,20 +30,26 @@ import {
   replaceTile,
   rescopeBadge,
   setAlerts,
+  setAsks,
   setBadges,
+  setPin,
   setQuick,
   without,
   type Tile,
 } from './draft';
+import './keypad';
+import { pinOf } from './pin';
 
 /** An editor sheet open over the frame; `page` indexes `config.pages`. */
 export type Sheet =
   | { kind: 'tile'; page: number; index: number }
   | { kind: 'add'; page: number }
   | { kind: 'replace'; page: number; index: number }
-  | { kind: 'customize'; section?: CustomizeSection }
+  /** `choosing` a PIN puts the keypad over it. */
+  | { kind: 'customize'; section?: CustomizeSection; choosing?: boolean }
   | { kind: 'pin' }
   | { kind: 'alert-add' }
+  | { kind: 'asks-add' }
   | { kind: 'alert'; index: number }
   | { kind: 'dock-add' }
   | { kind: 'dock'; index: number }
@@ -257,6 +264,10 @@ export class FrameEditor {
         this.sheet = { kind: 'alert', index: at < 0 ? alerts.length : at };
         return;
       }
+      case 'asks-add':
+        if (entity) this.draft = setAsks(draft, entity, true);
+        this.sheet = { kind: 'customize', section: 'locks' };
+        return;
       case 'badge-add':
         if (entity) this._addBadge(sheet.page, entity);
         return;
@@ -273,6 +284,17 @@ export class FrameEditor {
         this.sheet = { kind: 'tile', page: sheet.page, index: sheet.index };
     }
   }
+
+  /** Whether what a tile shows asks for the PIN; undefined with no PIN to ask for. */
+  private _asks(tile: Tile | EntityRef): boolean | undefined {
+    if (!pinOf(this.draft)) return undefined;
+    const entity = entityOf(tile as Tile);
+    return !!entity && !!this.draft?.pin_entities?.includes(entity);
+  }
+
+  private _onAsks = (e: CustomEvent<{ entity: string; on: boolean }>): void => {
+    if (this.draft) this.draft = setAsks(this.draft, e.detail.entity, e.detail.on);
+  };
 
   // ---- Rendering --------------------------------------------------------------------
 
@@ -339,10 +361,20 @@ export class FrameEditor {
           @show-page=${(e: CustomEvent<{ page: number }>) => this._host.showPage(e.detail.page)}
           @reset=${() => this._host.useDashboardLayout()}
           @pin=${() => (this.sheet = { kind: 'pin' })}
+          @pin-choose=${() => (this.sheet = { kind: 'customize', section: 'locks', choosing: true })}
+          @asks-add=${() => (this.sheet = { kind: 'asks-add' })}
           @dock-add=${() => (this.sheet = { kind: 'dock-add' })}
           @dock-edit=${(e: CustomEvent<{ index: number }>) => (this.sheet = { kind: 'dock', index: e.detail.index })}
         ></luxframe-customize>
-      </luxframe-sheet>`;
+      </luxframe-sheet>
+      ${sheet.choosing
+        ? html`<luxframe-keypad choosing
+            @close=${() => (this.sheet = { kind: 'customize', section: 'locks' })}
+            @chosen=${(e: CustomEvent<string>) => {
+              this.draft = setPin(draft, e.detail);
+              this.sheet = { kind: 'customize', section: 'locks' };
+            }}></luxframe-keypad>`
+        : nothing}`;
     }
     if (sheet.kind === 'dock-add') {
       return html`<luxframe-sheet heading="Add to the quick panel" back
@@ -373,6 +405,13 @@ export class FrameEditor {
       return html`<luxframe-sheet heading="Pin to the quick panel" back
         @close=${() => (this.sheet = { kind: 'customize', section: 'quick' })}>
         <luxframe-picker .hass=${this._host.hass} entities-only
+          @pick=${(e: CustomEvent) => this._picked(e.detail.tile)}></luxframe-picker>
+      </luxframe-sheet>`;
+    }
+    if (sheet.kind === 'asks-add') {
+      return html`<luxframe-sheet heading="Ask for the PIN before using" back
+        @close=${() => (this.sheet = { kind: 'customize', section: 'locks' })}>
+        <luxframe-picker .hass=${this._host.hass} entities-only .domains=${WORKED}
           @pick=${(e: CustomEvent) => this._picked(e.detail.tile)}></luxframe-picker>
       </luxframe-sheet>`;
     }
@@ -460,6 +499,8 @@ export class FrameEditor {
           listed
           .hass=${this._host.hass}
           .tile=${ref as GridTileConfig | string}
+          .asks=${this._asks(ref)}
+          @asks=${this._onAsks}
           ?first=${sheet.index === 0}
           ?last=${sheet.index === items.length - 1}
           @change=${on}
@@ -488,6 +529,8 @@ export class FrameEditor {
       <luxframe-tile-editor
         .hass=${this._host.hass}
         .tile=${tile}
+        .asks=${this._asks(tile)}
+        @asks=${this._onAsks}
         ?phone=${phone}
         ?first=${at === 0}
         ?last=${at === tiles.length - 1}

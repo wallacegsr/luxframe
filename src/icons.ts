@@ -57,6 +57,7 @@ const ICONS = {
   choice: svg`<path d="M10 6h10M10 12h10M10 18h10" /><circle cx="5" cy="6" r="2" /><circle cx="5" cy="12" r="2" /><circle cx="5" cy="18" r="2" />`,
   gear: svg`<circle cx="12" cy="12" r="6.5" /><circle cx="12" cy="12" r="2.5" /><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" />`,
   sliders: svg`<path d="M4 7h9M17 7h3M4 17h3M11 17h9" /><circle cx="15" cy="7" r="2" /><circle cx="9" cy="17" r="2" />`,
+  lock: svg`<rect x="5" y="10.5" width="14" height="10" rx="2.5" /><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3" />`,
   backspace: svg`<path d="M8.5 5H20v14H8.5L3 12z" /><path d="M11.5 9.5l5 5M16.5 9.5l-5 5" />`,
   dock: svg`<path d="M4 20h16M7 20v-6a5 5 0 0 1 10 0v6" /><path d="M12 6V3" />`,
   refresh: svg`<path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v4h-4" />`,

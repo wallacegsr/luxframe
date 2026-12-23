@@ -188,3 +188,20 @@ export function editAlerts(alerts: Alerts, index: number, e: EditEvent): Edited<
   if (e.type !== 'change') return common(alerts, index, e);
   return { list: replaced(alerts, index, compactAlert(e.detail as AlertConfig)), at: index };
 }
+
+// ---- The PIN ---------------------------------------------------------------------
+
+/** Sets the PIN, or takes it away along with the devices it was for. */
+export function setPin(config: LuxFrameConfig, pin?: string): LuxFrameConfig {
+  if (pin) return { ...config, pin };
+  const { pin: _, pin_entities: __, ...rest } = config;
+  return rest;
+}
+
+/** Whether a device asks for the PIN. */
+export function setAsks(config: LuxFrameConfig, entity: string, on: boolean): LuxFrameConfig {
+  const { pin_entities, ...rest } = config;
+  const others = (pin_entities ?? []).filter((id) => id !== entity);
+  const next = on ? [...others, entity] : others;
+  return next.length ? { ...rest, pin_entities: next } : rest;
+}
