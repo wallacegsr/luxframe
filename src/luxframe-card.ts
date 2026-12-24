@@ -25,6 +25,7 @@ import { holdScreen, kiosk, onKiosk, wakeScreen, type KioskTheme } from './kiosk
 import { artworkUrl, pickPlayer } from './media';
 import { hasPageBar, pageBarText, pageIcon, pageName } from './nav';
 import type { ItemDetail } from './pages/editable';
+import { restVideo } from './live-video';
 import { SwipeTimer, detectFlat } from './perf';
 import { pickBackground, pictureUrl, preloadBackgrounds, wallpaper } from './picture';
 import './quick/assist';
@@ -287,6 +288,7 @@ export class LuxFrameCard extends LitElement implements EditorHost {
     this._pageHold.cancel();
     this._swipes.stop();
     this._holdScreen(false);
+    restVideo(this, false);
   }
 
   protected firstUpdated(): void {
@@ -347,6 +349,8 @@ export class LuxFrameCard extends LitElement implements EditorHost {
     // One that waits to be closed wakes the tablet, but mustn't keep it up all night.
     const camera = this._camera;
     this._holdScreen(!!camera?.wake && camera.until !== Infinity);
+    // The pages' cameras stop for one opened over them, and while tiles are moved.
+    restVideo(this, this._editing || !!this._detail || !!camera);
     if (changed.has('hass') || changed.has('_hideHeader')) this._measureSoon();
     this.toggleAttribute('dark', this._isDark);
     this.toggleAttribute('ha-theme', this._shown?.theme === 'ha');

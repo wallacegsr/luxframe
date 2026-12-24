@@ -1,13 +1,15 @@
-import { css, html } from 'lit';
+import { css, html, nothing } from 'lit';
+import '../camera-view';
 import { cameraStill } from '../data';
 import { define } from '../define';
 import { openDetail, resolve } from '../entity';
+import { VideoTurn } from '../live-video';
 import '../now-playing';
 import '../slideshow';
 import { OnScreen } from '../on-screen';
 import { pictureUrl } from '../picture';
 import { cssUrl, glass, tileBase } from '../theme';
-import type { CameraTileConfig, NowPlayingTileConfig, PhotoTileConfig } from '../types';
+import type { CameraTileConfig, HassEntity, NowPlayingTileConfig, PhotoTileConfig } from '../types';
 import { SizedTile } from './sized';
 
 const CAMERA_REFRESH_MS = 10_000;
@@ -49,26 +51,42 @@ export class LuxFrameNowPlayingTile extends SizedTile {
 
 /**
  * A camera's still, refreshed every ten seconds while on screen, with its
- * name. A tap opens it large and live, with what its device senses.
+ * name. With `live` it plays there and then, when it's its turn, with a dot by
+ * the name for as long as it does. A tap opens it large and live, with what
+ * its device senses.
  */
 export class LuxFrameCameraTile extends SizedTile {
-  static properties = { ...SizedTile.properties, _tick: { state: true } };
+  static properties = { ...SizedTile.properties, _tick: { state: true }, _playing: { state: true } };
 
   declare config?: CameraTileConfig;
   declare _tick: number;
+  /** Its video has a picture to show, in place of the still. */
+  declare _playing: boolean;
 
   private _timer?: number;
   /** Back on screen, a still from before it left is out of date. */
-  private _screen = new OnScreen(this, (shown) => shown && this._refresh(CAMERA_REFRESH_MS));
+  private _screen = new OnScreen(this, (shown) => {
+    if (shown) this._refresh(CAMERA_REFRESH_MS);
+    if (this.config?.live) this.requestUpdate();
+  });
+  private _turn = new VideoTurn(this);
+  /** It's to play live here, and Home Assistant could show it. */
+  private _live = false;
 
   constructor() {
     super();
     this._tick = Date.now();
+    this._playing = false;
+  }
+
+  private get _camera(): HassEntity | undefined {
+    const id = this.config?.entity;
+    return id ? this.hass?.states[id] : undefined;
   }
 
   /** Asks for a new still if someone could see it, and the last is at least `age` old. */
   private _refresh(age = 0): void {
-    if (!document.hidden && this._screen.shown && Date.now() - this._tick >= age) this._tick = Date.now();
+    if (!document.hidden && !this._playing && this._screen.shown && Date.now() - this._tick >= age) this._tick = Date.now();
   }
 
   connectedCallback(): void {
@@ -81,17 +99,38 @@ export class LuxFrameCameraTile extends SizedTile {
     window.clearInterval(this._timer);
   }
 
+  protected willUpdate(): void {
+    const state = this._camera?.state;
+    // Home Assistant gone, its streams are too; starting over picks them up again.
+    this._live = !!this.config?.live && !!state && !['unavailable', 'off'].includes(state) && this.hass?.connected !== false;
+    this._turn.want(this._live && this._screen.shown);
+    if (this._playing && !(this._live && this._turn.mine)) {
+      this._playing = false;
+      // The last still is from before it played.
+      this._tick = Date.now();
+    }
+  }
+
   protected render() {
-    const id = this.config?.entity;
-    const s = id ? this.hass?.states[id] : undefined;
+    const s = this._camera;
     if (!s) return html`<div class="tile glass message muted">No camera</div>`;
     const { name } = resolve(this.hass, s.entity_id);
     const still = s.state === 'unavailable' ? undefined : cameraStill(s, this._tick);
+    const playing = this._playing;
     return html`
-      <div class="tile glass" role="button" tabindex="0" aria-label="${name} camera"
+      <div class="tile glass ${playing ? 'playing' : ''}" role="button" tabindex="0" aria-label="${name} camera${playing ? ', live' : ''}"
         @click=${() => openDetail(this, s.entity_id)}>
-        ${still ? html`<img src=${still} alt="" />` : html`<div class="message muted">Camera unavailable</div>`}
-        <div class="name">${name}</div>
+        ${playing
+          ? nothing
+          : still
+            ? html`<img src=${still} alt="" />`
+            : html`<div class="message muted">Camera unavailable</div>`}
+        ${this._live && this._turn.mine
+          ? html`<luxframe-camera-view quiet .hass=${this.hass} .stateObj=${s}
+              @playing=${(e: CustomEvent<boolean>) => (this._playing = e.detail)}
+              @failed=${() => this._turn.failed()}></luxframe-camera-view>`
+          : nothing}
+        <div class="name">${playing ? html`<span class="dot"></span>` : nothing}${name}</div>
       </div>
     `;
   }
@@ -116,6 +155,17 @@ export class LuxFrameCameraTile extends SizedTile {
         object-fit: cover;
       }
 
+      luxframe-camera-view {
+        position: absolute;
+        inset: 0;
+      }
+
+      /* The picture covers the glass, which would be blurred again with every frame. */
+      .playing {
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+      }
+
       .message {
         display: grid;
         place-items: center;
@@ -134,6 +184,16 @@ export class LuxFrameCameraTile extends SizedTile {
         font-weight: 600;
         color: #fff;
         background: rgb(0 0 0 / 45%);
+      }
+
+      .dot {
+        display: inline-block;
+        width: 8px;
+        height: 8px;
+        margin-right: 7px;
+        border-radius: 50%;
+        vertical-align: 1px;
+        background: #ff453a;
       }
     `,
   ];

@@ -8,7 +8,7 @@ import { pageStyles } from '../theme';
 import { formatDate, formatTime, onMinute } from '../time';
 import type { CamerasPageConfig, HomeAssistant, NightPageConfig, PhotosPageConfig } from '../types';
 
-/** Every camera (or the ones listed) as live-ish stills; a tap streams one. */
+/** Every camera (or the ones listed), as stills or playing live; a tap opens one. */
 export class LuxFrameCamerasPage extends LitElement {
   static properties = {
     hass: { attribute: false },
@@ -32,7 +32,7 @@ export class LuxFrameCamerasPage extends LitElement {
       ${cameras.length
         ? html`<div class="cameras">
             ${cameras.map(
-              (entity) => html`<luxframe-camera-tile .hass=${this.hass} .config=${{ type: 'camera', entity }} size="m">
+              (entity) => html`<luxframe-camera-tile .hass=${this.hass} .config=${{ type: 'camera', entity, live: this.config?.live }} size="m">
               </luxframe-camera-tile>`,
             )}
           </div>`

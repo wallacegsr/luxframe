@@ -28,7 +28,7 @@ import type {
   XBloomPageConfig,
 } from '../types';
 import { PAGE_KINDS, TITLE_DEFAULTS, kindLabel, pageLabel, suggestPages } from './layout';
-import { entityRow, rowStyles, selectRow, switchRow } from './rows';
+import { LIVE_NOTE, entityRow, rowStyles, selectRow, switchRow } from './rows';
 import { editorStyles } from './sheet';
 import './icon-input';
 import './image-input';
@@ -234,6 +234,7 @@ export class LuxFrameCustomize extends LitElement {
         banner?: boolean;
         background?: string;
         backgrounds?: BackgroundRule[];
+        live?: boolean;
       },
     exact = false,
   ): void {
@@ -614,6 +615,12 @@ export class LuxFrameCustomize extends LitElement {
               ${this._stepper('Rows upright', page.portrait_rows ?? rows + 2, 1, 10, (v) =>
                 this._setPage(this.page, { portrait_rows: v }),
               )}
+            </div>`
+        : nothing}
+      ${page.type === 'cameras'
+        ? html`<h3>Cameras</h3>
+            <div class="group">
+              ${this._switch('Live video', !!page.live, (live) => this._setPage(this.page, { live }), LIVE_NOTE)}
             </div>`
         : nothing}
       ${titled

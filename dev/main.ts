@@ -1,6 +1,7 @@
 import '../src/luxframe';
 import type { LuxFrameCard } from '../src/luxframe-card';
 import type { LuxFrameConfig } from '../src/types';
+import { addCameras, loadDevPlayer } from './cameras';
 import { createMockHass, mockMusicWS } from './mock-hass';
 import { addXBloomStudio } from './xbloom-studio-mock';
 
@@ -167,7 +168,7 @@ const config: LuxFrameConfig = {
         { type: 'sun' },
         { type: 'room', area: 'living_room' },
         { type: 'todo', entity: 'todo.shopping' },
-        { type: 'camera', entity: 'camera.front_door' },
+        { type: 'camera', entity: 'camera.front_door', live: params.has('live') || undefined },
         { type: 'calendar', view: 'month' },
         { type: 'room', area: 'bedroom' },
         { type: 'photo', folder: 'photos', interval: 8 },
@@ -270,7 +271,7 @@ const config: LuxFrameConfig = {
     },
     { type: 'weather' },
     { type: 'calendar' },
-    { type: 'cameras' },
+    { type: 'cameras', live: params.has('live') || undefined },
     { type: 'photos', folder: 'photos', interval: 8 },
     { type: 'night', weather: 'weather.home' },
     {
@@ -351,6 +352,7 @@ customElements.define('dev-card', DevCard);
 window.loadCardHelpers = async () => ({
   createCardElement(config: Record<string, unknown>) {
     const type = String(config.type);
+    if (type === 'picture-entity' && params.has('live')) loadDevPlayer();
     const element = document.createElement('dev-card') as DevCard;
     if (type.startsWith('custom:') && !customElements.get(type.slice(7))) {
       element.config = { type: 'Loading…' };
@@ -445,6 +447,9 @@ let dashboard: { views: Array<{ type: string; cards: LuxFrameConfig[] }> } = {
   views: [{ type: 'panel', cards: [config] }],
 };
 hass.user = { name: 'Dev', is_admin: !params.has('guest') };
+// ?live plays six cameras on their pages; ?live=mjpeg gives them only a motion
+// JPEG stream, for a server that has one at /api/camera_proxy_stream.
+if (params.has('live')) addCameras(hass, params.get('live') === 'mjpeg');
 // Home Assistant's media upload, kept in memory: a media id for each picture, and its address.
 const uploads = new Map<string, string>();
 hass.fetchWithAuth = async (path: string, init?: RequestInit) => {

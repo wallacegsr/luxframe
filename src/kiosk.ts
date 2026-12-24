@@ -11,6 +11,7 @@ interface KioskTheme {
 interface KioskState {
   haKioskMode?: { enabled: boolean; hideHeader: boolean; hideSidebar: boolean };
   screensaver?: { active: boolean };
+  screenOn?: boolean;
 }
 
 interface KioskSatellite {

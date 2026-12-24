@@ -9,6 +9,7 @@ import { MAX_ROWS, sizeFor, sizeOf, spanOf } from '../sizes';
 import { findArea } from '../data';
 import type {
   ButtonTileConfig,
+  CameraTileConfig,
   CardTileConfig,
   EnergyTileConfig,
   EntityTileConfig,
@@ -32,7 +33,7 @@ import type { PhotoSettings } from './photo-settings';
 const SWITCHABLE = new Set(['light', 'switch', 'fan', 'input_boolean']);
 /** Tile kinds that show one entity under a name of their own. */
 const NAMED = new Set(['entity', 'switch', 'thermostat', 'button', 'sensor', 'alarm', 'timer', 'vacuum', 'number', 'select']);
-import { rowStyles, switchRow } from './rows';
+import { LIVE_NOTE, rowStyles, switchRow } from './rows';
 import { editorStyles } from './sheet';
 import { canUpload } from './upload';
 
@@ -586,6 +587,13 @@ export class LuxFrameTileEditor extends LitElement {
       ${kind === 'button' ? this._renderButton(tile as ButtonTileConfig) : nothing}
 
       ${kind === 'energy' ? this._renderEnergy(tile as EnergyTileConfig) : nothing}
+
+      ${kind === 'camera'
+        ? html`<h3>Video</h3>
+            <div class="group">
+              ${switchRow('Live video', !!(tile as CameraTileConfig).live, (on) => this._set({ live: on || undefined }), LIVE_NOTE)}
+            </div>`
+        : nothing}
 
       ${kind === 'photo'
         ? html`<luxframe-photo-settings

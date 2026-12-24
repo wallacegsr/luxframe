@@ -6,6 +6,19 @@ All notable changes to LuxFrame are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Live video on the page: turn on **Live video** in a camera tile's settings,
+  or for a whole Cameras page under **Customize → This page**. Up to four
+  cameras play at once, and only while they can be seen.
+
+### Changed
+
+- A camera's own view and the pop-up at the door now always use Home
+  Assistant's video player for a camera it can stream. Until something else on
+  the dashboard had loaded that player, they could show as little as two
+  pictures a second.
+
 ## [0.29.0] - 2026-12-23
 
 ### Added

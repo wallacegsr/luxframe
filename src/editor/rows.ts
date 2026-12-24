@@ -5,6 +5,9 @@ import type { HomeAssistant } from '../types';
 // Settings as rows on a card, as Customize and an alert's settings show them:
 // a name on the left, and a switch or the choice made on the right.
 
+/** Under "Live video", for a camera's tile and the Cameras page. */
+export const LIVE_NOTE = 'Up to four play at once; the rest show pictures';
+
 export interface Choice {
   value: string;
   label: string;

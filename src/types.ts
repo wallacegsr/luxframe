@@ -38,6 +38,8 @@ export interface HassArea {
 
 export interface HomeAssistant {
   states: Record<string, HassEntity>;
+  /** False while the connection to Home Assistant is down. */
+  connected?: boolean;
   entities?: Record<string, HassEntityRegistryEntry>;
   devices?: Record<string, HassDevice>;
   areas?: Record<string, HassArea>;
@@ -265,6 +267,8 @@ export interface NowPlayingTileConfig extends GridTileBase {
 export interface CameraTileConfig extends GridTileBase {
   type: 'camera';
   entity: string;
+  /** Plays while it's on screen, in place of a still every ten seconds. Four cameras at most play at once. */
+  live?: boolean;
 }
 
 /** Where photos come from: a media folder, or an album from Home Assistant's Immich integration. */
@@ -526,6 +530,8 @@ export interface CamerasPageConfig extends BadgeLook {
   badges?: Badge[];
   /** Cameras to show; all of them when left out. */
   entities?: string[];
+  /** Plays them on the page, as a camera tile's `live` does. */
+  live?: boolean;
 }
 
 export interface PhotosPageConfig extends PhotoSource {

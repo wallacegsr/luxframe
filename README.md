@@ -214,7 +214,7 @@ views:
 | `scenes` | `title` (default "Scenes"), `scenes` (scene or script ids, or objects with `name`, `icon`, [pictures](#pictures-on-tiles), and [`active` and `scene_off`](#scenes-that-stay-on)) |
 | `weather` | `entity` (default: your first weather entity). Now, the next 12 hours and the week. |
 | `calendar` | `entities` (default: every calendar), `days` (default 7), `title`. An agenda by day. |
-| `cameras` | `entities` (default: every camera), `title`. Stills every 10 s while the page shows; tap one to stream it. |
+| `cameras` | `entities` (default: every camera), `title`, `live` (default `false`; `true` [plays them on the page](#live-video)). Stills every 10 s while the page shows; tap one to stream it. |
 | `photos` | `folder` (a media folder, default the whole local media folder) or `album` (an [Immich album](#photos-from-immich)), `interval` (seconds, default 30), `clock` (default `true`). Tap the right half for the next photo, the left half to go back. |
 | `night`  | `weather` (optional, for the temperature). A dim clock on black that drifts a little each minute. |
 | `xbloom` | Your [xBloom](#xbloom-page) coffee machine: LuxFrame's own view for xBloom Studio, or ha-xbloom's panel. `tab` (`home`, `recipes`, `manual` or `settings`). With xBloom Studio: `title` (default "xBloom"; empty for none), `columns` (default 6), `portrait_columns` (2), `rows` (2), `portrait_rows` (rows + 2), `scale` (1), `beans_loaded` (an entity Start brew waits for), `glow` (default `true`), and `brew` and `manual`, the cards on those tabs (`card`, `size`, `fit`). With ha-xbloom: `theme` (`auto`, `light`, `dark`), `backdrop` (default `false`). |
@@ -633,7 +633,7 @@ tiles:
 | `analog-clock` | Drawn on the background, with no glass    | `s`          |
 | `calendar`     | `entities` (default: every calendar), `view`: `upcoming` or `month`. A tap opens the calendar page, or the next two weeks in a sheet when there isn't one. | `m` |
 | `now-playing`  | `entity` (default: whichever speaker is playing, Music Assistant first), `image` (a picture for when there's no artwork; default the card's [`media_image`](#card-options)). A tap opens the [speaker's details](#detail-pages). | `w` |
-| `camera`       | `entity`. A still every 10 seconds; a tap shows it large and live, with what its device senses. | `m` |
+| `camera`       | `entity`, `live` (default `false`; `true` [plays it on the page](#live-video)). A still every 10 seconds; a tap shows it large and live, with what its device senses. | `m` |
 | `photo`        | `folder` or `album` (an [Immich album](#photos-from-immich)), `interval` (seconds, default 30). Tap the right half for the next photo, the left half to go back. | `m` |
 | `sun`          | `entity` (default `sun.sun`). Next sunrise or sunset; an arc on bigger tiles. A tap opens the day from dawn to dusk. | `s` |
 | `todo`         | `entity` (a `todo.*`). Tap a circle to tick an item off; tap the tile to add items and see the done ones. | `m` |
@@ -657,6 +657,40 @@ number or choice helper, or button. **Add tile → Rooms** adds a room tile.
 Under **Add tile → Widgets**, the ones that show one device (a light switch,
 action button, camera, sensor, alarm panel, timer, vacuum, number or choice)
 ask which next; **People** and **Energy now** find theirs.
+
+#### Live video
+
+A camera shows a new picture every ten seconds. To have it play on the page
+instead, turn on **Live video** in its tile's settings, or for every camera on
+a Cameras page under **Customize → This page**:
+
+```yaml
+- type: camera
+  entity: camera.front_door
+  live: true
+```
+
+It starts about a second after the page stops moving, and shows its last
+picture until the video is there. A red dot by the name says it's live. There's
+no sound; tap the camera for that.
+
+Video is hard work for a tablet, for Home Assistant and for the camera, so:
+
+- **Up to four play at once**, from the top of the page. The rest show
+  pictures.
+- **They play only while they can be seen.** They stop a few seconds after
+  their page leaves the screen, and at once when a camera or a device's
+  details open over them, while you're editing, when the browser is in the
+  background, and in Kiosk Satellite when the screen is off or its screensaver
+  is up.
+- **One that won't play goes back to pictures**, and is tried again every five
+  minutes.
+
+How it plays is up to Home Assistant's own player: WebRTC or HLS, whichever
+the camera has. HLS runs several seconds behind. A camera with neither plays
+as motion JPEG. The picture fills the tile; before Home Assistant 2025.5, video
+shows whole, with bars. The dashboard plays on a phone too, over whatever
+connection the phone has.
 
 #### Pictures on tiles
 
@@ -1096,7 +1130,8 @@ tiles.
   beside them. On a narrow screen the sections run across the top instead.
   - **This page**: the page on screen: its columns and rows, its badges,
     its wallpaper and [the ones that follow the house](#wallpapers-that-follow-the-house),
-    a photo page's folder, a weather or night page's weather entity.
+    a photo page's folder, a weather or night page's weather entity, whether a
+    Cameras page plays [live video](#live-video).
   - **Pages**: drag a page by its handle (≡) to reorder it, type in its row
     to rename it, and tap **⋯** to start on it, hide it or delete it. Under
     the list: add a page, add a page for each room in Home Assistant that
