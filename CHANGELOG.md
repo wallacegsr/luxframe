@@ -6,6 +6,8 @@ All notable changes to LuxFrame are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.32.0] - 2026-12-23
+
 ### Added
 
 - LuxFrame in German, Spanish, French, Italian and Dutch, beside English. It
@@ -1131,7 +1133,8 @@ All notable changes to LuxFrame are recorded here. The format follows
 - The editor adds the new tiles (Widgets and Rooms) and pages (Weather,
   Calendar, Cameras, Photos, Night, Clock).
 
-[Unreleased]: https://github.com/wallacegsr/luxframe/compare/v0.31.0...HEAD
+[Unreleased]: https://github.com/wallacegsr/luxframe/compare/v0.32.0...HEAD
+[0.32.0]: https://github.com/wallacegsr/luxframe/compare/v0.31.0...v0.32.0
 [0.31.0]: https://github.com/wallacegsr/luxframe/compare/v0.30.0...v0.31.0
 [0.30.0]: https://github.com/wallacegsr/luxframe/compare/v0.29.0...v0.30.0
 [0.29.0]: https://github.com/wallacegsr/luxframe/compare/v0.28.0...v0.29.0
