@@ -1,6 +1,7 @@
 import { css, html, nothing, type PropertyValues } from 'lit';
 import { act } from '../../act';
 import { define } from '../../define';
+import { msg, t } from '../../i18n';
 import { icon } from '../../icons';
 import '../grid';
 import { controls, pageStyles, sectionLabel } from '../../theme';
@@ -68,15 +69,15 @@ export function cardsOf(config: XBloomPageConfig | undefined, tab: LaidOut): XBl
   const seen = new Set<string>();
   return written.filter((c) => c && CARDS[tab].includes(c.card) && !seen.has(c.card) && seen.add(c.card));
 }
-const TAB_NAMES: Record<Tab, string> = { brew: 'Brew', recipes: 'Recipes', manual: 'Manual', settings: 'Settings' };
+const TAB_NAMES: Record<Tab, string> = { brew: msg('Brew'), recipes: msg('Recipes'), manual: msg('Manual'), settings: msg('Settings') };
 
 /** Machine Status problems, in words. */
 /** What the machine says is wrong: a few words for the chip, and the whole of it for a tap. */
 const PROBLEMS: Record<string, [short: string, full: string]> = {
-  no_water: ['Water tank empty', 'The machine says its water tank is empty.'],
-  no_beans: ['Out of beans', 'The grinder is out of beans.'],
-  dose_water_error: ['Water didn’t dose', 'The machine couldn’t dose the water. Check the tank and the water line.'],
-  gear_position_error: ['Grinder gear', 'The grinder’s gear is out of place. Check the grinder.'],
+  no_water: [msg('Water tank empty'), msg('The machine says its water tank is empty.')],
+  no_beans: [msg('Out of beans'), msg('The grinder is out of beans.')],
+  dose_water_error: [msg('Water didn’t dose'), msg('The machine couldn’t dose the water. Check the tank and the water line.')],
+  gear_position_error: [msg('Grinder gear'), msg('The grinder’s gear is out of place. Check the grinder.')],
 };
 
 export class LuxFrameXBloomStudio extends StudioBase {
@@ -190,7 +191,7 @@ export class LuxFrameXBloomStudio extends StudioBase {
       this._recipes = (result?.recipes ?? []).filter((r) => r && typeof r.name === 'string');
       this._loadError = undefined;
     } catch (err) {
-      this._loadError = `Recipes didn’t load: ${err instanceof Error ? err.message : err}`;
+      this._loadError = t('Recipes didn’t load: {error}', { error: err instanceof Error ? err.message : String(err) });
     } finally {
       this._loading = false;
     }
@@ -216,21 +217,21 @@ export class LuxFrameXBloomStudio extends StudioBase {
         <div class="lead">
           ${this._title ? html`<h1>${this._title}</h1>` : nothing}
           <nav class="tabs" role="tablist" aria-label="xBloom" data-no-swipe>
-            ${TABS.filter((t) => t !== 'settings').map(
-              (t) => html`<button role="tab" class=${this._tab === t ? 'on' : ''} aria-selected=${this._tab === t}
+            ${TABS.filter((tab) => tab !== 'settings').map(
+              (tab) => html`<button role="tab" class=${this._tab === tab ? 'on' : ''} aria-selected=${this._tab === tab}
                 @click=${() => {
-                  if (t === 'recipes' && this._tab === 'recipes') {
+                  if (tab === 'recipes' && this._tab === 'recipes') {
                     this.renderRoot.querySelector<LuxFrameXBloomRecipes>('luxframe-xbloom-recipes')?.openRecipe('');
                   }
-                  this._show(t);
-                }}>${TAB_NAMES[t]}</button>`,
+                  this._show(tab);
+                }}>${t(TAB_NAMES[tab])}</button>`,
             )}
           </nav>
         </div>
         ${this._problem()}
         <div class="presence" data-no-swipe>
           ${this._presence()}
-          <button class="round small ${this._tab === 'settings' ? 'on' : ''}" role="tab" aria-label="Settings"
+          <button class="round small ${this._tab === 'settings' ? 'on' : ''}" role="tab" aria-label=${t('Settings')}
             aria-selected=${this._tab === 'settings'} @click=${() => this._show('settings')}>${icon('gear', 22)}</button>
         </div>
       </div>
@@ -269,7 +270,7 @@ export class LuxFrameXBloomStudio extends StudioBase {
           .fit=${t.fit ?? 'shrink'} .scale=${this._scale} .beansLoaded=${this.config?.beans_loaded}
           ?glow=${this.config?.glow !== false}></luxframe-xbloom-card>`;
       }}
-      .labeler=${(tile: GridTileConfig) => CARD_NAMES[(tile as unknown as CardTile).card] ?? 'Card'}
+      .labeler=${(tile: GridTileConfig) => t(CARD_NAMES[(tile as unknown as CardTile).card] ?? 'Card')}
       @luxframe-tiles-change=${(e: CustomEvent<{ tiles: unknown[] }>) => {
         e.stopPropagation();
         this._setCards(
@@ -304,8 +305,8 @@ export class LuxFrameXBloomStudio extends StudioBase {
     const close = () => (this._sheet = undefined);
     if ('add' in sheet) {
       const hidden = CARDS[tab].filter((name) => !cards.some((c) => c.card === name));
-      return html`<div class="sheet glass" role="dialog" aria-label="Add a card">
-        <div class="sheet-head"><h3>Add a card</h3><button class="round small" aria-label="Close" @click=${close}>✕</button></div>
+      return html`<div class="sheet glass" role="dialog" aria-label=${t('Add a card')}>
+        <div class="sheet-head"><h3>${t('Add a card')}</h3><button class="round small" aria-label=${t('Close')} @click=${close}>✕</button></div>
         ${hidden.length
           ? html`<div class="chips wrap">
               ${hidden.map(
@@ -313,10 +314,10 @@ export class LuxFrameXBloomStudio extends StudioBase {
                   const back = DEFAULT_LAYOUT[tab].find((c) => c.card === name) ?? { card: name, size: '2x1' as const };
                   this._setCards(tab, [...cards, back]);
                   close();
-                }}>${CARD_NAMES[name]}</button>`,
+                }}>${t(CARD_NAMES[name])}</button>`,
               )}
             </div>`
-          : html`<p class="muted">Every card is on the page.</p>`}
+          : html`<p class="muted">${t('Every card is on the page.')}</p>`}
       </div>`;
     }
     const card = cards[sheet.index];
@@ -327,15 +328,15 @@ export class LuxFrameXBloomStudio extends StudioBase {
       this._setCards(tab, next);
     };
     const fit = card.fit ?? 'shrink';
-    return html`<div class="sheet glass" role="dialog" aria-label=${CARD_NAMES[card.card]}>
-      <div class="sheet-head"><h3>${CARD_NAMES[card.card]}</h3><button class="round small" aria-label="Close" @click=${close}>✕</button></div>
-      <p class="muted">Drag a card to move it, or its corner to resize it.</p>
-      <h4>When it doesn’t fit</h4>
-      <div class="chips wrap" role="radiogroup" aria-label="When it doesn’t fit">
+    return html`<div class="sheet glass" role="dialog" aria-label=${t(CARD_NAMES[card.card])}>
+      <div class="sheet-head"><h3>${t(CARD_NAMES[card.card])}</h3><button class="round small" aria-label=${t('Close')} @click=${close}>✕</button></div>
+      <p class="muted">${t('Drag a card to move it, or its corner to resize it.')}</p>
+      <h4>${t('When it doesn’t fit')}</h4>
+      <div class="chips wrap" role="radiogroup" aria-label=${t('When it doesn’t fit')}>
         ${(
           [
-            ['shrink', 'Shrink to fit'],
-            ['scroll', 'Scroll'],
+            ['shrink', t('Shrink to fit')],
+            ['scroll', t('Scroll')],
           ] as const
         ).map(
           ([v, label]) => html`<button class="chip ${fit === v ? 'on' : ''}" role="radio" aria-checked=${fit === v}
@@ -346,7 +347,7 @@ export class LuxFrameXBloomStudio extends StudioBase {
         <button class="chip" @click=${() => {
           this._setCards(tab, cards.filter((_, i) => i !== sheet.index));
           close();
-        }}>Hide this card</button>
+        }}>${t('Hide this card')}</button>
       </div>
     </div>`;
   }
@@ -375,7 +376,7 @@ export class LuxFrameXBloomStudio extends StudioBase {
     if (!range && !connect) return nothing;
     const near = range ? range.state === 'on' : undefined;
     const on = connect?.state === 'on';
-    const label = on ? 'Connected' : near === false ? 'Out of range' : connect ? 'Connect' : 'In range';
+    const label = on ? t('Connected') : near === false ? t('Out of range') : connect ? t('Connect') : t('In range');
     const dot = html`<span class="dot ${on ? 'on' : near ? 'near' : ''}"></span>`;
     // Nothing to connect with: it only tells.
     if (!connect) return html`<span class="chip link still">${dot}${label}</span>`;
@@ -391,11 +392,11 @@ export class LuxFrameXBloomStudio extends StudioBase {
         @click=${() => (direct ? act() : (this._link = !open))}>${dot}${label}</button>
       ${open
         ? html`<div class="shade" @click=${() => (this._link = false)}></div>
-            <div class="told menu" role="dialog" aria-label="Connection">
+            <div class="told menu" role="dialog" aria-label=${t('Connection')}>
               <p>${on
-                ? near === false ? 'Connected, though the machine reads as out of range.' : 'The machine is in range and connected.'
-                : 'The machine isn’t in range. Connecting may not work.'}</p>
-              <button class="pill ${on ? 'risky' : ''}" @click=${act}>${on ? 'Disconnect' : 'Try to connect'}</button>
+                ? near === false ? t('Connected, though the machine reads as out of range.') : t('The machine is in range and connected.')
+                : t('The machine isn’t in range. Connecting may not work.')}</p>
+              <button class="pill ${on ? 'risky' : ''}" @click=${act}>${on ? t('Disconnect') : t('Try to connect')}</button>
             </div>`
         : nothing}
     </span>`;

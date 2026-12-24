@@ -1,5 +1,6 @@
 import { LitElement, css, html, nothing, type PropertyValues } from 'lit';
 import { define } from '../define';
+import { t } from '../i18n';
 import '../skeleton';
 import { glass, tileBase } from '../theme';
 import type { CardTileConfig, HomeAssistant, TileSize } from '../types';
@@ -52,13 +53,14 @@ export function cardHelpers(): Promise<CardHelpers> | undefined {
   return (helpers ??= window.loadCardHelpers());
 }
 
-/** "custom:clock-weather-card" → "Clock weather card"; "thermostat" → "Thermostat card". */
-export function cardName(card: Record<string, unknown> | undefined): string {
+/** "custom:clock-weather-card" → "Clock weather card"; "thermostat" → "Thermostat card"; `short` leaves "card" off. */
+export function cardName(card: Record<string, unknown> | undefined, short = false): string {
   const type = typeof card?.type === 'string' ? card.type.replace(/^custom:/, '') : '';
-  if (!type) return 'Home Assistant card';
+  if (!type) return t('Home Assistant card');
   const words = type.replace(/[-_]+/g, ' ').trim();
   const name = words.charAt(0).toUpperCase() + words.slice(1);
-  return /\bcard$/i.test(name) ? name : `${name} card`;
+  if (short) return name.replace(/ card$/i, '');
+  return /\bcard$/i.test(name) ? name : t('{name} card', { name });
 }
 
 /**
@@ -256,13 +258,13 @@ export class LuxFrameCardTile extends LitElement {
 
     if (!card || typeof card.type !== 'string') {
       this._element = undefined;
-      this._problem = 'No card yet';
+      this._problem = t('No card yet');
       return;
     }
     const loading = cardHelpers();
     if (!loading) {
       this._element = undefined;
-      this._problem = 'Home Assistant cards show inside Home Assistant';
+      this._problem = t('Home Assistant cards show inside Home Assistant');
       return;
     }
     const element = (await loading).createCardElement(card);

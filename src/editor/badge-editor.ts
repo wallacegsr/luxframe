@@ -1,7 +1,8 @@
+import { rich, t } from '../i18n';
 import { parseYaml, toYaml, yamlError } from './yaml';
 import { LitElement, css, html, nothing, type PropertyValues } from 'lit';
 import { TOGGLEABLE, badgeCount, badgeRuns, badgeState } from '../badges';
-import { COUNTS, COUNT_KINDS, countLabel, isCountKind } from '../counts';
+import { COUNTS, COUNT_KINDS, countLabel, countWords, isCountKind } from '../counts';
 import { define } from '../define';
 import { domainOf, resolve } from '../entity';
 import type { BadgeConfig, CountKind, HomeAssistant } from '../types';
@@ -59,16 +60,16 @@ export class LuxFrameBadgeEditor extends LitElement {
     }
     if (typeof badge === 'string' && /^\w+\.\w+$/.test(badge)) badge = { entity: badge };
     if (!badge || typeof badge !== 'object' || Array.isArray(badge)) {
-      this._error = 'A badge needs an entity or an action, such as \u201centity: light.kitchen\u201d';
+      this._error = t('A badge needs an entity or an action, such as “entity: light.kitchen”');
       return;
     }
     const { entity, action, visibility } = badge as BadgeConfig;
     if ((typeof entity !== 'string' || !entity) && (typeof action !== 'string' || !action)) {
-      this._error = 'A badge needs an entity or an action, such as \u201centity: light.kitchen\u201d';
+      this._error = t('A badge needs an entity or an action, such as “entity: light.kitchen”');
       return;
     }
     if (visibility !== undefined && !Array.isArray(visibility)) {
-      this._error = 'visibility is a list of conditions, each starting with \u201c- condition:\u201d';
+      this._error = t('visibility is a list of conditions, each starting with “- condition:”');
       return;
     }
     this._fire('change', badge);
@@ -87,10 +88,10 @@ export class LuxFrameBadgeEditor extends LitElement {
       html`<button class="chip ${on ? 'on' : ''}" aria-pressed=${on} @click=${set}>${label}</button>`;
     // Something has to show: the last one on can't go off.
     const lastOn = (on: boolean) => on && [showIcon, showName, showState].filter(Boolean).length === 1;
-    return html`<div class="row" role="group" aria-label="Shows">
-      ${chip('Icon', showIcon, () => !lastOn(showIcon) && this._set({ show_icon: showIcon ? false : undefined }))}
-      ${chip('Name', showName, () => !lastOn(showName) && this._set({ show_name: !showName }))}
-      ${chip('State', showState, () => !lastOn(showState) && this._set({ show_state: showState ? false : undefined }))}
+    return html`<div class="row" role="group" aria-label=${t('Shows')}>
+      ${chip(t('Icon'), showIcon, () => !lastOn(showIcon) && this._set({ show_icon: showIcon ? false : undefined }))}
+      ${chip(t('Name'), showName, () => !lastOn(showName) && this._set({ show_name: !showName }))}
+      ${chip(t('State'), showState, () => !lastOn(showState) && this._set({ show_state: showState ? false : undefined }))}
     </div>`;
   }
 
@@ -104,14 +105,14 @@ export class LuxFrameBadgeEditor extends LitElement {
       (a) => !['friendly_name', 'icon', 'entity_picture', 'supported_features', 'event_types'].includes(a),
     );
     const options: Array<[string, string]> = [
-      ['state', 'State'],
-      ['last_changed', 'Last changed'],
-      ['last_updated', 'Last updated'],
+      ['state', t('State')],
+      ['last_changed', t('Last changed')],
+      ['last_updated', t('Last updated')],
       ...attributes.map((a): [string, string] => [a, a.replace(/_/g, ' ')]),
     ];
     if (!options.some(([v]) => v === current)) options.push([current, current]);
     return html`<select
-        aria-label="State shows"
+        aria-label=${t('State shows')}
         @change=${(e: Event) => {
           const value = (e.target as HTMLSelectElement).value;
           this._set({ state_content: value === 'state' ? undefined : value.includes(',') ? value.split(',') : value });
@@ -119,7 +120,7 @@ export class LuxFrameBadgeEditor extends LitElement {
       >
         ${options.map(([value, label]) => html`<option value=${value} ?selected=${value === current}>${label}</option>`)}
       </select>
-      ${stateObj ? html`<p class="hint muted">Now: ${badgeState(this.hass, stateObj, badge.state_content) || '—'}</p>` : nothing}`;
+      ${stateObj ? html`<p class="hint muted">${t('Now: {state}', { state: badgeState(this.hass, stateObj, badge.state_content) || '—' })}</p>` : nothing}`;
   }
 
   private _set(changes: Partial<BadgeConfig>): void {
@@ -134,40 +135,40 @@ export class LuxFrameBadgeEditor extends LitElement {
     const n = badgeCount(this.hass, badge) ?? 0;
     const showIcon = badge.show_icon !== false;
     return html`
-      <h3>Counts</h3>
-      <div class="row" role="group" aria-label="Counts">
+      <h3>${t('Counts')}</h3>
+      <div class="row" role="group" aria-label=${t('Counts')}>
         ${COUNT_KINDS.map(
           (kind) => html`<button class="chip ${badge.count === kind ? 'on' : ''}" aria-pressed=${badge.count === kind}
-            @click=${() => this._set({ count: kind })}>${COUNTS[kind].title}</button>`,
+            @click=${() => this._set({ count: kind })}>${t(COUNTS[kind].title)}</button>`,
         )}
       </div>
-      <p class="hint muted">Now: ${countLabel(badge.count, n, badge.name)}${n ? '' : ', so it’s hidden'}</p>
+      <p class="hint muted">${n ? t('Now: {state}', { state: countLabel(badge.count, n, badge.name) }) : t('Now: {state}, so it’s hidden', { state: countLabel(badge.count, n, badge.name) })}</p>
 
-      <h3>Where</h3>
+      <h3>${t('Where')}</h3>
       <select
-        aria-label="Where"
+        aria-label=${t('Where')}
         @change=${(e: Event) => this._set({ area: (e.target as HTMLSelectElement).value || undefined })}
       >
-        <option value="" ?selected=${!badge.area}>The whole home</option>
+        <option value="" ?selected=${!badge.area}>${t('The whole home')}</option>
         ${areas.map(
           (a) => html`<option value=${a.area_id}
             ?selected=${badge.area === a.area_id || badge.area?.toLowerCase() === a.name.toLowerCase()}>${a.name}</option>`,
         )}
       </select>
 
-      <h3>Words</h3>
+      <h3>${t('Words')}</h3>
       <input
         type="text"
-        aria-label="Words"
-        placeholder=${COUNTS[badge.count].words[1]}
+        aria-label=${t('Words')}
+        placeholder=${countWords(badge.count)}
         .value=${badge.name ?? ''}
         @change=${(e: Event) => this._set({ name: (e.target as HTMLInputElement).value.trim() })}
       />
 
-      <h3>Shows</h3>
-      <div class="row" role="group" aria-label="Shows">
+      <h3>${t('Shows')}</h3>
+      <div class="row" role="group" aria-label=${t('Shows')}>
         <button class="chip ${showIcon ? 'on' : ''}" aria-pressed=${showIcon}
-          @click=${() => this._set({ show_icon: showIcon ? false : undefined })}>Icon</button>
+          @click=${() => this._set({ show_icon: showIcon ? false : undefined })}>${t('Icon')}</button>
       </div>
     `;
   }
@@ -184,50 +185,50 @@ export class LuxFrameBadgeEditor extends LitElement {
     const tap = badge.tap ?? 'details';
 
     return html`
-      ${count ?? html`<h3>Name</h3>
+      ${count ?? html`<h3>${t('Name')}</h3>
       <input
         type="text"
-        aria-label="Name"
-        placeholder=${runs || badge.show_name || badge.show_state === false ? entityName : 'Not shown, only the state'}
+        aria-label=${t('Name')}
+        placeholder=${runs || badge.show_name || badge.show_state === false ? entityName : t('Not shown, only the state')}
         .value=${badge.name ?? ''}
         @change=${(e: Event) => this._set({ name: (e.target as HTMLInputElement).value.trim() })}
       />
 
       ${runs
         ? nothing
-        : html`<h3>Shows</h3>
+        : html`<h3>${t('Shows')}</h3>
             ${this._renderShows(badge)}
             ${badge.entity && badge.show_state !== false
-              ? html`<h3>State shows</h3>
+              ? html`<h3>${t('State shows')}</h3>
                   ${this._renderStateContent(badge)}`
               : nothing}`}
 
-      <h3>Tap</h3>
+      <h3>${t('Tap')}</h3>
       ${runs
-        ? html`<p class="hint muted">Runs ${entityName}, then shows Done.</p>`
-        : html`<div class="row" role="group" aria-label="Tap">
+        ? html`<p class="hint muted">${t('Runs {entityName}, then shows Done.', { entityName })}</p>`
+        : html`<div class="row" role="group" aria-label=${t('Tap')}>
               <button class="chip ${tap === 'details' ? 'on' : ''}" aria-pressed=${tap === 'details'}
-                @click=${() => this._set({ tap: undefined })}>Open details</button>
+                @click=${() => this._set({ tap: undefined })}>${t('Open details')}</button>
               ${toggleable
                 ? html`<button class="chip ${tap === 'toggle' ? 'on' : ''}" aria-pressed=${tap === 'toggle'}
-                    @click=${() => this._set({ tap: 'toggle' })}>Switch on/off</button>`
+                    @click=${() => this._set({ tap: 'toggle' })}>${t('Switch on/off')}</button>`
                 : nothing}
             </div>
             ${toggleable && guarded && tap === 'toggle'
-              ? html`<p class="hint muted">Locks, garage doors and gates still open their details first.</p>`
+              ? html`<p class="hint muted">${t('Locks, garage doors and gates still open their details first.')}</p>`
               : nothing}`}`}
 
-      <h3>Shows on</h3>
-      <div class="row" role="group" aria-label="Shows on">
+      <h3>${t('Shows on')}</h3>
+      <div class="row" role="group" aria-label=${t('Shows on')}>
         <button class="chip ${this.scope === 'page' ? 'on' : ''}" aria-pressed=${this.scope === 'page'}
-          @click=${() => this.scope !== 'page' && this._fire('scope', 'page')}>This page</button>
+          @click=${() => this.scope !== 'page' && this._fire('scope', 'page')}>${t('This page')}</button>
         <button class="chip ${this.scope === 'frame' ? 'on' : ''}" aria-pressed=${this.scope === 'frame'}
-          @click=${() => this.scope !== 'frame' && this._fire('scope', 'frame')}>Every page</button>
+          @click=${() => this.scope !== 'frame' && this._fire('scope', 'frame')}>${t('Every page')}</button>
       </div>
 
       <h3>YAML</h3>
       <textarea
-        aria-label="Badge YAML"
+        aria-label=${t('Badge YAML')}
         spellcheck="false"
         autocapitalize="off"
         .value=${this._yaml ?? toYaml(badge)}
@@ -237,25 +238,22 @@ export class LuxFrameBadgeEditor extends LitElement {
         }}
       ></textarea>
       <p class="hint muted">
-        ${badge.visibility?.length ? 'Shows only while its visibility conditions are met. ' : ''}Add
-        <code>visibility</code> to show it only sometimes, as on a dashboard card; <code>action</code> and
-        <code>data</code> to call a service; <code>icon</code> for another icon. Home Assistant's
-        <code>show_name</code>, <code>show_state</code>, <code>show_icon</code> and
-        <code>state_content</code> work as on its badges.
+        ${badge.visibility?.length ? t('It shows only while its visibility conditions are met.') : nothing}
+        ${rich('Add `visibility` to show it only sometimes, as on a dashboard card; `action` and `data` to call a service; `icon` for another icon. Home Assistant’s `show_name`, `show_state`, `show_icon` and `state_content` work as on its badges.')}
       </p>
       ${this._error ? html`<p class="error" role="alert">${this._error}</p>` : nothing}
       <div class="row">
-        <button class="chip on" ?disabled=${this._yaml === undefined} @click=${this._applyYaml}>Apply</button>
+        <button class="chip on" ?disabled=${this._yaml === undefined} @click=${this._applyYaml}>${t('Apply')}</button>
       </div>
 
-      <h3>Position</h3>
+      <h3>${t('Position')}</h3>
       <div class="row">
-        <button class="chip" ?disabled=${this.first} @click=${() => this._fire('move', -1)}>Move earlier</button>
-        <button class="chip" ?disabled=${this.last} @click=${() => this._fire('move', 1)}>Move later</button>
+        <button class="chip" ?disabled=${this.first} @click=${() => this._fire('move', -1)}>${t('Move earlier')}</button>
+        <button class="chip" ?disabled=${this.last} @click=${() => this._fire('move', 1)}>${t('Move later')}</button>
       </div>
 
       <div class="row end">
-        <button class="chip danger" @click=${() => this._fire('remove')}>Remove badge</button>
+        <button class="chip danger" @click=${() => this._fire('remove')}>${t('Remove badge')}</button>
       </div>
     `;
   }
@@ -319,14 +317,14 @@ export class LuxFrameBadgeEditor extends LitElement {
 /** The counts a new badge can be, above the entity picker. Fires `pick` with the kind. */
 export class LuxFrameCountPicker extends LitElement {
   protected render() {
-    return html`<h3>A count</h3>
+    return html`<h3>${t('A count')}</h3>
       <div class="row">
         ${COUNT_KINDS.map(
           (kind) => html`<button class="chip"
-            @click=${() => this.dispatchEvent(new CustomEvent('pick', { detail: kind }))}>${COUNTS[kind].title}</button>`,
+            @click=${() => this.dispatchEvent(new CustomEvent('pick', { detail: kind }))}>${t(COUNTS[kind].title)}</button>`,
         )}
       </div>
-      <h3>An entity</h3>`;
+      <h3>${t('An entity')}</h3>`;
   }
 
   static styles = [

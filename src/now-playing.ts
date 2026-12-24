@@ -2,6 +2,7 @@ import { LitElement, css, html, nothing } from 'lit';
 import { act } from './act';
 import { define } from './define';
 import { openDetail, resolve } from './entity';
+import { t } from './i18n';
 import { icon } from './icons';
 import './cassette';
 import { deckStyles, deckStatus } from './cassette';
@@ -79,12 +80,12 @@ export class LuxFrameNowPlaying extends LitElement {
 
   protected render() {
     const player = pickPlayer(this.hass, this.entity);
-    if (!player) return html`<div class="empty muted">No speakers</div>`;
+    if (!player) return html`<div class="empty muted">${t('No speakers')}</div>`;
 
     const a = player.attributes;
     const playing = player.state === 'playing';
     const active = playing || player.state === 'paused';
-    const title = active ? (a.media_title ?? 'Playing') : 'Nothing playing';
+    const title = active ? (a.media_title ?? t('Playing')) : t('Nothing playing');
     const artist = active ? [a.media_artist, a.media_album_name].filter(Boolean).join(' · ') : '';
     // The full name: "Speaker" alone says nothing once the room is dropped.
     const name = a.friendly_name ?? resolve(this.hass, player.entity_id).name;
@@ -95,7 +96,7 @@ export class LuxFrameNowPlaying extends LitElement {
     const art = a.entity_picture && active ? a.entity_picture : undefined;
     const id = player.entity_id;
 
-    const playPause = html`<button class="round big" aria-label=${playing ? 'Pause' : 'Play'}
+    const playPause = html`<button class="round big" aria-label=${playing ? t('Pause') : t('Play')}
       ?disabled=${off || !canPlayPause}
       @click=${(e: Event) => {
         e.stopPropagation();
@@ -124,11 +125,11 @@ export class LuxFrameNowPlaying extends LitElement {
       `;
     }
 
-    const transport = html`<div class="transport" role="group" aria-label="Playback">
-      <button class="round" aria-label="Previous" ?disabled=${!active || !supports(player, MEDIA.PREVIOUS)}
+    const transport = html`<div class="transport" role="group" aria-label=${t('Playback')}>
+      <button class="round" aria-label=${t('Previous')} ?disabled=${!active || !supports(player, MEDIA.PREVIOUS)}
         @click=${() => this._call(id, 'media_previous_track')}>${icon('previous')}</button>
       ${playPause}
-      <button class="round" aria-label="Next" ?disabled=${!active || !supports(player, MEDIA.NEXT)}
+      <button class="round" aria-label=${t('Next')} ?disabled=${!active || !supports(player, MEDIA.NEXT)}
         @click=${() => this._call(id, 'media_next_track')}>${icon('next')}</button>
     </div>`;
     const volumeRow =
@@ -138,7 +139,7 @@ export class LuxFrameNowPlaying extends LitElement {
             ${icon('speaker', 22)}
             <luxframe-slider
               filled
-              label="Volume"
+              label=${t('Volume')}
               .value=${volume}
               .valueText=${`${volume}%`}
               ?disabled=${off || !supports(player, MEDIA.VOLUME_SET)}
@@ -170,7 +171,7 @@ export class LuxFrameNowPlaying extends LitElement {
               : nothing}</span>
           </div>
           <div class="cell end">
-            <span class="tag">Speaker</span>
+            <span class="tag">${t('Speaker')}</span>
             <span class="value">${name}</span>
           </div>
         </div>

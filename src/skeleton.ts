@@ -1,5 +1,6 @@
 import { LitElement, css, html } from 'lit';
 import { define } from './define';
+import { t } from './i18n';
 import { glass, tileBase } from './theme';
 import type { HomeAssistant } from './types';
 
@@ -77,7 +78,7 @@ export const boneLineStyles = [
 /** A tile still loading: an icon's place and two lines of text, in the tile's glass, shimmering. */
 export class LuxFrameSkeleton extends LitElement {
   protected render() {
-    return html`<div class="tile glass" role="img" aria-label="Loading">
+    return html`<div class="tile glass" role="img" aria-label=${t('Loading')}>
       <div class="bone chip"></div>
       <div class="words">
         <div class="bone name"></div>

@@ -1,5 +1,6 @@
 import { LitElement, css, html, nothing, type PropertyValues } from 'lit';
 import { define } from '../define';
+import { t } from '../i18n';
 import type { HomeAssistant, XBloomPageConfig } from '../types';
 import { studioEntities, type StudioEntities } from './xbloom-studio/index';
 
@@ -212,15 +213,15 @@ export class LuxFrameXBloomPage extends LitElement {
       case 'missing':
         return this._note(
           hasXBloom(this.hass)
-            ? 'Your xBloom integration isn’t one this page knows. It works with xBloom Studio (Alshekhi/xbloom-studio) and ha-xbloom (saya6k/ha-xbloom).'
-            : 'This page needs an xBloom integration: xBloom Studio (Alshekhi/xbloom-studio) or ha-xbloom (saya6k/ha-xbloom). Install one from HACS, then restart Home Assistant.',
+            ? t('Your xBloom integration isn’t one this page knows. It works with xBloom Studio (Alshekhi/xbloom-studio) and ha-xbloom (saya6k/ha-xbloom).')
+            : t('This page needs an xBloom integration: xBloom Studio (Alshekhi/xbloom-studio) or ha-xbloom (saya6k/ha-xbloom). Install one from HACS, then restart Home Assistant.'),
         );
       case 'failed':
         return this._note(
-          "The xBloom panel didn't load. Check that the xBloom integration is running, then reload this page.",
+          t('The xBloom panel didn’t load. Check that the xBloom integration is running, then reload this page.'),
         );
       case 'loading':
-        return this._note('Loading xBloom…');
+        return this._note(t('Loading xBloom…'));
       default:
         return nothing;
     }

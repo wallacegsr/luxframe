@@ -1,5 +1,6 @@
 import { LitElement, css, html } from 'lit';
 import { define } from './define';
+import { t } from './i18n';
 import { controls } from './theme';
 
 const ARMED_MS = 3000;
@@ -30,7 +31,7 @@ export class LuxFrameConfirmButton extends LitElement {
   constructor() {
     super();
     this.label = '';
-    this.confirmLabel = 'Tap again to confirm';
+    this.confirmLabel = t('Tap again to confirm');
     this.disabled = false;
     this.quiet = false;
     this._armed = false;

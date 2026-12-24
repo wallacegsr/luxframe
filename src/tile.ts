@@ -18,6 +18,7 @@ import {
   trackedOn,
 } from './entity';
 import { ACT_MS, Hold, Taps, endPress, strayed } from './gesture';
+import { t } from './i18n';
 import { stateIcon } from './icon';
 import { LevelSetter } from './live';
 import { Pending } from './pending';
@@ -260,7 +261,7 @@ export class LuxFrameTile extends LitElement {
     const active = shownLevel !== undefined ? shownLevel > 0 : (tracked ?? isActive(stateObj));
     const momentary = isMomentary(stateObj);
     const dragging = this._level.holding;
-    const status = tracked === undefined ? stateLabel(this.hass, stateObj) : tracked ? 'On' : 'Off';
+    const status = tracked === undefined ? stateLabel(this.hass, stateObj) : tracked ? t('On') : t('Off');
 
     const dimmed = active && level !== null && level > 0 && level < 100;
     let sub: string;
@@ -288,6 +289,7 @@ export class LuxFrameTile extends LitElement {
     const fit = own?.image_fit === 'contain' ? 'contain' : 'cover';
     const photo = !!picked.all.length && fit === 'cover';
     const cutout = !!picked.all.length && fit === 'contain';
+    const does = momentary ? t('Run {name}', { name }) : t('Toggle {name}', { name });
 
     return html`
       <div
@@ -314,7 +316,7 @@ export class LuxFrameTile extends LitElement {
           style=${spin}
           role="button"
           tabindex="0"
-          aria-label="${momentary ? 'Run' : 'Toggle'} ${name}"
+          aria-label=${does}
           @keydown=${(e: KeyboardEvent) => this._key('icon', e)}
         >
           ${cutout ? renderPictures(this.hass, this, picked, 'contain') : iconTemplate}
@@ -323,7 +325,7 @@ export class LuxFrameTile extends LitElement {
           class="label"
           role="button"
           tabindex="0"
-          aria-label=${this.toggles ? `${momentary ? 'Run' : 'Toggle'} ${name}` : `${name} details`}
+          aria-label=${this.toggles ? does : t('{name} details', { name })}
           @keydown=${(e: KeyboardEvent) => this._key('body', e)}
         >
           ${eyebrow ? html`<div class="eyebrow muted">${eyebrow}</div>` : nothing}

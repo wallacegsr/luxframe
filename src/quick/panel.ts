@@ -3,6 +3,7 @@ import { keyed } from 'lit/directives/keyed.js';
 import { define } from '../define';
 import { renderEntityView } from '../detail/detail';
 import { domainOf, isActive } from '../entity';
+import { t } from '../i18n';
 import { icon } from '../icons';
 import { pickPlayer } from '../media';
 import '../now-playing';
@@ -299,7 +300,7 @@ export class LuxFrameQuickPanel extends LitElement {
 
   /** The widgets, as tabs along the top of the card that shows the picked one. */
   private _renderDock(entries: Entry[], current: Entry | undefined) {
-    return html`<nav class="dock" role="tablist" aria-label="Quick panel" data-no-swipe>
+    return html`<nav class="dock" role="tablist" aria-label=${t('Quick panel')} data-no-swipe>
       ${entries.map(({ item, index }) => {
         const on = current?.index === index;
         const label = dockLabel(this.hass, item);
@@ -363,7 +364,7 @@ export class LuxFrameQuickPanel extends LitElement {
                 ${icon('sun', 22)}
                 <luxframe-slider
                   filled
-                  label="Screen brightness"
+                  label=${t('Screen brightness')}
                   .min=${MIN_BRIGHTNESS}
                   .value=${level}
                   .valueText=${`${level}%`}
@@ -383,7 +384,7 @@ export class LuxFrameQuickPanel extends LitElement {
           : nothing}
         ${this.assist
           ? html`<button class="pill ask" @click=${() => this._fire('ask')}>
-              ${icon('ask', 22)} Ask Home Assistant
+              ${icon('ask', 22)} ${t('Ask Home Assistant')}
             </button>`
           : nothing}
       </div>
@@ -434,7 +435,7 @@ export class LuxFrameQuickPanel extends LitElement {
         class="panel ${dragging ? 'dragging' : ''} ${this._drop ? 'drop' : ''}"
         style=${style}
         role="dialog"
-        aria-label="Quick controls"
+        aria-label=${t('Quick controls')}
         @pointerdown=${this._down}
         @pointermove=${this._move}
         @pointerup=${this._up}
@@ -446,7 +447,7 @@ export class LuxFrameQuickPanel extends LitElement {
         @click=${this._onClick}
       >
         <div class="content ${columns}">${main} ${side}</div>
-        <button class="grabber" aria-label="Close quick controls" @click=${this.close}></button>
+        <button class="grabber" aria-label=${t('Close quick controls')} @click=${this.close}></button>
       </section>
     `;
   }

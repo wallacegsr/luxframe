@@ -3,6 +3,7 @@ import { type BadgeItem } from '../badges';
 import { define } from '../define';
 import { pickable } from '../editor/layout';
 import { domainOf, resolve, runScene, trackedOn } from '../entity';
+import { decimal, t, tn } from '../i18n';
 import { icon, type IconName } from '../icons';
 import { pickPicture, pictureUrl } from '../picture';
 import { controls, pageStyles, sectionLabel } from '../theme';
@@ -60,9 +61,9 @@ export class LuxFrameHomePage extends LitElement {
       const on = lights.filter((s) => s.state === 'on');
       out.push({
         id: 'lights',
-        label: 'Lights',
+        label: t('Lights'),
         icon: 'bulb',
-        status: on.length ? `${on.length} on` : 'All off',
+        status: on.length ? tn('{n} on', '{n} on', on.length) : t('All off'),
         active: on.length > 0,
         entities: first(lights, (s) => s.state === 'on'),
       });
@@ -71,13 +72,13 @@ export class LuxFrameHomePage extends LitElement {
     const climate = of('climate');
     if (climate.length) {
       const temps = climate.map((s) => Number(s.attributes.current_temperature)).filter((n) => Number.isFinite(n));
-      const average = temps.length ? Math.round((temps.reduce((a, b) => a + b, 0) / temps.length) * 10) / 10 : undefined;
+      const average = temps.length ? decimal(temps.reduce((a, b) => a + b, 0) / temps.length) : undefined;
       const running = climate.filter((s) => s.state !== 'off');
       out.push({
         id: 'climate',
-        label: 'Climate',
+        label: t('Climate'),
         icon: 'flame',
-        status: average !== undefined ? `${average}°` : running.length ? `${running.length} on` : 'Off',
+        status: average !== undefined ? `${average}°` : running.length ? tn('{n} on', '{n} on', running.length) : t('Off'),
         active: running.length > 0,
         entities: climate,
       });
@@ -95,14 +96,14 @@ export class LuxFrameHomePage extends LitElement {
       const open = [...openings.filter((s) => s.state === 'on'), ...garages.filter((s) => s.state !== 'closed')];
       const triggered = alarms.some((s) => s.state === 'triggered');
       const status = triggered
-        ? 'Alarm going off'
-        : [unlocked.length ? `${unlocked.length} unlocked` : '', open.length ? `${open.length} open` : '']
+        ? t('Alarm going off')
+        : [unlocked.length ? tn('{n} unlocked', '{n} unlocked', unlocked.length) : '', open.length ? tn('{n} open', '{n} open', open.length) : '']
             .filter(Boolean)
-            .join(' · ') || 'All secure';
+            .join(' · ') || t('All secure');
       const amiss = new Set([...unlocked, ...open].map((s) => s.entity_id));
       out.push({
         id: 'security',
-        label: 'Security',
+        label: t('Security'),
         icon: triggered ? 'shield-alert' : amiss.size ? 'shield' : 'shield-check',
         status,
         active: triggered || amiss.size > 0,
@@ -115,9 +116,9 @@ export class LuxFrameHomePage extends LitElement {
       const playing = players.filter((s) => s.state === 'playing');
       out.push({
         id: 'media',
-        label: 'Speakers',
+        label: t('Speakers'),
         icon: 'speaker',
-        status: playing.length ? `${playing.length} playing` : 'Nothing playing',
+        status: playing.length ? tn('{n} playing', '{n} playing', playing.length) : t('Nothing playing'),
         active: playing.length > 0,
         entities: first(players, (s) => s.state === 'playing'),
       });
@@ -153,14 +154,14 @@ export class LuxFrameHomePage extends LitElement {
     const open = summaries.find((s) => s.id === this._open);
     const areas = this._areas();
     const scenes = this._scenes();
-    const title = (this.config.title ?? 'Home').trim();
+    const title = (this.config.title ?? t('Home')).trim();
     return html`
       <div class="head">
         ${title ? html`<h1>${title}</h1>` : nothing}
         ${this.editing || this.badges?.length ? html`<luxframe-badges .hass=${this.hass} .items=${this.badges ?? []} ?editing=${this.editing}></luxframe-badges>` : nothing}
       </div>
       ${summaries.length
-        ? html`<div class="summaries" role="group" aria-label="Summary">
+        ? html`<div class="summaries" role="group" aria-label=${t('Summary')}>
             ${summaries.map(
               (s) => html`<button
                 class="summary glass ${s.active ? 'active' : ''} ${open?.id === s.id ? 'open' : ''}"
@@ -185,7 +186,7 @@ export class LuxFrameHomePage extends LitElement {
             </div>`
         : nothing}
       ${areas.length
-        ? html`<h3>Rooms</h3>
+        ? html`<h3>${t('Rooms')}</h3>
             <div class="grid rooms">
               ${areas.map(
                 (a) => html`<luxframe-room-tile .hass=${this.hass} .config=${{ type: 'room', area: a!.area_id }}></luxframe-room-tile>`,
@@ -193,7 +194,7 @@ export class LuxFrameHomePage extends LitElement {
             </div>`
         : nothing}
       ${scenes.length || this.editing
-        ? html`<h3>Scenes</h3>
+        ? html`<h3>${t('Scenes')}</h3>
             <div class="row ${this.editing ? 'editing' : ''}">
               ${scenes.map(({ id, ref, index }) => {
                 const own = typeof ref === 'object' ? ref : undefined;
@@ -205,7 +206,7 @@ export class LuxFrameHomePage extends LitElement {
                 const name = resolve(this.hass, ref).name;
                 return html`<button class="chip glass ${on ? 'on' : ''} ${thumb ? 'with-thumb' : ''}"
                   style="--i: ${index}"
-                  aria-label=${this.editing ? `Edit ${name}` : nothing}
+                  aria-label=${this.editing ? t('Edit {name}', { name }) : nothing}
                   aria-pressed=${on === undefined || this.editing ? nothing : on}
                   ${gestures(this.editing ? undefined : own, this.hass, {
                     entity: id,
@@ -221,13 +222,13 @@ export class LuxFrameHomePage extends LitElement {
               })}
               ${this.editing
                 ? html`<button class="chip glass add-scene" @click=${() => this._fire('luxframe-item-add', { list: 'scenes' })}>
-                    + Scene
+                    + ${t('Scene')}
                   </button>`
                 : nothing}
             </div>`
         : nothing}
       ${!summaries.length && !areas.length
-        ? html`<p class="muted">Nothing to show yet. Add devices and areas in Home Assistant and they appear here.</p>`
+        ? html`<p class="muted">${t('Nothing to show yet. Add devices and areas in Home Assistant and they appear here.')}</p>`
         : nothing}
     `;
   }

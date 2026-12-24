@@ -1,4 +1,5 @@
 import { resolve } from '../entity';
+import { t } from '../i18n';
 import { cardName } from '../tiles/card';
 import type { HomeAssistant, TileSize } from '../types';
 import { stableJson } from './store';
@@ -115,9 +116,9 @@ export async function dashboardCards(hass: HomeAssistant | undefined): Promise<F
   dashboards.forEach((dashboard, d) => {
     const config = configs[d];
     if (!Array.isArray(config?.views)) return;
-    const dashboardTitle = dashboard.title ?? config.title ?? 'Overview';
+    const dashboardTitle = dashboard.title ?? config.title ?? t('Overview');
     config.views.forEach((view, v) => {
-      const viewTitle = view.title ?? view.path ?? `View ${v + 1}`;
+      const viewTitle = view.title ?? view.path ?? t('View {n}', { n: v + 1 });
       for (const raw of viewCards(view)) {
         const card = clean(raw);
         const key = stableJson(card);

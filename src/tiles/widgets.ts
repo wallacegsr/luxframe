@@ -9,9 +9,10 @@ import { measureColor } from '../detail/sensor';
 import { formatDuration, ringStyles, timerLeft, timerRing } from '../detail/timer';
 import { batteryOf, isCleaning, startOrPause } from '../detail/vacuum';
 import { define } from '../define';
-import { energySensors, flowDiagram, flowStyles, formatPower, readFlow } from '../energy';
+import { SOURCES, energySensors, flowDiagram, flowStyles, formatPower, readFlow } from '../energy';
 import { changedAgo, domainOf, openDetail, openView, resolve, shortUnit, stateLabel, withUnit } from '../entity';
 import { fetchSeries, formatNumber, isNumeric, type Point } from '../history';
+import { t, tn } from '../i18n';
 import { stateIcon } from '../icon';
 import { icon } from '../icons';
 import { OnScreen } from '../on-screen';
@@ -265,7 +266,7 @@ export class LuxFrameButtonTile extends SizedTile {
   private _last(s: HassEntity | undefined): string | undefined {
     if (!s) return undefined;
     const domain = domainOf(s.entity_id);
-    if (domain === 'script' && s.state === 'on') return 'Running';
+    if (domain === 'script' && s.state === 'on') return t('Running');
     const at =
       domain === 'script' || domain === 'automation'
         ? s.attributes.last_triggered
@@ -273,21 +274,21 @@ export class LuxFrameButtonTile extends SizedTile {
           ? s.state
           : undefined;
     const ago = changedAgo(this.hass, at);
-    return ago ? `Ran ${ago}` : undefined;
+    return ago ? t('Ran {ago}', { ago }) : undefined;
   }
 
   protected render() {
     const c = this.config;
-    if (!c || (!c.entity && !c.action)) return missing('Nothing to run');
+    if (!c || (!c.entity && !c.action)) return missing(t('Nothing to run'));
     const s = c.entity ? this.hass?.states[c.entity] : undefined;
     const name =
       c.name ??
       (c.entity ? resolve(this.hass, c.entity).name : c.action!.split('.').pop()!.replace(/_/g, ' ').replace(/^./, (l) => l.toUpperCase()));
     const sub = this._asking
-      ? 'Tap again to run'
+      ? t('Tap again to run')
       : this._done
-        ? 'Done'
-        : (this._last(s) ?? (domainOf(c.entity ?? c.action ?? '') === 'scene' ? 'Scene' : 'Tap to run'));
+        ? t('Done')
+        : (this._last(s) ?? (domainOf(c.entity ?? c.action ?? '') === 'scene' ? t('Scene') : t('Tap to run')));
     const glyph = this._done
       ? icon('check', 34)
       : c.icon || s
@@ -296,7 +297,7 @@ export class LuxFrameButtonTile extends SizedTile {
 
     return html`
       <div class="tile glass ${this._asking || this._done ? 'active' : ''}" role="button" tabindex="0"
-        aria-label="${name}${c.confirm ? ', asks before running' : ''}"
+        aria-label=${c.confirm ? t('{name}, asks before running', { name }) : name}
         @click=${this._run} @keydown=${onKey(() => this._run())}>
         <span class="icon well">${glyph}</span>
         <div class="words">
@@ -360,7 +361,7 @@ export class LuxFrameSensorTile extends SizedTile {
 
   protected render() {
     const s = this.config ? this.hass?.states[this.config.entity] : undefined;
-    if (!s) return missing('No sensor');
+    if (!s) return missing(t('No sensor'));
     const { name } = resolve(this.hass, { entity: s.entity_id, name: this.config?.name });
     const numeric = isNumeric(s) && s.state !== 'unavailable' && s.state !== 'unknown';
     const unit = s.attributes.unit_of_measurement ?? '';
@@ -448,7 +449,7 @@ export class LuxFrameAlarmTile extends SizedTile {
 
   protected render() {
     const s = this.config ? this.hass?.states[this.config.entity] : undefined;
-    if (!s) return missing('No alarm panel');
+    if (!s) return missing(t('No alarm panel'));
     const { name } = resolve(this.hass, { entity: s.entity_id, name: this.config?.name });
     const look = alarmLook(s.state);
     const open = () => openDetail(this, s.entity_id);
@@ -528,14 +529,14 @@ export class LuxFrameTimerTile extends SizedTile {
 
   protected render() {
     const s = this.config ? this.hass?.states[this.config.entity] : undefined;
-    if (!s) return missing('No timer');
+    if (!s) return missing(t('No timer'));
     const { name } = resolve(this.hass, { entity: s.entity_id, name: this.config?.name });
     const { left, total } = timerLeft(s);
     const active = s.state === 'active';
     const open = () => openDetail(this, s.entity_id);
-    const status = active ? 'Running' : s.state === 'paused' ? 'Paused' : 'Ready';
+    const status = active ? t('Running') : s.state === 'paused' ? t('Paused') : t('Ready');
     return html`
-      <div class="tile glass" role="button" tabindex="0" aria-label="${name}, ${formatDuration(left)} left, ${status}"
+      <div class="tile glass" role="button" tabindex="0" aria-label=${t('{name}, {time} left, {status}', { name, time: formatDuration(left), status })}
         @click=${open} @keydown=${onKey(open)}>
         <div class="dial">
           ${timerRing(total ? left / total : 0, active)}
@@ -545,7 +546,7 @@ export class LuxFrameTimerTile extends SizedTile {
           <div class="name">${name}</div>
           <div class="sub muted">${status}</div>
         </div>
-        <button class="round small go ${active ? 'on' : ''}" aria-label="${active ? 'Pause' : 'Start'} ${name}"
+        <button class="round small go ${active ? 'on' : ''}" aria-label=${active ? t('Pause {name}', { name }) : t('Start {name}', { name })}
           ?disabled=${s.state === 'unavailable'} @click=${(e: Event) => this._toggle(s, e)}>
           ${icon(active ? 'pause' : 'play', 20)}
         </button>
@@ -636,16 +637,16 @@ export class LuxFramePeopleTile extends SizedTile {
 
   protected render() {
     const people = this._people;
-    if (!people.length) return missing('No people');
+    if (!people.length) return missing(t('No people'));
     const home = people.filter((p) => p.state === 'home');
     if (this.size === 's') {
       return html`
-        <div class="tile glass" role="button" tabindex="0" aria-label="${home.length} of ${people.length} home"
+        <div class="tile glass" role="button" tabindex="0" aria-label=${t('{n} of {count} home', { n: home.length, count: people.length })}
           @click=${() => openDetail(this, (home[0] ?? people[0]).entity_id)}>
           <div class="stack">${people.slice(0, 3).map((p) => avatar(p, 44))}</div>
           <div class="words">
-            <div class="name">${home.length ? `${home.length} home` : 'Nobody home'}</div>
-            <div class="sub muted">${people.length - home.length ? `${people.length - home.length} away` : 'Everyone'}</div>
+            <div class="name">${home.length ? tn('{n} home', '{n} home', home.length) : t('Nobody home')}</div>
+            <div class="sub muted">${people.length - home.length ? tn('{n} away', '{n} away', people.length - home.length) : t('Everyone')}</div>
           </div>
         </div>
       `;
@@ -737,7 +738,7 @@ export class LuxFrameVacuumTile extends SizedTile {
 
   protected render() {
     const s = this.config ? this.hass?.states[this.config.entity] : undefined;
-    if (!s) return missing('No vacuum');
+    if (!s) return missing(t('No vacuum'));
     const { name } = resolve(this.hass, { entity: s.entity_id, name: this.config?.name });
     const battery = batteryOf(this.hass, s);
     const cleaning = isCleaning(s);
@@ -748,7 +749,7 @@ export class LuxFrameVacuumTile extends SizedTile {
     return html`
       <div class="tile glass ${cleaning ? 'active' : ''}" role="button" tabindex="0" aria-label="${name}, ${sub}"
         @click=${open} @keydown=${onKey(open)}>
-        <button class="icon ${cleaning ? 'spin' : ''}" aria-label="${s.state === 'cleaning' ? 'Pause' : 'Start'} ${name}"
+        <button class="icon ${cleaning ? 'spin' : ''}" aria-label=${s.state === 'cleaning' ? t('Pause {name}', { name }) : t('Start {name}', { name })}
           ?disabled=${s.state === 'unavailable'}
           @click=${(e: Event) => {
             e.stopPropagation();
@@ -805,7 +806,7 @@ export class LuxFrameNumberTile extends SizedTile {
 
   protected render() {
     const s = this.config ? this.hass?.states[this.config.entity] : undefined;
-    if (!s) return missing('No number');
+    if (!s) return missing(t('No number'));
     const { name } = resolve(this.hass, { entity: s.entity_id, name: this.config?.name });
     const { min, max, step, value: reported, unit } = numberRange(s);
     const value = this._value.get(reported) ?? reported;
@@ -866,7 +867,7 @@ export class LuxFrameSelectTile extends SizedTile {
 
   protected render() {
     const s = this.config ? this.hass?.states[this.config.entity] : undefined;
-    if (!s) return missing('No choice');
+    if (!s) return missing(t('No choice'));
     const { name } = resolve(this.hass, { entity: s.entity_id, name: this.config?.name });
     const chosen = this._chosen.get(s.state) ?? s.state;
     const options: string[] = s.attributes.options ?? [];
@@ -958,23 +959,23 @@ export class LuxFrameEnergyTile extends SizedTile {
 
   protected render() {
     const sensors = energySensors(this.hass, this.config);
-    if (!Object.keys(sensors).length) return missing('No power sensors');
+    if (!Object.keys(sensors).length) return missing(t('No power sensors'));
     const flow = readFlow(this.hass, sensors);
-    const open = () => openView(this, { title: 'Energy now', tile: this.config ?? { type: 'energy' } });
+    const open = () => openView(this, { title: t('Energy now'), tile: this.config ?? { type: 'energy' } });
     const roomy = this.size === 'm' || this.size === 'l';
     const parts = (['solar', 'grid', 'battery'] as const)
       .filter((k) => sensors[k])
-      .map((k) => `${k === 'grid' && (flow.grid ?? 0) < 0 ? 'Export' : k.charAt(0).toUpperCase() + k.slice(1)} ${formatPower(flow[k])}`);
+      .map((k) => `${k === 'grid' && (flow.grid ?? 0) < 0 ? t('Export') : t(SOURCES.find((s) => s.key === k)!.label)} ${formatPower(flow[k])}`);
 
     return html`
-      <div class="tile glass ${roomy ? 'roomy' : ''}" role="button" tabindex="0" aria-label="Energy now: home ${formatPower(flow.home)}"
+      <div class="tile glass ${roomy ? 'roomy' : ''}" role="button" tabindex="0" aria-label=${t('Energy now: home {power}', { power: formatPower(flow.home) })}
         @click=${open} @keydown=${onKey(open)}>
         ${roomy
           ? flowDiagram(flow, sensors, false)
           : html`<span class="icon" style="--icon-color: var(--lf-color-light)">${icon('bolt', 30)}</span>
               <div class="words">
                 <div class="value">${formatPower(flow.home)}</div>
-                <div class="sub muted">${this.size === 'w' ? parts.join(' · ') || 'Home' : 'Home now'}</div>
+                <div class="sub muted">${this.size === 'w' ? parts.join(' · ') || t('Home|energy') : t('Home now')}</div>
               </div>`}
       </div>
     `;

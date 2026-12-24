@@ -2,17 +2,18 @@ import { LitElement, css, html, nothing } from 'lit';
 import { act } from '../act';
 import { define } from '../define';
 import { stateLabel } from '../entity';
+import { msg, t, tn } from '../i18n';
 import { icon, type IconName } from '../icons';
 import type { HassEntity, HomeAssistant } from '../types';
 import { detailStyles } from './styles';
 
 /** Home Assistant's arm modes, by the feature bit that offers each. */
 export const ARM_MODES = [
-  { mode: 'home', label: 'Home', bit: 1 },
-  { mode: 'away', label: 'Away', bit: 2 },
-  { mode: 'night', label: 'Night', bit: 4 },
-  { mode: 'vacation', label: 'Vacation', bit: 32 },
-  { mode: 'custom_bypass', label: 'Custom', bit: 16 },
+  { mode: 'home', label: msg('Arm home'), bit: 1 },
+  { mode: 'away', label: msg('Arm away'), bit: 2 },
+  { mode: 'night', label: msg('Arm night'), bit: 4 },
+  { mode: 'vacation', label: msg('Arm vacation'), bit: 32 },
+  { mode: 'custom_bypass', label: msg('Arm custom'), bit: 16 },
 ] as const;
 
 type Mode = (typeof ARM_MODES)[number]['mode'];
@@ -90,29 +91,29 @@ export class LuxFrameAlarmDetail extends LitElement {
   }
 
   private _renderCode(action: Mode | 'disarm') {
-    const label = action === 'disarm' ? 'Disarm' : `Arm ${ARM_MODES.find((m) => m.mode === action)?.label.toLowerCase()}`;
+    const label = action === 'disarm' ? t('Disarm') : t(ARM_MODES.find((m) => m.mode === action)!.label);
     const text = this.stateObj?.attributes.code_format === 'text';
     return html`
       <div class="code">
-        <div class="prompt">Enter the code to ${label.toLowerCase()}</div>
+        <div class="prompt">${action === 'disarm' ? t('Enter the code to disarm') : t('Enter the code to arm')}</div>
         ${text
-          ? html`<input type="password" class="field" aria-label="Code" autocomplete="off" .value=${this._code}
+          ? html`<input type="password" class="field" aria-label=${t('Code')} autocomplete="off" .value=${this._code}
               @input=${(e: Event) => (this._code = (e.target as HTMLInputElement).value)}
               @keydown=${(e: KeyboardEvent) => e.key === 'Enter' && this._code && this._send(action, this._code)} />`
-          : html`<div class="dots" aria-label="${this._code.length} digits entered">
+          : html`<div class="dots" aria-label=${tn('{n} digit entered', '{n} digits entered', this._code.length)}>
                 ${this._code ? [...this._code].map(() => html`<span></span>`) : html`<span class="none"></span>`}
               </div>
-              <div class="keypad" role="group" aria-label="Keypad">
+              <div class="keypad" role="group" aria-label=${t('Keypad')}>
                 ${['1', '2', '3', '4', '5', '6', '7', '8', '9'].map(
                   (k) => html`<button class="round big glass" @click=${() => this._key(k)}>${k}</button>`,
                 )}
-                <button class="round big plain" aria-label="Delete" ?disabled=${!this._code}
+                <button class="round big plain" aria-label=${t('Delete')} ?disabled=${!this._code}
                   @click=${() => this._key('back')}>${icon('backspace', 28)}</button>
                 <button class="round big glass" @click=${() => this._key('0')}>0</button>
                 <span></span>
               </div>`}
         <div class="row">
-          <button class="pill glass" @click=${() => (this._asking = undefined)}>Cancel</button>
+          <button class="pill glass" @click=${() => (this._asking = undefined)}>${t('Cancel')}</button>
           <button class="pill on" ?disabled=${!this._code} @click=${() => this._send(action, this._code)}>${label}</button>
         </div>
       </div>
@@ -137,11 +138,11 @@ export class LuxFrameAlarmDetail extends LitElement {
             ? this._renderCode(this._asking)
             : armed
               ? html`<button class="pill ${s.state === 'triggered' ? 'danger' : 'on'}" ?disabled=${unavailable}
-                  @click=${() => this._choose('disarm')}>Disarm</button>`
+                  @click=${() => this._choose('disarm')}>${t('Disarm')}</button>`
               : html`<div class="modes">
                   ${armModes(s).map(
                     (m) => html`<button class="pill glass" ?disabled=${unavailable} @click=${() => this._choose(m.mode)}>
-                      Arm ${m.label.toLowerCase()}
+                      ${t(m.label)}
                     </button>`,
                   )}
                 </div>`}

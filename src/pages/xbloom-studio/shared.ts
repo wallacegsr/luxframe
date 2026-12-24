@@ -2,6 +2,7 @@ import { LitElement, css, html, nothing, svg, type TemplateResult } from 'lit';
 import { act } from '../../act';
 import { numberRange, optionLabel, selectOption, setNumber } from '../../detail/helpers';
 import { formatNumber } from '../../history';
+import { lower, msg, t } from '../../i18n';
 import { icon } from '../../icons';
 import { Pending } from '../../pending';
 import '../../slider';
@@ -72,7 +73,7 @@ export interface Recipe {
   [key: string]: unknown;
 }
 
-export const CUPS: Record<number, string> = { 1: 'xPod', 2: 'Omni dripper', 3: 'Other', 4: 'Tea' };
+export const CUPS: Record<number, string> = { 1: 'xPod', 2: msg('Omni dripper'), 3: msg('Other'), 4: msg('Tea') };
 /** Each cup's dose range in grams, as xBloom allows. */
 export const CUP_DOSE: Record<number, [number, number]> = { 1: [15, 15], 2: [5, 18], 3: [5, 25], 4: [1, 5] };
 
@@ -148,6 +149,8 @@ export const clock = (seconds: number): string =>
 // ── Glyphs ──────────────────────────────────────────────────────────────
 
 const PATTERN_CODES: Record<string, string> = { '1': 'centered', '2': 'spiral', '3': 'circular' };
+const PATTERN_NAMES: Record<string, string> = { centered: msg('Centered'), spiral: msg('Spiral'), circular: msg('Circular') };
+export const patternName = (pattern: string): string => t(PATTERN_NAMES[pattern] ?? humanize(pattern));
 export const PATTERN_API: Record<string, number> = { centered: 1, spiral: 2, circular: 3 };
 
 /** A pour's pattern by name, from the machine's code or a name. */
@@ -233,7 +236,7 @@ export function metricTiles(cells: Metric[]) {
     ${cells.map(({ label, value, onClick, on }) => {
       const body = html`<span class="value">${value}</span><span class="label">${label}</span>`;
       return onClick
-        ? html`<button class="metric ${on ? 'on' : ''}" aria-expanded=${Boolean(on)} aria-label="Change ${label.toLowerCase()}"
+        ? html`<button class="metric ${on ? 'on' : ''}" aria-expanded=${Boolean(on)} aria-label=${t('Change {what}', { what: lower(label) })}
             @click=${onClick}>${body}</button>`
         : html`<div class="metric">${body}</div>`;
     })}
@@ -246,19 +249,19 @@ export function recipeMetrics(hass: HomeAssistant | undefined, r: Recipe): Metri
   const temp = tempLabel(hass, r.pours?.[0]?.temperature_c);
   if (isTea(r)) {
     return [
-      { label: 'Water', value: html`${n(pourTotal(r))}<small>ml</small>` },
-      { label: 'Temp', value: temp },
-      { label: 'Pours', value: n(r.pours?.length ?? 0) },
+      { label: t('Water'), value: html`${n(pourTotal(r))}<small>ml</small>` },
+      { label: t('Temp'), value: temp },
+      { label: t('Pours'), value: n(r.pours?.length ?? 0) },
     ];
   }
   const ratio = ratioOf(r);
   const dose = Number(r.dose_g);
   return [
-    { label: 'Dose', value: html`${n(dose, '0.5')}<small>g</small>` },
-    { label: 'Ratio', value: `1:${n(ratio, '0.5')}` },
-    { label: 'Water', value: html`${n(ratio ? dose * ratio : pourTotal(r))}<small>ml</small>` },
-    { label: 'Grind', value: n(grindOf(r)) },
-    { label: 'Temp', value: temp },
+    { label: t('Dose'), value: html`${n(dose, '0.5')}<small>g</small>` },
+    { label: t('Ratio'), value: `1:${n(ratio, '0.5')}` },
+    { label: t('Water'), value: html`${n(ratio ? dose * ratio : pourTotal(r))}<small>ml</small>` },
+    { label: t('Grind'), value: n(grindOf(r)) },
+    { label: t('Temp'), value: temp },
   ];
 }
 
@@ -282,8 +285,8 @@ export function pourTimeline(hass: HomeAssistant | undefined, r: Recipe) {
             </div>
             <div class="meta">
               ${p.temperature_c != null ? html`<span>${tempLabel(hass, p.temperature_c)}</span>` : nothing}
-              ${p.flow_rate != null ? html`<span>${n(p.flow_rate, '0.1')} ml/s</span>` : nothing}
-              ${pattern ? html`<span class="with-icon">${PATTERN_ICONS[pattern]}${humanize(pattern)}</span>` : nothing}
+              ${p.flow_rate != null ? html`<span>${`${n(p.flow_rate, '0.1')} ml/s`}</span>` : nothing}
+              ${pattern ? html`<span class="with-icon">${PATTERN_ICONS[pattern]}${patternName(pattern)}</span>` : nothing}
               ${Number(p.pause_s) ? html`<span class="with-icon">${icon('timer', 15)}${n(p.pause_s)}s</span>` : nothing}
             </div>
           </div>
@@ -293,7 +296,7 @@ export function pourTimeline(hass: HomeAssistant | undefined, r: Recipe) {
         ? html`<li class="bypass">
             <span class="step">+</span>
             <div class="pour">
-              <div class="vol">Bypass ${n(r.bypass_volume_ml)} ml</div>
+              <div class="vol">${t('Bypass {n} ml', { n: n(r.bypass_volume_ml) })}</div>
               ${r.bypass_temp_c != null ? html`<div class="meta"><span>${tempLabel(hass, r.bypass_temp_c)}</span></div>` : nothing}
             </div>
           </li>`
@@ -359,7 +362,7 @@ export class StudioBase extends LitElement {
   /** An option as the integration words it, else in plain words. */
   protected _label(s: HassEntity, option: string): string {
     const shown = optionLabel(this.hass, s, option);
-    return shown === option ? humanize(option) : shown;
+    return shown !== option ? shown : option in PATTERN_NAMES ? patternName(option) : humanize(option);
   }
 
   protected _chosen(s: HassEntity): string {
@@ -432,10 +435,10 @@ export class StudioBase extends LitElement {
       <div class="adjust">
         <span class="muted">${label}</span>
         <div class="stepper">
-          <button class="round small" aria-label="Less ${label.toLowerCase()}" ?disabled=${n.unavailable || n.value <= n.min}
+          <button class="round small" aria-label=${t('Less {what}', { what: lower(label) })} ?disabled=${n.unavailable || n.value <= n.min}
             @click=${() => this._setNumber(n.s, n.by(-1))}>${icon('minus', 20)}</button>
           <strong aria-live="polite">${n.unavailable ? '–' : n.text(n.value)}</strong>
-          <button class="round small" aria-label="More ${label.toLowerCase()}" ?disabled=${n.unavailable || n.value >= n.max}
+          <button class="round small" aria-label=${t('More {what}', { what: lower(label) })} ?disabled=${n.unavailable || n.value >= n.max}
             @click=${() => this._setNumber(n.s, n.by(1))}>${icon('plus', 20)}</button>
         </div>
       </div>

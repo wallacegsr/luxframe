@@ -1,5 +1,6 @@
 import { LitElement, css, html, nothing } from 'lit';
 import { define } from '../define';
+import { t } from '../i18n';
 import { controls, sectionLabel } from '../theme';
 
 /**
@@ -61,12 +62,12 @@ export class LuxFrameSheet extends LitElement {
       <section class="panel" role="dialog" aria-modal="true" aria-label=${this.heading}>
         <header>
           ${this.back
-            ? html`<button class="chip close" @click=${this._close}>‹ Back</button>`
+            ? html`<button class="chip close" @click=${this._close}>‹ ${t('Back')}</button>`
             : nothing}
           <h2>${this.heading}</h2>
           ${this.back
             ? nothing
-            : html`<button class="round small close" aria-label="Close" @click=${this._close}>✕</button>`}
+            : html`<button class="round small close" aria-label=${t('Close')} @click=${this._close}>✕</button>`}
         </header>
         <div class="body"><slot></slot></div>
       </section>
@@ -293,11 +294,12 @@ export const editorStyles = [
   }
 
   .item .sub {
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
     font-size: 15px;
     color: var(--lf-muted);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
   }
 
   .glyph {

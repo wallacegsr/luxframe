@@ -3,14 +3,15 @@ import '../chart';
 import { define } from '../define';
 import { changedAgo, stateLabel, withUnit } from '../entity';
 import { fetchChanges, fetchSeries, formatNumber, isNumeric, type Change, type Point } from '../history';
+import { decimal, locale, lower, msg, t } from '../i18n';
 import { formatClock } from '../time';
 import type { HassEntity, HomeAssistant } from '../types';
 import { detailStyles } from './styles';
 
 const RANGES = [
-  { hours: 6, label: '6 hours' },
-  { hours: 24, label: '24 hours' },
-  { hours: 24 * 7, label: '7 days' },
+  { hours: 6, label: msg('6 hours') },
+  { hours: 24, label: msg('24 hours') },
+  { hours: 24 * 7, label: msg('7 days') },
 ];
 
 /** Colors a graph takes by what it measures; the accent for the rest. */
@@ -85,9 +86,9 @@ export class LuxFrameSensorDetail extends LitElement {
     const values = points.map((p) => p.v);
     const fmt = (v: number) => withUnit(formatNumber(this.hass, v, like), unit);
     const stats = [
-      { label: 'Low', value: Math.min(...values) },
-      { label: 'Average', value: values.reduce((a, b) => a + b, 0) / values.length },
-      { label: 'High', value: Math.max(...values) },
+      { label: t('Low'), value: Math.min(...values) },
+      { label: t('Average'), value: values.reduce((a, b) => a + b, 0) / values.length },
+      { label: t('High'), value: Math.max(...values) },
     ];
     return html`<div class="stats">
       ${stats.map((s) => html`<div class="stat glass"><span class="muted">${s.label}</span><strong>${fmt(s.value)}</strong></div>`)}
@@ -96,19 +97,19 @@ export class LuxFrameSensorDetail extends LitElement {
 
   private _renderChanges(s: HassEntity) {
     const changes = [...(this._changes ?? [])].reverse().slice(0, 50);
-    if (!this._changes) return html`<div class="panel glass muted empty">Loading…</div>`;
-    if (!changes.length) return html`<div class="panel glass muted empty">No changes in this time</div>`;
-    const lang = this.hass?.locale?.language;
+    if (!this._changes) return html`<div class="panel glass muted empty">${t('Loading…')}</div>`;
+    if (!changes.length) return html`<div class="panel glass muted empty">${t('No changes in this time')}</div>`;
+    const lang = locale(this.hass);
     return html`<ol class="panel glass changes" data-no-swipe>
       ${changes.map((c, i) => {
         const until = i === 0 ? Date.now() : changes[i - 1].t;
         const minutes = Math.round((until - c.t) / 60_000);
-        const lasted = minutes < 60 ? `${minutes} min` : `${Math.round((minutes / 60) * 10) / 10} h`;
+        const lasted = minutes < 60 ? t('{n} min', { n: minutes }) : t('{n} h', { n: decimal(minutes / 60) });
         const when = new Date(c.t);
         return html`<li>
           <span class="state">${stateLabel(this.hass, { ...s, state: c.state })}</span>
           <span class="muted">${when.toLocaleDateString(lang, { weekday: 'short' })} ${formatClock(this.hass, when)}</span>
-          <span class="muted lasted">${i === 0 ? 'now' : lasted}</span>
+          <span class="muted lasted">${i === 0 ? lower(t('Now')) : lasted}</span>
         </li>`;
       })}
     </ol>`;
@@ -124,12 +125,12 @@ export class LuxFrameSensorDetail extends LitElement {
     return html`
       <div class="status" aria-live="polite">
         ${stateLabel(this.hass, s)}
-        ${ago ? html`<span class="muted">· changed ${ago}</span>` : nothing}
+        ${ago ? html`<span class="muted">· ${t('changed {ago}', { ago })}</span>` : nothing}
       </div>
-      <div class="row" role="group" aria-label="Show the last">
+      <div class="row" role="group" aria-label=${t('Show the last')}>
         ${RANGES.map(
           (r) => html`<button class="chip ${this._hours === r.hours ? 'on' : ''}" aria-pressed=${this._hours === r.hours}
-            @click=${() => (this._hours = r.hours)}>${r.label}</button>`,
+            @click=${() => (this._hours = r.hours)}>${t(r.label)}</button>`,
         )}
       </div>
       ${numeric

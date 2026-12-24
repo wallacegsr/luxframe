@@ -1,4 +1,5 @@
 import type { ReactiveControllerHost } from 'lit';
+import { decimal, msg, t } from './i18n';
 import type { IconName } from './icons';
 import { Pending } from './pending';
 import type { HassEntity, HomeAssistant } from './types';
@@ -7,26 +8,32 @@ import type { HassEntity, HomeAssistant } from './types';
 // one call to Home Assistant rather than four.
 const SEND_AFTER_MS = 700;
 
-export const HVAC_LABELS: Record<string, string> = {
-  off: 'Off',
-  heat: 'Heat',
-  cool: 'Cool',
-  heat_cool: 'Heat/Cool',
-  auto: 'Auto',
-  dry: 'Dry',
-  fan_only: 'Fan',
+const HVAC_LABELS: Record<string, string> = {
+  off: msg('Off'),
+  heat: msg('Heat'),
+  cool: msg('Cool'),
+  heat_cool: msg('Heat/Cool'),
+  auto: msg('Auto'),
+  dry: msg('Dry'),
+  fan_only: msg('Fan|mode'),
 };
 
-export const ACTION_LABELS: Record<string, string> = {
-  heating: 'Heating',
-  cooling: 'Cooling',
-  drying: 'Drying',
-  fan: 'Fan running',
-  idle: 'Idle',
-  off: 'Off',
-  preheating: 'Preheating',
-  defrosting: 'Defrosting',
+const ACTION_LABELS: Record<string, string> = {
+  heating: msg('Heating'),
+  cooling: msg('Cooling'),
+  drying: msg('Drying'),
+  fan: msg('Fan running'),
+  idle: msg('Idle'),
+  off: msg('Off'),
+  preheating: msg('Preheating'),
+  defrosting: msg('Defrosting'),
 };
+
+/** A mode, such as `heat`, in words. */
+export const hvacLabel = (mode: string): string => (HVAC_LABELS[mode] ? t(HVAC_LABELS[mode]) : mode);
+
+/** What a thermostat is doing, such as `heating`, in words. */
+export const actionLabel = (action: string): string => (ACTION_LABELS[action] ? t(ACTION_LABELS[action]) : action);
 
 /** The icon for each mode, drawn by LuxFrame (see icons.ts). */
 export const HVAC_ICONS: Record<string, IconName> = {
@@ -59,14 +66,16 @@ export function climateColor(stateObj: HassEntity): string | undefined {
   return MODE_COLORS[stateObj.state];
 }
 
-/** A fan mode or preset as words: "away_indefinitely" → "Away indefinitely". */
-export function modeLabel(mode: string): string {
+/** A fan mode or preset, as Home Assistant words it, or else "away_indefinitely" → "Away indefinitely". */
+export function modeLabel(mode: string, hass?: HomeAssistant, stateObj?: HassEntity, attribute = ''): string {
+  const own = stateObj && hass?.formatEntityAttributeValue?.(stateObj, attribute, mode);
+  if (own && own !== mode) return own;
   const words = mode.replace(/_/g, ' ');
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
 export function formatTemp(value: number): string {
-  return Number.isInteger(value) ? String(value) : value.toFixed(1);
+  return decimal(value);
 }
 
 /** One ▼/▲ press from `base`: the entity's step, kept inside its min and max. */

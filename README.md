@@ -127,6 +127,9 @@ tinted by the artwork playing, icons of your own, the corner radius, and
 icons centered or in the corner. See [Theming](#theming) and
 [Card options](#card-options).
 
+**In your language.** English, German, Spanish, French, Italian and Dutch,
+following Home Assistant's setting. See [Languages](#languages).
+
 **At home in a kiosk.** In [Kiosk Satellite](#kiosk-satellite) LuxFrame
 follows the app's light and dark setting, fills the screen, returns to the
 start page when the screen wakes, and moves the backlight from the quick
@@ -176,6 +179,7 @@ views:
       - type: custom:luxframe-card
         theme: auto          # auto | light | dark | ha
         home_after: 120      # seconds idle before returning to the start page; 0 = off
+        language: auto       # as Home Assistant's, or en, de, es, fr, it or nl
         pages:
           - type: grid
             tiles:
@@ -1434,6 +1438,7 @@ Nor does anything while you're editing.
 | ------------ | ------------------------------------------ | --------------------------------------------------- |
 | `pages`      | (required)                                 | At least one page.                                  |
 | `theme`      | `auto`                                     | `auto`, `light`, `dark`, or `ha`. See [Theming](#theming). |
+| `language`   | `auto`                                     | `auto` follows Home Assistant; `en`, `de`, `es`, `fr`, `it` or `nl` sets one for LuxFrame alone. See [Languages](#languages). Also under Customize → Look → Theme. |
 | `background` | a soft gradient                            | A picture's address, such as `/local/wall.jpg` or one in the media folder, or any CSS background, e.g. `center / cover url('/local/wall.jpg')`. A page's own [`background`](#a-pages-wallpaper) wins. |
 | `backgrounds` | none                                      | [Wallpapers that follow the house](#wallpapers-that-follow-the-house): `background` with `conditions`; the first met shows in place of `background`. A page's own list wins. Also under Customize → Look → Background. |
 | `tint`       | the background image's average color       | The color the glass picks up, e.g. `"#e07a2c"`, or `artwork`: the color of the artwork playing on the [quick panel's speaker](#quick-panel-and-assist), and the wallpaper's while nothing plays. Also under Customize → Look → Background. |
@@ -1457,6 +1462,36 @@ Nor does anything while you're editing.
 | `media_style` | `standard`                                 | `cassette` shows what's playing, in the quick panel and a speaker's details, as a tape: the artwork is its label with the title written across the top, and the reels turn while it plays, the tape winding from one to the other as the song goes on. Under it, a readout shows whether it's playing, the time and the speaker; in the details, the counter under that is the bar to seek with. The speakers and library are as before. Also under Customize → Look → Tiles. |
 | `media_image` | none: a speaker                           | A picture shown in place of the artwork when a speaker has none, or nothing is playing: on what's-playing tiles, in the quick panel and a speaker's details, and as the cassette's label. A picture's address, as for [pictures on tiles](#pictures-on-tiles). A now-playing tile's own `image` wins. Also under Customize → Look → Tiles, as **When there's no artwork**. |
 | `corner_radius` | the theme's                             | Corner radius of tiles, panels and sheets in pixels; `0` is square. Unset, it's 22, or with `theme: ha` the HA theme's card radius. Also under Customize → Look. |
+
+### Languages
+
+LuxFrame speaks English, German, Spanish, French, Italian and Dutch, and
+follows the language set in your Home Assistant profile. In any other
+language it shows in English.
+
+To give a tablet's dashboard its own, choose one in **Customize → Look →
+Theme → Language**, or set it in YAML:
+
+```yaml
+type: custom:luxframe-card
+language: de   # or auto (the default), en, es, fr, it, nl
+```
+
+It covers LuxFrame's own words, and how it writes dates and numbers. These
+stay as they are:
+
+- **What Home Assistant words itself**, such as a device's state or the names
+  in its own cards and dialogs: those are in your profile's language.
+- **The names you've given** devices, rooms and pages.
+- **12 or 24 hours**, which follows your profile's time format.
+- **Assist**, which is asked in your profile's language.
+- **YAML**, its options, and the messages about a mistake in it: English.
+
+The translations were written by an AI model, using Home Assistant's own terms
+where it has them, and haven't been checked by native speakers. If something
+reads oddly, please [open an issue](https://github.com/wallacegsr/luxframe/issues)
+with the better wording, or correct it in [`src/languages`](src/languages) and
+send a pull request. [Adding a language](#adding-a-language) takes one file.
 
 ## Theming
 
@@ -1538,6 +1573,7 @@ npm run dev        # open /dev/ for the page with a mock Home Assistant
 npm run build      # typecheck, then write dist/luxframe.js
 npm test           # the tests in test/, once; npx vitest watches
 npm run lint       # oxlint
+npm run strings    # bring src/languages in step with the source
 ```
 
 GitHub runs the lint, tests and build on every push, and the tests and build
@@ -1548,12 +1584,34 @@ Add `?wall` to the dev URL to put a sample wallpaper behind the pages, `?dark`
 to preview dark mode, `?icons` to draw icons where Home Assistant would
 (outside it, entity icons fall back to a first letter), `?slow` to hold the
 states back four seconds and see tiles load, `?nav=bar` (or `?nav=icons`) to show the page bar, `?theme=ha` to preview against
-a stand-in Home Assistant theme, or `?override` to see a `luxframe-*` variable
+a stand-in Home Assistant theme, `?lang=de` for a Home Assistant in German, or `?override` to see a `luxframe-*` variable
 take effect. The clock page shows the
 version and commit in its corner, and the browser console logs them too, so a
 stale install on a tablet is easy to spot.
 
-Releases: bump `version` in `package.json` and the changelog together, tag
+### Adding a language
+
+`npm run strings -- pl` starts `src/languages/pl.json` with every text LuxFrame
+has, blank. Fill them in as you go: a blank one shows in English. Restart
+`npm run dev`, then `?lang=pl` shows it.
+
+- `{name}` and the like are filled in by LuxFrame. Keep them, anywhere in the
+  sentence.
+- A word after `|` tells two meanings apart, as in `Open|state` ("it's open")
+  and `Open` ("open it"), and isn't shown.
+- Texts about a number have a line for each plural the language has.
+- Words in backquotes are YAML, and stay as they are.
+
+In the source, English is written where it's shown, inside `t('…')`: `tn` for a
+number of something, `rich` for text with markup in it, and `msg` for a table
+that's put through `t` later (see `src/i18n.ts`). After changing any of it, run
+`npm run strings`, which adds what's new, blank, and takes out what's gone. The
+tests check that every language has every text, with the same blanks, and that
+no English is written where it can't be translated.
+
+### Releasing
+
+Bump `version` in `package.json` and the changelog together, tag
 `vX.Y.Z`, and push the tag. The release workflow builds and attaches
 `luxframe.js`, and uses the version's changelog section as the release notes,
 which Home Assistant shows with the update. `node scripts/release-notes.mjs

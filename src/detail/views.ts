@@ -7,6 +7,7 @@ import { define } from '../define';
 import { domainOf, openDetail } from '../entity';
 import { flowDiagram, flowStyles, flowWord, formatPower, readFlow, SOURCES, energySensors } from '../energy';
 import { fetchSeries, type Point } from '../history';
+import { decimal, lower, rich, t, tn } from '../i18n';
 import { icon } from '../icons';
 import { controls, glass } from '../theme';
 import type { CalendarTileConfig, EnergyTileConfig, GridTileConfig, HomeAssistant, RoomTileConfig } from '../types';
@@ -22,7 +23,7 @@ export function renderWidgetView(hass: HomeAssistant | undefined, tile: GridTile
       return html`<luxframe-calendar-page embedded .hass=${hass}
         .config=${{ type: 'calendar', entities: (tile as CalendarTileConfig).entities, days: 14 }}></luxframe-calendar-page>`;
     default:
-      return html`<div class="missing">Nothing more to show.</div>`;
+      return html`<div class="missing">${t('Nothing more to show.')}</div>`;
   }
 }
 
@@ -87,7 +88,7 @@ export class LuxFrameEnergyView extends LitElement {
     const sensors = energySensors(this.hass, this.config);
     if (!Object.keys(sensors).length) {
       return html`<div class="panel glass empty muted">
-        No power sensors found. Name them in the tile's YAML: <code>solar</code>, <code>grid</code>, <code>battery</code>, <code>home</code>.
+        ${rich('No power sensors found. Name them in the tile’s YAML: `solar`, `grid`, `battery`, `home`.')}
       </div>`;
     }
     const flow = readFlow(this.hass, sensors);
@@ -99,8 +100,8 @@ export class LuxFrameEnergyView extends LitElement {
           const unit = this.hass?.states[id]?.attributes.unit_of_measurement ?? 'W';
           return html`<button class="panel glass graph" @click=${() => openDetail(this, id)}>
             <span class="head">
-              <span class="name">${icon(s.icon, 20)} ${s.label}</span>
-              <span class="muted">${formatPower(flow[s.key])} · ${flowWord(s.key, flow[s.key]).toLowerCase()}</span>
+              <span class="name">${icon(s.icon, 20)} ${t(s.label)}</span>
+              <span class="muted">${formatPower(flow[s.key])} · ${lower(flowWord(s.key, flow[s.key]))}</span>
             </span>
             <luxframe-chart .hass=${this.hass} .points=${this._series[id]} unit=${unit} style="--chart-color: ${s.color}"></luxframe-chart>
           </button>`;
@@ -187,7 +188,7 @@ export class LuxFrameRoomView extends LitElement {
 
   protected render() {
     const area = this.config ? findArea(this.hass, this.config.area) : undefined;
-    if (!area) return html`<div class="muted">No room “${this.config?.area ?? ''}”</div>`;
+    if (!area) return html`<div class="muted">${t('No room “{name}”', { name: this.config?.area ?? '' })}</div>`;
     const entities = entitiesInArea(this.hass, area.area_id);
     const devices = entities
       .filter((s) => ROOM_KINDS.includes(domainOf(s.entity_id)))
@@ -203,8 +204,8 @@ export class LuxFrameRoomView extends LitElement {
         ? html`<div class="row">
             ${readings.slice(0, 6).map(
               (s) => html`<button class="chip" @click=${() => openDetail(this, s.entity_id)}>
-                <span class="muted">${s.attributes.device_class === 'temperature' ? 'Temperature' : s.attributes.device_class === 'humidity' ? 'Humidity' : (s.attributes.friendly_name ?? s.entity_id)}</span>
-                ${Math.round(Number(s.state) * 10) / 10} ${s.attributes.unit_of_measurement}
+                <span class="muted">${s.attributes.device_class === 'temperature' ? t('Temperature') : s.attributes.device_class === 'humidity' ? t('Humidity') : (s.attributes.friendly_name ?? s.entity_id)}</span>
+                ${decimal(Number(s.state))} ${s.attributes.unit_of_measurement}
               </button>`,
             )}
             ${lights.length
@@ -213,7 +214,7 @@ export class LuxFrameRoomView extends LitElement {
                     act(this.hass, 'light', on.length ? 'turn_off' : 'turn_on', {
                       entity_id: (on.length ? on : lights).map((s) => s.entity_id),
                     })}>
-                  ${icon('bulb', 20)} ${on.length ? `Turn off ${on.length === 1 ? 'the light' : `${on.length} lights`}` : 'Turn on the lights'}
+                  ${icon('bulb', 20)} ${on.length ? tn('Turn off the light', 'Turn off {n} lights', on.length) : t('Turn on the lights')}
                 </button>`
               : nothing}
           </div>`
@@ -222,7 +223,7 @@ export class LuxFrameRoomView extends LitElement {
         ? html`<div class="tiles">
             ${devices.map((s) => html`<luxframe-tile subtitle="state" .hass=${this.hass} .entity=${s.entity_id}></luxframe-tile>`)}
           </div>`
-        : html`<div class="muted empty">Nothing to control in ${area.name}.</div>`}
+        : html`<div class="muted empty">${t('Nothing to control in {name}.', { name: area.name })}</div>`}
     `;
   }
 
@@ -298,7 +299,7 @@ export class LuxFrameCountView extends LitElement {
       ${def.all && current.length
         ? html`<div class="row">
             <button class="chip on" @click=${() => act(this.hass, def.all!.domain, def.all!.service, { entity_id: current })}>
-              ${icon(def.glyph, 20)} ${current.length === 1 ? def.all.label.replace(/ them all/, ' it') : def.all.label}
+              ${icon(def.glyph, 20)} ${t(current.length === 1 ? def.all.one : def.all.label)}
             </button>
           </div>`
         : nothing}
@@ -306,7 +307,7 @@ export class LuxFrameCountView extends LitElement {
         ? html`<div class="tiles">
             ${ids.map((id) => html`<luxframe-tile subtitle="state" .hass=${this.hass} .entity=${id}></luxframe-tile>`)}
           </div>`
-        : html`<div class="muted empty">${def.none}</div>`}
+        : html`<div class="muted empty">${t(def.none)}</div>`}
     `;
   }
 

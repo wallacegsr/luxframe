@@ -1,4 +1,5 @@
 import { domainOf, resolve, stateLabel } from './entity';
+import { either, lower, t } from './i18n';
 import type { AlertConfig, HassEntity, HomeAssistant } from './types';
 
 /** An alert as written: a bare entity id, or one with its own states or message. */
@@ -59,14 +60,12 @@ function wording(hass: HomeAssistant | undefined, s: HassEntity | undefined, sta
 /** "While open", "While unlocked or jammed": when an alert shows, for its row in Customize. */
 export function alertWhen(hass: HomeAssistant | undefined, alert: AlertConfig): string {
   const s = hass?.states[alert.entity];
-  if (!s) return 'Not found in Home Assistant';
+  if (!s) return t('Not found in Home Assistant');
   if (isMoment(alert.entity)) {
-    if (domainOf(alert.entity) !== 'event') return 'Each time it’s pressed';
-    return alert.state === undefined ? 'Each time it happens' : `Each time: ${alertStates(alert).join(' or ')}`;
+    if (domainOf(alert.entity) !== 'event') return t('Each time it’s pressed');
+    return alert.state === undefined ? t('Each time it happens') : t('Each time: {events}', { events: either(alertStates(alert)) });
   }
-  return `While ${alertStates(alert)
-    .map((state) => wording(hass, s, state).toLowerCase())
-    .join(' or ')}`;
+  return t('While {states}', { states: either(alertStates(alert).map((state) => lower(wording(hass, s, state)))) });
 }
 
 /** What an alert says: its message, else what it's about and how that stands. */

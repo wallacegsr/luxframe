@@ -1,6 +1,7 @@
 import { LitElement, css, html, nothing } from 'lit';
 import { define } from '../define';
 import { changedAgo, domainOf, openDetail } from '../entity';
+import { locale, t } from '../i18n';
 import { formatClock } from '../time';
 import type { HassEntity, HomeAssistant } from '../types';
 import { detailStyles } from './styles';
@@ -8,9 +9,9 @@ import { batteryOf } from './vacuum';
 
 /** Where someone is: Home, Away, or the zone they're in. */
 export function whereLabel(hass: HomeAssistant | undefined, s: HassEntity): string {
-  if (s.state === 'home') return 'Home';
-  if (s.state === 'not_home') return 'Away';
-  if (s.state === 'unknown' || s.state === 'unavailable') return 'Unknown';
+  if (s.state === 'home') return t('Home|person');
+  if (s.state === 'not_home') return t('Away|person');
+  if (s.state === 'unknown' || s.state === 'unavailable') return t('Unknown');
   return hass?.formatEntityState?.(s) ?? s.state;
 }
 
@@ -71,18 +72,18 @@ export class LuxFramePersonDetail extends LitElement {
     const source = typeof a.source === 'string' ? this.hass?.states[a.source] : undefined;
     const battery = source ? batteryOf(this.hass, source) : batteryOf(this.hass, s);
     const since = s.last_changed ? new Date(s.last_changed) : undefined;
-    const lang = this.hass?.locale?.language;
+    const lang = locale(this.hass);
     const rows = [
-      { label: 'Where', value: whereLabel(this.hass, s) },
+      { label: t('Where'), value: whereLabel(this.hass, s) },
       since
         ? {
-            label: 'Since',
-            value: `${since.toDateString() === new Date().toDateString() ? 'Today' : since.toLocaleDateString(lang, { weekday: 'long' })} ${formatClock(this.hass, since)}`,
+            label: t('Since'),
+            value: `${since.toDateString() === new Date().toDateString() ? t('Today') : since.toLocaleDateString(lang, { weekday: 'long' })} ${formatClock(this.hass, since)}`,
           }
         : undefined,
-      source ? { label: 'Tracked by', value: source.attributes.friendly_name ?? source.entity_id } : undefined,
-      battery !== undefined ? { label: 'Phone battery', value: `${Math.round(battery)}%` } : undefined,
-      typeof a.gps_accuracy === 'number' ? { label: 'Accuracy', value: `${Math.round(a.gps_accuracy)} m` } : undefined,
+      source ? { label: t('Tracked by'), value: source.attributes.friendly_name ?? source.entity_id } : undefined,
+      battery !== undefined ? { label: t('Phone battery'), value: `${Math.round(battery)}%` } : undefined,
+      typeof a.gps_accuracy === 'number' ? { label: t('Accuracy'), value: `${Math.round(a.gps_accuracy)} m` } : undefined,
     ].filter((r): r is { label: string; value: string } => !!r);
     const others = Object.values(this.hass?.states ?? {}).filter(
       (o) => domainOf(o.entity_id) === 'person' && o.entity_id !== s.entity_id,
@@ -100,7 +101,7 @@ export class LuxFramePersonDetail extends LitElement {
             ${rows.map((r) => html`<div><dt class="muted">${r.label}</dt><dd>${r.value}</dd></div>`)}
           </dl>
           ${others.length
-            ? html`<div class="others" role="group" aria-label="Everyone else">
+            ? html`<div class="others" role="group" aria-label=${t('Everyone else')}>
                 ${others.map(
                   (o) => html`<button class="who" @click=${() => openDetail(this, o.entity_id)}>
                     ${avatar(o, 52)}

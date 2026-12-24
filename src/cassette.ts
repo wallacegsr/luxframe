@@ -1,5 +1,6 @@
 import { LitElement, css, html, nothing, svg } from 'lit';
 import { define } from './define';
+import { t } from './i18n';
 import { cssUrl } from './theme';
 
 // What's playing, as a cassette: the artwork is its label, the title is
@@ -347,15 +348,15 @@ define('luxframe-cassette', LuxFrameCassette);
 export function deckStatus(state: string | undefined): string {
   switch (state) {
     case 'playing':
-      return 'Playing';
+      return t('Playing');
     case 'paused':
-      return 'Paused';
+      return t('Paused');
     case 'off':
-      return 'Off';
+      return t('Off');
     case 'unavailable':
-      return 'Unavailable';
+      return t('Unavailable');
     default:
-      return 'Stopped';
+      return t('Stopped');
   }
 }
 

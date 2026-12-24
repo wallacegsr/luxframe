@@ -2,6 +2,7 @@ import { LitElement, html, nothing } from 'lit';
 import { type BadgeItem } from '../badges';
 import { define } from '../define';
 import { resolve } from '../entity';
+import { t } from '../i18n';
 import { pageStyles } from '../theme';
 import type { HomeAssistant, ScenesPageConfig } from '../types';
 import { addItem, editableStyles, itemControls } from './editable';
@@ -24,7 +25,7 @@ export class LuxFrameScenes extends LitElement {
   protected render() {
     if (!this.config) return nothing;
     return html`
-      <div class="head"><h1>${this.config.title ?? 'Scenes'}</h1>
+      <div class="head"><h1>${this.config.title ?? t('Scenes')}</h1>
         ${this.editing || this.badges?.length ? html`<luxframe-badges .hass=${this.hass} .items=${this.badges ?? []} ?editing=${this.editing}></luxframe-badges>` : nothing}
       </div>
       <div class="grid">
@@ -34,7 +35,7 @@ export class LuxFrameScenes extends LitElement {
             ${this.editing ? itemControls(this, 'scenes', i, resolve(this.hass, scene).name) : nothing}
           </div>`,
         )}
-        ${this.editing ? addItem(this, 'scenes', 'Add a scene') : nothing}
+        ${this.editing ? addItem(this, 'scenes', t('Add a scene')) : nothing}
       </div>
     `;
   }

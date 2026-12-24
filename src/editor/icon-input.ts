@@ -1,5 +1,6 @@
 import { LitElement, css, html, nothing, type PropertyValues } from 'lit';
 import { define } from '../define';
+import { t } from '../i18n';
 import { iconFile, isIconFile } from '../icon';
 import type { HomeAssistant } from '../types';
 import { editorStyles } from './sheet';
@@ -137,7 +138,7 @@ export class LuxFrameIconInput extends LitElement {
   constructor() {
     super();
     this.placeholder = '';
-    this.label = 'Icon';
+    this.label = t('Icon');
     this._uploading = false;
   }
 
@@ -236,8 +237,8 @@ export class LuxFrameIconInput extends LitElement {
         ${uploads
           ? html`<button
                 class="upload"
-                aria-label=${this._uploading ? 'Uploading the icon' : 'Upload an icon'}
-                title="Upload an icon"
+                aria-label=${this._uploading ? t('Uploading the icon') : t('Upload an icon')}
+                title=${t('Upload an icon')}
                 ?disabled=${this._uploading}
                 @click=${this._chooseFile}
               >
@@ -255,10 +256,10 @@ export class LuxFrameIconInput extends LitElement {
               <input type="file" accept="image/svg+xml,image/png,image/webp,image/gif,image/jpeg" hidden @change=${this._upload} />`
           : nothing}
       </div>
-      ${this._uploading ? html`<p class="note" role="status">Uploading…</p>` : nothing}
+      ${this._uploading ? html`<p class="note" role="status">${t('Uploading…')}</p>` : nothing}
       ${this._failed ? html`<p class="note warn" role="status">${this._failed}</p>` : nothing}
       ${found.length
-        ? html`<ul class="found" role="listbox" aria-label="Matching icons">
+        ? html`<ul class="found" role="listbox" aria-label=${t('Matching icons')}>
             ${found.map(
               (name) => html`<li role="option" aria-selected="false">
                 <button
@@ -272,8 +273,8 @@ export class LuxFrameIconInput extends LitElement {
             )}
           </ul>`
         : nothing}
-      ${unknown ? html`<p class="note warn" role="status">Home Assistant has no icon called ${this.value}.</p>` : nothing}
-      ${none ? html`<p class="note">No icons match.</p>` : nothing}
+      ${unknown ? html`<p class="note warn" role="status">${t('Home Assistant has no icon called {name}.', { name: this.value ?? '' })}</p>` : nothing}
+      ${none ? html`<p class="note">${t('No icons match.')}</p>` : nothing}
     `;
   }
 

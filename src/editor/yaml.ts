@@ -1,4 +1,5 @@
 import { CORE_SCHEMA, dump, load, mergeTag } from 'js-yaml';
+import { t } from '../i18n';
 
 // The YAML the editors read and write, in one place.
 
@@ -22,5 +23,5 @@ export function toYaml(value: unknown): string {
 /** Why YAML didn't parse, in a sentence for under the field. */
 export function yamlError(e: unknown): string {
   const reason = (e as { reason?: string }).reason;
-  return `That isn’t valid YAML${reason ? ` (${reason})` : ''}`;
+  return reason ? t('That isn’t valid YAML ({reason})', { reason }) : t('That isn’t valid YAML');
 }

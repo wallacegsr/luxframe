@@ -10,7 +10,8 @@
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
     "lint": "oxlint --deny-warnings",
-    "test": "vitest run"
+    "test": "vitest run",
+    "strings": "node scripts/strings.mjs"
   },
   "dependencies": {
     "js-yaml": "^5.6.0",

@@ -1,7 +1,8 @@
 import { html } from 'lit';
 import { findArea } from './data';
 import { iconFile, isIconFile } from './icon';
-import { TITLE_DEFAULTS, kindLabel } from './editor/layout';
+import { PAGE_KINDS, TITLE_DEFAULTS, kindLabel } from './editor/layout';
+import { t } from './i18n';
 import { icon, type IconName } from './icons';
 import type { HomeAssistant, PageConfig } from './types';
 
@@ -32,25 +33,26 @@ const PAGE_ICONS: Record<PageConfig['type'], [string, IconName]> = {
  * such as several pages of tiles, can be told apart by icon alone.
  */
 const TITLE_ICONS: Array<[RegExp, string]> = ([
-  ['kitchen|dining|cook', 'mdi:silverware-fork-knife'],
-  ['bed|nursery|kids|guest', 'mdi:bed'],
-  ['living|lounge|family|den\\b', 'mdi:sofa'],
-  ['bath|shower|toilet', 'mdi:shower'],
-  ['office|study|desk|work', 'mdi:desk'],
-  ['garage', 'mdi:garage'],
-  ['garden|yard|patio|porch|deck|outside|outdoor', 'mdi:flower'],
-  ['laundry|utility', 'mdi:washing-machine'],
-  ['tv|media|cinema|theat|movie', 'mdi:television'],
-  ['music|speaker|audio', 'mdi:music'],
-  ['light', 'mdi:lightbulb-group'],
-  ['climate|heat|cool|temperature', 'mdi:thermostat'],
-  ['security|alarm|lock', 'mdi:shield-home'],
-  ['energy|power|solar', 'mdi:lightning-bolt'],
-  ['camera', 'mdi:cctv'],
-  ['coffee|brew', 'mdi:coffee'],
-  ['glance|overview|home|everywhere|dashboard', 'mdi:home'],
+  // English, then German, French, Spanish, Italian and Dutch.
+  ['kitchen|dining|cook|küche|ess(?:zimmer|platz)|cuisine|salle à manger|cocina|comedor|cucina|sala da pranzo|keuken|eetkamer', 'mdi:silverware-fork-knife'],
+  ['bed|nursery|kids|guest|schlaf|kinder|gäste|chambre|dormitorio|habitaci|camera (?:da|dei|degli|matri)|camerett|slaap', 'mdi:bed'],
+  ['living|lounge|family|den\\b|wohn|stube|salon|séjour|salón|sala de estar|salotto|soggiorno|woon', 'mdi:sofa'],
+  ['bath|shower|toilet|bad\\b|badezimmer|badkamer|dusche|wc\\b|salle de bain|douche|baño|ducha|aseo|bagno|doccia', 'mdi:shower'],
+  ['office|study|desk|work|büro|arbeit|bureau|oficina|despacho|estudio|ufficio|kantoor', 'mdi:desk'],
+  ['garage|garaje|cochera', 'mdi:garage'],
+  ['garden|yard|patio|porch|deck|outside|outdoor|garten|terrasse|balkon|draußen|jardin|balcon|extérieur|jardín|terraza|balcón|exterior|giardino|terrazz|estern|tuin|terras|buiten', 'mdi:flower'],
+  ['laundry|utility|wasch|buanderie|lavand|lavadero|washok|wasruimte', 'mdi:washing-machine'],
+  ['tv|media|cinema|theat|movie|fernseh|kino|télé|cinéma|televis|cine\\b|bioscoop', 'mdi:television'],
+  ['music|speaker|audio|musi[kq]|música|lautsprecher|enceinte|altavo|altoparlant|muziek|luidspreker', 'mdi:music'],
+  ['light|licht|lampe|lumière|éclairage|luces|luz\\b|iluminaci|luc[ei]\\b|illuminazione|verlichting', 'mdi:lightbulb-group'],
+  ['climate|heat|cool|temperature|klima|heiz|chauffage|température|clima|calefacci|riscaldamento|verwarming', 'mdi:thermostat'],
+  ['security|alarm|lock|sicherheit|schlösser|sécurité|serrure|seguridad|cerradura|sicurezza|allarme|serratur|beveiliging|sloten', 'mdi:shield-home'],
+  ['energy|power|solar|energi|strom|énergie|energía|stroom', 'mdi:lightning-bolt'],
+  ['camera|kamera|caméra|cámara|telecamer', 'mdi:cctv'],
+  ['coffee|brew|kaffee|café|caffè|koffie', 'mdi:coffee'],
+  ['glance|overview|home|everywhere|dashboard|übersicht|zuhause|accueil|aperçu|maison|inicio|resumen|casa\\b|panoramica|overzicht|thuis|huis\\b', 'mdi:home'],
   ['widget|card', 'mdi:view-grid-plus'],
-] as const).map(([words, mdi]) => [new RegExp(`\\b(?:${words})`), mdi]);
+] as const).map(([words, mdi]) => [new RegExp(`(?:^|[^\\p{L}\\p{N}_])(?:${words})`, 'u'), mdi]);
 
 /**
  * A page's Home Assistant icon: its own `icon`; the icon of the area its
@@ -93,7 +95,8 @@ export function pageBarText(page: PageConfig): string {
   // An empty title is a page with its heading turned off, as on an xBloom page.
   const title = (page as { title?: string }).title;
   if (title !== undefined) return title.trim();
-  return TITLE_DEFAULTS[page.type] ?? kindLabel(page);
+  const usual = TITLE_DEFAULTS[page.type];
+  return usual === undefined ? kindLabel(page) : t(usual);
 }
 
 /** A page's name, for its stop's label when the bar shows no words: as `pageBarText`, else its kind's. */
@@ -107,6 +110,15 @@ interface PagePlace {
   i: number;
 }
 
+/** The names a page is given, over what it's called without them. */
+const given = (page: PageConfig): Array<string | undefined> => [page.bar_name, (page as { title?: string }).title];
+
+/** What a page without a name of its own is called in English, whichever language is in use. */
+const usualName = (page: PageConfig): string | undefined =>
+  given(page).some((name) => name !== undefined)
+    ? undefined
+    : (TITLE_DEFAULTS[page.type] ?? PAGE_KINDS.find((k) => k.type === page.type)?.label);
+
 /**
  * Where a page is among `pages`, by what someone calls it: its title or its
  * name in the page bar, else its kind, or its number in the config, counting
@@ -117,15 +129,19 @@ export function findPage(pages: PagePlace[], wanted: string | number): number {
   const name = wanted.trim().toLowerCase();
   if (!name) return -1;
   const called = pages.findIndex(({ page }) =>
-    [pageBarText(page), (page as { title?: string }).title].some((text) => text?.trim().toLowerCase() === name),
+    [pageBarText(page), ...given(page), usualName(page)].some((text) => text?.trim().toLowerCase() === name),
   );
   return called >= 0 ? called : pages.findIndex(({ page }) => page.type === name);
 }
 
-/** What to call the page at `at` so `findPage` finds it: its name, else its kind, else its number. */
+/**
+ * What to call the page at `at` so `findPage` finds it: the name it's given,
+ * else its kind, else its number. Never a word of LuxFrame's own, which
+ * another tablet may have in another language.
+ */
 export function pageRef(pages: PagePlace[], at: number): string | number {
   const { page, i } = pages[at];
-  return [pageBarText(page), page.type].find((name) => findPage(pages, name) === at) ?? i + 1;
+  return [...given(page), page.type].find((name) => name && findPage(pages, name) === at) ?? i + 1;
 }
 
 /** A page's icon in the page bar. */

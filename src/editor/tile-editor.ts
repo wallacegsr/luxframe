@@ -1,3 +1,4 @@
+import { lower, msg, t } from '../i18n';
 import { parseYaml, toYaml, yamlError } from './yaml';
 import { LitElement, css, html, nothing, type PropertyValues } from 'lit';
 import { define } from '../define';
@@ -41,21 +42,21 @@ import { editorStyles } from './sheet';
 import { canUpload } from './upload';
 
 const FITS: Array<{ fit: NonNullable<CardTileConfig['fit']>; label: string; hint: string }> = [
-  { fit: 'stretch', label: 'Stretch', hint: 'Fills the tile if the card can grow; shrinks to fit if it\u2019s taller.' },
-  { fit: 'scroll', label: 'Scroll', hint: 'Fills the tile like Stretch, but a taller card keeps its size and scrolls.' },
+  { fit: 'stretch', label: msg('Stretch'), hint: msg('Fills the tile if the card can grow; shrinks to fit if it’s taller.') },
+  { fit: 'scroll', label: msg('Scroll'), hint: msg('Fills the tile like Stretch, but a taller card keeps its size and scrolls.') },
   {
     fit: 'cover',
-    label: 'Fill and crop',
-    hint: 'Fills the tile. Picture cards crop the picture and keep their badges inside; other cards scale as a whole and lose their edges.',
+    label: msg('Fill and crop'),
+    hint: msg('Fills the tile. Picture cards crop the picture and keep their badges inside; other cards scale as a whole and lose their edges.'),
   },
-  { fit: 'contain', label: 'Fit inside', hint: 'Shows all of the card, centered, smaller if it\u2019s too tall.' },
+  { fit: 'contain', label: msg('Fit inside'), hint: msg('Shows all of the card, centered, smaller if it’s too tall.') },
 ];
 
 const SIZES: Array<{ size: TileSize; label: string; w: number; h: number }> = [
-  { size: 's', label: 'Small', w: 1, h: 1 },
-  { size: 'w', label: 'Wide', w: 2, h: 1 },
-  { size: 'm', label: 'Medium', w: 2, h: 2 },
-  { size: 'l', label: 'Large', w: 4, h: 2 },
+  { size: 's', label: msg('Small'), w: 1, h: 1 },
+  { size: 'w', label: msg('Wide'), w: 2, h: 1 },
+  { size: 'm', label: msg('Medium'), w: 2, h: 2 },
+  { size: 'l', label: msg('Large'), w: 4, h: 2 },
 ];
 
 /**
@@ -155,7 +156,7 @@ export class LuxFrameTileEditor extends LitElement {
       return;
     }
     if (!card || typeof card !== 'object' || Array.isArray(card) || typeof (card as { type?: unknown }).type !== 'string') {
-      this._error = 'A card needs a type, such as \u201ctype: thermostat\u201d';
+      this._error = t('A card needs a type, such as “type: thermostat”');
       return;
     }
     this._set({ card });
@@ -165,11 +166,11 @@ export class LuxFrameTileEditor extends LitElement {
     const text = this._yaml ?? (tile.card?.type ? toYaml(tile.card) : '');
     const visual = this._mode === 'visual' && !this._noVisual && !!tile.card?.type;
     return html`
-      <h3>Card</h3>
-      <div class="row" role="group" aria-label="Edit the card">
+      <h3>${t('Card')}</h3>
+      <div class="row" role="group" aria-label=${t('Edit the card')}>
         <button class="chip ${visual ? 'on' : ''}" aria-pressed=${visual}
           ?disabled=${!!this._noVisual || !tile.card?.type}
-          @click=${() => (this._mode = 'visual')}>Visual editor</button>
+          @click=${() => (this._mode = 'visual')}>${t('Visual editor')}</button>
         <button class="chip ${visual ? '' : 'on'}" aria-pressed=${!visual}
           @click=${() => (this._mode = 'yaml')}>YAML</button>
       </div>
@@ -189,7 +190,7 @@ export class LuxFrameTileEditor extends LitElement {
   private _renderYaml(text: string) {
     return html`
       <textarea
-        aria-label="Card YAML"
+        aria-label=${t('Card YAML')}
         spellcheck="false"
         autocapitalize="off"
         placeholder=${'type: thermostat\nentity: climate.living_room'}
@@ -200,11 +201,11 @@ export class LuxFrameTileEditor extends LitElement {
         }}
       ></textarea>
       <p class="hint muted">
-        Paste a card from Home Assistant: open the card's editor there and choose Show code editor.
+        ${t('Paste a card from Home Assistant: open the card’s editor there and choose Show code editor.')}
       </p>
       ${this._error ? html`<p class="error" role="alert">${this._error}</p>` : nothing}
       <div class="row">
-        <button class="chip on" ?disabled=${this._yaml === undefined} @click=${this._applyCard}>Apply</button>
+        <button class="chip on" ?disabled=${this._yaml === undefined} @click=${this._applyCard}>${t('Apply')}</button>
       </div>
     `;
   }
@@ -213,27 +214,27 @@ export class LuxFrameTileEditor extends LitElement {
     const glassy = tile.glass !== false;
     const fit = tile.fit ?? 'stretch';
     return html`
-      <h3>Fit</h3>
-      <div class="row" role="group" aria-label="Fit">
+      <h3>${t('Fit')}</h3>
+      <div class="row" role="group" aria-label=${t('Fit')}>
         ${FITS.map(
           (f) => html`<button
             class="chip ${fit === f.fit ? 'on' : ''}"
             aria-pressed=${fit === f.fit}
             @click=${() => this._set({ fit: f.fit === 'stretch' ? undefined : f.fit })}
           >
-            ${f.label}
+            ${t(f.label)}
           </button>`,
         )}
       </div>
-      <p class="hint muted">${FITS.find((f) => f.fit === fit)?.hint}</p>
+      <p class="hint muted">${t(FITS.find((f) => f.fit === fit)?.hint ?? '')}</p>
 
-      <h3>Background</h3>
-      <div class="row" role="group" aria-label="Background">
+      <h3>${t('Background')}</h3>
+      <div class="row" role="group" aria-label=${t('Background')}>
         <button class="chip ${glassy ? 'on' : ''}" aria-pressed=${glassy} @click=${() => this._set({ glass: undefined })}>
-          Glass
+          ${t('Glass')}
         </button>
         <button class="chip ${glassy ? '' : 'on'}" aria-pressed=${!glassy} @click=${() => this._set({ glass: false })}>
-          The card's own
+          ${t('The card’s own')}
         </button>
       </div>
     `;
@@ -242,19 +243,19 @@ export class LuxFrameTileEditor extends LitElement {
   private _renderButton(tile: ButtonTileConfig) {
     const asks = !!tile.confirm;
     return html`
-      <h3>A tap</h3>
-      <div class="row" role="group" aria-label="A tap">
+      <h3>${t('A tap')}</h3>
+      <div class="row" role="group" aria-label=${t('A tap')}>
         <button class="chip ${asks ? '' : 'on'}" aria-pressed=${!asks} @click=${() => this._set({ confirm: undefined })}>
-          Runs it at once
+          ${t('Runs it at once')}
         </button>
         <button class="chip ${asks ? 'on' : ''}" aria-pressed=${asks} @click=${() => this._set({ confirm: true })}>
-          Asks first
+          ${t('Asks first')}
         </button>
       </div>
       <p class="hint muted">
         ${asks
-          ? 'The first tap asks; a second within three seconds runs it. For things you wouldn’t want to set off by brushing past.'
-          : 'To run any action instead, such as light.turn_off for a whole area, give the tile action and data in YAML.'}
+          ? t('The first tap asks; a second within three seconds runs it. For things you wouldn’t want to set off by brushing past.')
+          : t('To run any action instead, such as light.turn_off for a whole area, give the tile action and data in YAML.')}
       </p>
     `;
   }
@@ -266,18 +267,18 @@ export class LuxFrameTileEditor extends LitElement {
       .filter((s) => s.attributes.device_class === 'power' || /^(k|M)?W$/.test(s.attributes.unit_of_measurement ?? ''))
       .sort((a, b) => a.entity_id.localeCompare(b.entity_id));
     return html`
-      <h3>Power sensors</h3>
+      <h3>${t('Power sensors')}</h3>
       <div class="settings">
         ${SOURCES.map(
           (src) => html`<label class="field">
-            ${src.label}
+            ${t(src.label)}
             <select @change=${(e: Event) => this._set({ [src.key]: (e.target as HTMLSelectElement).value || undefined })}>
               <option value="" ?selected=${!tile[src.key]}>
                 ${!tile[src.key] && found[src.key]
-                  ? `Found: ${resolve(this.hass, found[src.key]!).name}`
+                  ? t('Found: {name}', { name: resolve(this.hass, found[src.key]!).name })
                   : src.key === 'home'
-                    ? 'Worked out from the others'
-                    : 'None'}
+                    ? t('Worked out from the others')
+                    : t('None')}
               </option>
               ${power.map(
                 (s) => html`<option value=${s.entity_id} ?selected=${tile[src.key] === s.entity_id}>
@@ -288,7 +289,7 @@ export class LuxFrameTileEditor extends LitElement {
           </label>`,
         )}
       </div>
-      <p class="hint muted">The grid reads positive while importing; a battery, positive while discharging.</p>
+      <p class="hint muted">${t('The grid reads positive while importing; a battery, positive while discharging.')}</p>
     `;
   }
 
@@ -296,31 +297,29 @@ export class LuxFrameTileEditor extends LitElement {
   private _renderIcon(tile: EntityTileConfig | ButtonTileConfig, offToo: boolean) {
     const offIcon = (tile as EntityTileConfig).icon_off;
     return html`
-      <h3>Icon</h3>
+      <h3>${t('Icon')}</h3>
       <luxframe-icon-input
         .hass=${this.hass}
-        placeholder="Its own"
+        placeholder=${t('Its own')}
         .value=${tile.icon}
         @icon-change=${(e: CustomEvent<string>) => this._set({ icon: e.detail, ...(e.detail || !offToo ? {} : { icon_off: undefined }) })}
       ></luxframe-icon-input>
       ${offToo && (tile.icon || offIcon)
         ? html`<label class="field off-icon">
-            When it’s off
+            ${t('When it’s off')}
             <luxframe-icon-input
               .hass=${this.hass}
-              label="Icon when it’s off"
-              placeholder="The same"
+              label=${t('Icon when it’s off')}
+              placeholder=${t('The same')}
               .value=${offIcon}
               @icon-change=${(e: CustomEvent<string>) => this._set({ icon_off: e.detail })}
             ></luxframe-icon-input>
           </label>`
         : nothing}
       <p class="hint muted">
-        Type part of a name, such as sofa, to find one, or an icon file’s address, such as /local/icons/sofa.svg${canUpload(
-          this.hass,
-        )
-          ? html`, or upload your own with the button at the field’s end`
-          : nothing}. An SVG takes the tile’s colors and lights with it; a PNG shows as it’s drawn.
+        ${t('Type part of a name, such as sofa, to find one, or an icon file’s address, such as /local/icons/sofa.svg.')}
+        ${canUpload(this.hass) ? t('The button at the field’s end uploads one of your own.') : nothing}
+        ${t('An SVG takes the tile’s colors and lights with it; a PNG shows as it’s drawn.')}
       </p>
     `;
   }
@@ -340,26 +339,26 @@ export class LuxFrameTileEditor extends LitElement {
     // One set in YAML that isn't a helper still shows as chosen.
     const other = tile.active && !helpers.some((s) => s.entity_id === tile.active) ? tile.active : undefined;
     return html`
-      <h3>Stays on</h3>
+      <h3>${t('Stays on')}</h3>
       <div class="settings">
         <label class="field">
-          On while
+          ${t('On while')}
           <select
             @change=${(e: Event) => {
               const active = (e.target as HTMLSelectElement).value || undefined;
               this._set({ active, ...(active ? {} : { scene_off: undefined }) });
             }}
           >
-            <option value="" ?selected=${!tile.active}>Nothing, it just runs</option>
+            <option value="" ?selected=${!tile.active}>${t('Nothing, it just runs')}</option>
             ${other ? html`<option value=${other} selected>${name(other)}</option>` : nothing}
             ${helpers.map((s) => html`<option value=${s.entity_id} ?selected=${tile.active === s.entity_id}>${name(s.entity_id)}</option>`)}
           </select>
         </label>
         ${tile.active
           ? html`<label class="field">
-              A second tap runs
+              ${t('A second tap runs')}
               <select @change=${(e: Event) => this._set({ scene_off: (e.target as HTMLSelectElement).value || undefined })}>
-                <option value="" ?selected=${!tile.scene_off}>It again</option>
+                <option value="" ?selected=${!tile.scene_off}>${t('It again')}</option>
                 ${undos.map((s) => html`<option value=${s.entity_id} ?selected=${tile.scene_off === s.entity_id}>${name(s.entity_id)}</option>`)}
               </select>
             </label>`
@@ -367,10 +366,10 @@ export class LuxFrameTileEditor extends LitElement {
       </div>
       <p class="muted hint">
         ${tile.active
-          ? 'The tile lights while it\u2019s on. LuxFrame turns the helper on when it runs, and off when a second tap undoes it.'
+          ? t('The tile lights while it’s on. LuxFrame turns the helper on when it runs, and off when a second tap undoes it.')
           : helpers.length
-            ? 'Home Assistant can\u2019t tell whether a scene is still on. Pair it with a toggle helper, and the tile lights while it\u2019s on.'
-            : 'Home Assistant can\u2019t tell whether a scene is still on. Make a toggle helper for it (Settings \u2192 Devices & services \u2192 Helpers), and the tile can light while it\u2019s on.'}
+            ? t('Home Assistant can’t tell whether a scene is still on. Pair it with a toggle helper, and the tile lights while it’s on.')
+            : t('Home Assistant can’t tell whether a scene is still on. Make a toggle helper for it (Settings → Devices & services → Helpers), and the tile can light while it’s on.')}
       </p>
     `;
   }
@@ -378,7 +377,7 @@ export class LuxFrameTileEditor extends LitElement {
   /** Pictures that follow the house: each shown while its condition is met, the first met winning. */
   private _renderRules(rules: EntityTileConfig['images'], entity: string | undefined, set: (rules: unknown) => void) {
     return html`
-      <h3>Pictures that follow the house</h3>
+      <h3>${t('Pictures that follow the house')}</h3>
       <luxframe-picture-rules
         .hass=${this.hass}
         .rules=${rules}
@@ -386,8 +385,7 @@ export class LuxFrameTileEditor extends LitElement {
         @rules-change=${(e: CustomEvent<unknown>) => set(e.detail)}
       ></luxframe-picture-rules>
       <p class="muted hint">
-        While one’s condition is met, its picture shows instead: one for cozy mode, for the evening, or for Christmas.
-        The first in the list wins.
+        ${t('While one’s condition is met, its picture shows instead: one for cozy mode, for the evening, or for Christmas. The first in the list wins.')}
       </p>
     `;
   }
@@ -404,36 +402,36 @@ export class LuxFrameTileEditor extends LitElement {
       this._set({ [key]: value, ...(left.image || left.image_off || left.images ? {} : { image_fit: undefined }) });
     };
     return html`
-      <h3>Picture</h3>
+      <h3>${t('Picture')}</h3>
       <div class="settings">
         <luxframe-image-input
           .hass=${this.hass}
           .value=${tile.image}
-          label="Picture"
-          placeholder="None, just the icon"
+          label=${t('Picture')}
+          placeholder=${t('None, just the icon')}
           @image-change=${(e: CustomEvent<string>) => set('image', e.detail)}
         ></luxframe-image-input>
         ${tile.image || tile.image_off
           ? html`<luxframe-image-input
               .hass=${this.hass}
               .value=${tile.image_off}
-              label="When it's off"
-              placeholder=${tile.image ? 'The picture, dimmed' : 'None'}
+              label=${t('When it’s off')}
+              placeholder=${tile.image ? t('The picture, dimmed') : t('None')}
               @image-change=${(e: CustomEvent<string>) => set('image_off', e.detail)}
             ></luxframe-image-input>`
           : nothing}
       </div>
       ${has
-        ? html`<div class="row fit" role="group" aria-label="How the picture shows">
+        ? html`<div class="row fit" role="group" aria-label=${t('How the picture shows')}>
               <button class="chip ${fit === 'cover' ? 'on' : ''}" aria-pressed=${fit === 'cover'}
-                @click=${() => this._set({ image_fit: undefined })}>Fills the tile</button>
+                @click=${() => this._set({ image_fit: undefined })}>${t('Fills the tile')}</button>
               <button class="chip ${fit === 'contain' ? 'on' : ''}" aria-pressed=${fit === 'contain'}
-                @click=${() => this._set({ image_fit: 'contain' })}>In place of the icon</button>
+                @click=${() => this._set({ image_fit: 'contain' })}>${t('In place of the icon')}</button>
             </div>
             <p class="muted hint">
               ${fit === 'contain'
-                ? 'All of the picture shows, larger than an icon: for a cut-out, such as a lamp on a clear background.'
-                : 'The name and state sit over the picture, on a shade.'}
+                ? t('All of the picture shows, larger than an icon: for a cut-out, such as a lamp on a clear background.')
+                : t('The name and state sit over the picture, on a shade.')}
             </p>`
         : nothing}
       ${this._renderRules(rules, tile.entity, (next) => set('images', next))}
@@ -444,29 +442,29 @@ export class LuxFrameTileEditor extends LitElement {
   private _renderRoomPicture(tile: RoomTileConfig) {
     const theirs = findArea(this.hass, tile.area)?.picture;
     return html`
-      <h3>Picture</h3>
+      <h3>${t('Picture')}</h3>
       <div class="settings">
         <luxframe-image-input
           .hass=${this.hass}
           .value=${tile.image}
-          label="Picture"
-          placeholder=${theirs ? 'The area\u2019s picture in Home Assistant' : 'None'}
+          label=${t('Picture')}
+          placeholder=${theirs ? t('The area’s picture in Home Assistant') : t('None')}
           @image-change=${(e: CustomEvent<string>) => this._set({ image: e.detail })}
         ></luxframe-image-input>
         ${tile.image || theirs
           ? html`<luxframe-image-input
               .hass=${this.hass}
               .value=${tile.image_off}
-              label="When its lights are off"
-              placeholder="The picture, dimmed"
+              label=${t('When its lights are off')}
+              placeholder=${t('The picture, dimmed')}
               @image-change=${(e: CustomEvent<string>) => this._set({ image_off: e.detail })}
             ></luxframe-image-input>`
           : nothing}
       </div>
       <p class="muted hint">
         ${theirs
-          ? 'Without one here, the room shows the picture set for its area in Home Assistant\u2019s settings.'
-          : 'Or give the area a picture in Home Assistant\u2019s area settings, and every tile for the room shows it.'}
+          ? t('Without one here, the room shows the picture set for its area in Home Assistant’s settings.')
+          : t('Or give the area a picture in Home Assistant’s area settings, and every tile for the room shows it.')}
       </p>
       ${this._renderRules(tile.images, undefined, (images) => this._set({ images }))}
     `;
@@ -488,15 +486,16 @@ export class LuxFrameTileEditor extends LitElement {
         set: (action) => this._set({ [key]: action }),
       });
     return html`
-      <h3>Hold and double tap</h3>
+      <h3>${t('Hold and double tap')}</h3>
       <div class="group">
-        ${rows('hold_action', 'Hold', this.holdEdits ? 'Starts editing' : 'Opens its controls', true)}
-        ${rows('double_tap_action', 'Double tap', 'Nothing special', false)}
+        ${rows('hold_action', t('Hold'), this.holdEdits ? t('Starts editing') : t('Opens its controls'), true)}
+        ${rows('double_tap_action', t('Double tap'), t('Nothing special'), false)}
       </div>
       ${(tile.hold_action && this.holdEdits) || tile.double_tap_action
         ? html`<p class="muted hint">
-            ${tile.hold_action && this.holdEdits ? 'To start editing, hold the page’s title or the space around the tiles. ' : nothing}${tile.double_tap_action
-              ? 'A single tap now waits a quarter of a second, in case there’s a second.'
+            ${tile.hold_action && this.holdEdits ? t('To start editing, hold the page’s title or the space around the tiles.') : nothing}
+            ${tile.double_tap_action
+              ? t('A single tap now waits a quarter of a second, in case there’s a second.')
               : nothing}
           </p>`
         : nothing}
@@ -529,9 +528,9 @@ export class LuxFrameTileEditor extends LitElement {
     return html`<div class="setting">
       <span>${label}</span>
       <div class="stepper" role="group" aria-label=${label}>
-        <button aria-label="Less ${label.toLowerCase()}" ?disabled=${value <= 1} @click=${() => set(value - 1)}>−</button>
+        <button aria-label=${t('Less {what}', { what: lower(label) })} ?disabled=${value <= 1} @click=${() => set(value - 1)}>−</button>
         <output>${value}</output>
-        <button aria-label="More ${label.toLowerCase()}" ?disabled=${value >= max} @click=${() => set(value + 1)}>+</button>
+        <button aria-label=${t('More {what}', { what: lower(label) })} ?disabled=${value >= max} @click=${() => set(value + 1)}>+</button>
       </div>
     </div>`;
   }
@@ -539,8 +538,8 @@ export class LuxFrameTileEditor extends LitElement {
   /** Its size: a preset, or any width and height in grid cells. */
   private _renderSize(size: ReturnType<typeof sizeOf>, w: number, h: number) {
     return html`
-      <h3>${this.phone ? 'Size on the phone' : 'Size'}</h3>
-      <div class="row" role="group" aria-label=${this.phone ? 'Size on the phone' : 'Size'}>
+      <h3>${this.phone ? t('Size on the phone') : t('Size')}</h3>
+      <div class="row" role="group" aria-label=${this.phone ? t('Size on the phone') : t('Size')}>
         ${SIZES.map(
           (s) => html`<button
             class="chip size ${size === s.size ? 'on' : ''}"
@@ -548,16 +547,16 @@ export class LuxFrameTileEditor extends LitElement {
             @click=${() => this._setSize(s.size)}
           >
             <span class="shape" style="--w: ${s.w}; --h: ${s.h}" aria-hidden="true"></span>
-            ${s.label}
+            ${t(s.label)}
           </button>`,
         )}
       </div>
       <div class="settings">
-        ${this._stepper('Width', w, Math.max(1, this.columns), (v) => this._setSize(sizeFor(v, h)))}
-        ${this._stepper('Height', h, MAX_ROWS, (v) => this._setSize(sizeFor(w, v)))}
+        ${this._stepper(t('Width'), w, Math.max(1, this.columns), (v) => this._setSize(sizeFor(v, h)))}
+        ${this._stepper(t('Height'), h, MAX_ROWS, (v) => this._setSize(sizeFor(w, v)))}
       </div>
       ${this.phone
-        ? html`<p class="muted hint">Its size and place here are the phone's; the tablet keeps its own.</p>`
+        ? html`<p class="muted hint">${t('Its size and place here are the phone’s; the tablet keeps its own.')}</p>`
         : nothing}
     `;
   }
@@ -582,10 +581,10 @@ export class LuxFrameTileEditor extends LitElement {
       ${this.listed ? nothing : this._renderSize(size, w, h)}
 
       ${named
-        ? html`<h3>Name</h3>
+        ? html`<h3>${t('Name')}</h3>
             <input
               type="text"
-              aria-label="Name"
+              aria-label=${t('Name')}
               placeholder=${fallbackName}
               .value=${'name' in tile ? (tile.name ?? '') : ''}
               @change=${(e: Event) => this._set({ name: (e.target as HTMLInputElement).value.trim() })}
@@ -595,17 +594,17 @@ export class LuxFrameTileEditor extends LitElement {
       ${kind === 'entity' || kind === 'switch' || kind === 'button' ? this._renderIcon(tile as EntityTileConfig | ButtonTileConfig, kind !== 'button') : nothing}
 
       ${switchable
-        ? html`<h3>A tap</h3>
-            <div class="row" role="group" aria-label="A tap">
+        ? html`<h3>${t('A tap')}</h3>
+            <div class="row" role="group" aria-label=${t('A tap')}>
               <button class="chip ${kind === 'entity' ? 'on' : ''}" aria-pressed=${kind === 'entity'}
-                @click=${() => this._set({ type: undefined })}>Opens its controls</button>
+                @click=${() => this._set({ type: undefined })}>${t('Opens its controls')}</button>
               <button class="chip ${kind === 'switch' ? 'on' : ''}" aria-pressed=${kind === 'switch'}
-                @click=${() => this._set({ type: 'switch' })}>Turns it on and off</button>
+                @click=${() => this._set({ type: 'switch' })}>${t('Turns it on and off')}</button>
             </div>
             <p class="muted hint">
               ${kind === 'switch'
-                ? 'Anywhere on the tile. Drag up or down to dim; a dimmed light shows its level.'
-                : 'Tap the icon to turn it on and off. Drag up or down to dim.'}
+                ? t('Anywhere on the tile. Drag up or down to dim; a dimmed light shows its level.')
+                : t('Tap the icon to turn it on and off. Drag up or down to dim.')}
             </p>`
         : nothing}
 
@@ -622,13 +621,13 @@ export class LuxFrameTileEditor extends LitElement {
       ${kind === 'room' ? this._renderRoomPicture(tile as RoomTileConfig) : nothing}
 
       ${kind === 'now-playing'
-        ? html`<h3>Picture</h3>
+        ? html`<h3>${t('Picture')}</h3>
             <div class="settings">
               <luxframe-image-input
                 .hass=${this.hass}
                 .value=${(tile as NowPlayingTileConfig).image}
-                label="When there\u2019s no artwork"
-                placeholder="The one under Customize \u2192 Look, or none"
+                label=${t('When there’s no artwork')}
+                placeholder=${t('The one under Customize → Look, or none')}
                 @image-change=${(e: CustomEvent<string>) => this._set({ image: e.detail })}
               ></luxframe-image-input>
             </div>`
@@ -639,9 +638,9 @@ export class LuxFrameTileEditor extends LitElement {
       ${kind === 'energy' ? this._renderEnergy(tile as EnergyTileConfig) : nothing}
 
       ${kind === 'camera'
-        ? html`<h3>Video</h3>
+        ? html`<h3>${t('Video')}</h3>
             <div class="group">
-              ${switchRow('Live video', !!(tile as CameraTileConfig).live, (on) => this._set({ live: on || undefined }), LIVE_NOTE)}
+              ${switchRow(t('Live video'), !!(tile as CameraTileConfig).live, (on) => this._set({ live: on || undefined }), t(LIVE_NOTE))}
             </div>`
         : nothing}
 
@@ -655,32 +654,32 @@ export class LuxFrameTileEditor extends LitElement {
 
       ${tapped || kind === 'card' ? nothing : this._renderGestures(tile, entity)}
 
-      <h3>Shows</h3>
+      <h3>${t('Shows')}</h3>
       <div class="row">
         <span class="shows">${entity ? fallbackName : tileLabel(this.hass, tile)}</span>
-        <button class="chip" @click=${() => this._fire('replace')}>Change…</button>
+        <button class="chip" @click=${() => this._fire('replace')}>${t('Change…')}</button>
       </div>
 
       ${this.asks !== undefined && entity && WORKED.includes(domainOf(entity))
-        ? html`<h3>PIN</h3>
+        ? html`<h3>${t('PIN')}</h3>
             <div class="group">
-              ${switchRow('Ask for the PIN', this.asks, (on) => this._fire('asks', { entity, on }), 'Before using it, here or anywhere else')}
+              ${switchRow(t('Ask for the PIN'), this.asks, (on) => this._fire('asks', { entity, on }), t('Before using it, here or anywhere else'))}
             </div>`
         : nothing}
 
-      <h3>${this.phone ? 'Position on the phone' : 'Position'}</h3>
+      <h3>${this.phone ? t('Position on the phone') : t('Position')}</h3>
       <div class="row">
-        <button class="chip" ?disabled=${this.first} @click=${() => this._fire('move', -1)}>Move earlier</button>
-        <button class="chip" ?disabled=${this.last} @click=${() => this._fire('move', 1)}>Move later</button>
+        <button class="chip" ?disabled=${this.first} @click=${() => this._fire('move', -1)}>${t('Move earlier')}</button>
+        <button class="chip" ?disabled=${this.last} @click=${() => this._fire('move', 1)}>${t('Move later')}</button>
       </div>
 
       <div class="row end">
         ${this.phone
           ? html`<button class="chip" @click=${() => this._fire('hide')}>
-              ${hidden ? 'Show on the phone' : 'Hide on the phone'}
+              ${hidden ? t('Show on the phone') : t('Hide on the phone')}
             </button>`
           : nothing}
-        <button class="chip danger" @click=${() => this._fire('remove')}>${this.listed ? 'Remove' : 'Remove tile'}</button>
+        <button class="chip danger" @click=${() => this._fire('remove')}>${this.listed ? t('Remove') : t('Remove tile')}</button>
       </div>
     `;
   }

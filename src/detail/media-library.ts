@@ -1,5 +1,6 @@
 import { LitElement, css, html, nothing, type PropertyValues } from 'lit';
 import { define } from '../define';
+import { msg, t } from '../i18n';
 import { icon, type IconName } from '../icons';
 import { massLibrary, massPlay, massSearch, type MassItem, type MassSearch, type MassType } from '../media';
 import { controls, sectionLabel } from '../theme';
@@ -8,11 +9,11 @@ import type { HomeAssistant } from '../types';
 type View = 'favorites' | 'playlist' | 'album' | 'artist' | 'radio';
 
 const VIEWS: Array<{ view: View; label: string }> = [
-  { view: 'favorites', label: 'Favorites' },
-  { view: 'playlist', label: 'Playlists' },
-  { view: 'album', label: 'Albums' },
-  { view: 'artist', label: 'Artists' },
-  { view: 'radio', label: 'Radio' },
+  { view: 'favorites', label: msg('Favorites') },
+  { view: 'playlist', label: msg('Playlists') },
+  { view: 'album', label: msg('Albums') },
+  { view: 'artist', label: msg('Artists') },
+  { view: 'radio', label: msg('Radio') },
 ];
 
 /** Favorites, in this order. */
@@ -27,11 +28,11 @@ const FOUND: Array<{ type: MassType; key: keyof MassSearch }> = [
 ];
 
 const HEADINGS: Record<string, string> = {
-  playlist: 'Playlists',
-  album: 'Albums',
-  artist: 'Artists',
-  radio: 'Radio',
-  track: 'Songs',
+  playlist: msg('Playlists'),
+  album: msg('Albums'),
+  artist: msg('Artists'),
+  radio: msg('Radio'),
+  track: msg('Songs'),
 };
 
 const ICONS: Record<string, IconName> = {
@@ -198,7 +199,7 @@ export class LuxFrameMediaLibrary extends LitElement {
 
   private _renderCard(item: MassItem) {
     const by = byline(item);
-    return html`<button class="card" aria-label="Play ${item.name}" @click=${() => this._play(item)}>
+    return html`<button class="card" aria-label=${t('Play {name}', { name: item.name })} @click=${() => this._play(item)}>
       ${this._cover(item, 32)}
       <span class="name">${item.name}</span>
       ${by ? html`<span class="by">${by}</span>` : nothing}
@@ -208,7 +209,7 @@ export class LuxFrameMediaLibrary extends LitElement {
   private _renderSong(item: MassItem) {
     const by = byline(item);
     return html`<li>
-      <button class="song" aria-label="Play ${item.name}" @click=${() => this._play(item)}>
+      <button class="song" aria-label=${t('Play {name}', { name: item.name })} @click=${() => this._play(item)}>
         ${this._cover(item, 20)}
         <span class="text">
           <span class="name">${item.name}</span>
@@ -219,22 +220,22 @@ export class LuxFrameMediaLibrary extends LitElement {
   }
 
   private _renderBody() {
-    if (this._error) return html`<p class="note">Couldn’t reach the library: ${this._error}</p>`;
-    if (!this._sections) return html`<p class="note">Loading…</p>`;
+    if (this._error) return html`<p class="note">${t('Couldn’t reach the library: {error}', { error: this._error })}</p>`;
+    if (!this._sections) return html`<p class="note">${t('Loading…')}</p>`;
     if (!this._sections.length) {
       return html`<p class="note">
         ${this._searching
-          ? 'Nothing found.'
+          ? t('Nothing found.')
           : this._view === 'favorites'
-            ? 'No favorites yet. Tap the heart while a song plays to add it.'
-            : 'Nothing here yet.'}
+            ? t('No favorites yet. Tap the heart while a song plays to add it.')
+            : t('Nothing here yet.')}
       </p>`;
     }
     const headed = this._searching || this._view === 'favorites';
     return html`
       ${this._sections.map(
         (section) => html`
-          ${headed ? html`<h4>${HEADINGS[section.type] ?? section.type}</h4>` : nothing}
+          ${headed ? html`<h4>${t(HEADINGS[section.type] ?? section.type)}</h4>` : nothing}
           ${section.type === 'track'
             ? html`<ul class="songs">${section.items.map((item) => this._renderSong(item))}</ul>`
             : html`<div class="grid">${section.items.map((item) => this._renderCard(item))}</div>`}
@@ -242,7 +243,7 @@ export class LuxFrameMediaLibrary extends LitElement {
       )}
       ${this._more
         ? html`<div class="more">
-            <button class="chip" ?disabled=${this._loading} @click=${() => void this._load(true)}>Show more</button>
+            <button class="chip" ?disabled=${this._loading} @click=${() => void this._load(true)}>${t('Show more')}</button>
           </div>`
         : nothing}
     `;
@@ -254,8 +255,8 @@ export class LuxFrameMediaLibrary extends LitElement {
         ${icon('search', 20)}
         <input
           type="search"
-          aria-label="Search Music Assistant"
-          placeholder="Search Music Assistant"
+          aria-label=${t('Search Music Assistant')}
+          placeholder=${t('Search Music Assistant')}
           enterkeyhint="search"
           autocomplete="off"
           .value=${this._query}
@@ -265,10 +266,10 @@ export class LuxFrameMediaLibrary extends LitElement {
       </label>
       ${this._searching
         ? nothing
-        : html`<div class="views" role="group" aria-label="Library">
+        : html`<div class="views" role="group" aria-label=${t('Library')}>
             ${VIEWS.map(
               ({ view, label }) => html`<button class="chip ${this._view === view ? 'on' : ''}"
-                aria-pressed=${this._view === view} @click=${() => this._show(view)}>${label}</button>`,
+                aria-pressed=${this._view === view} @click=${() => this._show(view)}>${t(label)}</button>`,
             )}
           </div>`}
       ${this._renderBody()}

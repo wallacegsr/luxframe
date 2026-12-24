@@ -700,6 +700,12 @@ export interface LuxFrameConfig {
   pages: PageConfig[];
   /** LuxFrame's glass look (auto/light/dark), or `ha` to use the active HA theme. */
   theme?: 'auto' | 'light' | 'dark' | 'ha';
+  /**
+   * The language of LuxFrame's own words, by code, such as `de`, whatever Home
+   * Assistant is in. Default `auto`: Home Assistant's, or English for one
+   * LuxFrame doesn't have.
+   */
+  language?: string;
   /** CSS background behind the pages, e.g. `center / cover url('/local/wall.jpg')`, or a picture's address. */
   background?: string;
   /** Wallpapers that follow the house: the first whose conditions are met, over `background`. */

@@ -2,6 +2,7 @@ import { LitElement, html, nothing } from 'lit';
 import { act } from '../act';
 import { define } from '../define';
 import { kindColor, levelOf } from '../entity';
+import { t } from '../i18n';
 import { stateIcon } from '../icon';
 import { LevelSetter } from '../live';
 import type { HassEntity, HomeAssistant } from '../types';
@@ -38,7 +39,7 @@ export class LuxFrameFanDetail extends LitElement {
     const on = speed !== null ? speed > 0 : s.state === 'on';
     const step: number = a.percentage_step ?? 1;
     const presets: string[] = a.preset_modes ?? [];
-    const status = unavailable ? 'Unavailable' : speed !== null && on ? `${speed}%` : on ? 'On' : 'Off';
+    const status = unavailable ? t('Unavailable') : speed !== null && on ? `${speed}%` : on ? t('On') : t('Off');
 
     return html`
       <div class="status" aria-live="polite">${status}</div>
@@ -49,7 +50,7 @@ export class LuxFrameFanDetail extends LitElement {
               vertical
               .value=${speed}
               .step=${step}
-              label="Speed"
+              label=${t('Speed')}
               .valueText=${status}
               ?disabled=${unavailable}
               @input=${(e: CustomEvent<number>) => this._speed.drag(s, e.detail)}
@@ -58,7 +59,7 @@ export class LuxFrameFanDetail extends LitElement {
           : html`<button
               class="orb glass ${on ? 'on' : ''}"
               style="--tile-color: ${kindColor(s.entity_id)}"
-              aria-label=${on ? 'Turn off' : 'Turn on'}
+              aria-label=${on ? t('Turn off') : t('Turn on')}
               ?disabled=${unavailable}
               @click=${() => this._toggle(on)}
             >
@@ -66,7 +67,7 @@ export class LuxFrameFanDetail extends LitElement {
             </button>`}
         <div class="side">
           ${presets.length
-            ? html`<div class="row" role="group" aria-label="Modes">
+            ? html`<div class="row" role="group" aria-label=${t('Modes')}>
                 ${presets.map(
                   (mode) => html`<button
                     class="chip ${a.preset_mode === mode ? 'on' : 'glass'}"
@@ -84,11 +85,11 @@ export class LuxFrameFanDetail extends LitElement {
                 aria-pressed=${a.oscillating}
                 @click=${() => this._call('oscillate', { oscillating: !a.oscillating })}
               >
-                Oscillate
+                ${t('Oscillate')}
               </button>`
             : nothing}
           <button class="pill ${on ? 'on' : 'glass'}" ?disabled=${unavailable} @click=${() => this._toggle(on)}>
-            ${on ? 'Turn off' : 'Turn on'}
+            ${on ? t('Turn off') : t('Turn on')}
           </button>
         </div>
       </div>

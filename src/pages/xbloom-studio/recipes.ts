@@ -2,6 +2,7 @@ import { css, html, nothing } from 'lit';
 import '../../confirm-button';
 import { define } from '../../define';
 import { formatNumber } from '../../history';
+import { t, tn } from '../../i18n';
 import { icon } from '../../icons';
 import { controls, sectionLabel } from '../../theme';
 import './editor';
@@ -120,7 +121,7 @@ export class LuxFrameXBloomRecipes extends StudioBase {
         @saved=${(e: CustomEvent<string>) => {
           this._editing = undefined;
           this._open = e.detail;
-          this._say(`Saved “${e.detail}”.`);
+          this._say(t('Saved “{detail}”.', { detail: e.detail }));
           this.dispatchEvent(new CustomEvent(SAVED_EVENT, { detail: e.detail, bubbles: true, composed: true }));
           this._reload();
         }}></luxframe-xbloom-editor>`;
@@ -131,10 +132,10 @@ export class LuxFrameXBloomRecipes extends StudioBase {
     }
     if (this._view === 'community' && this._hub.open) return html`${this._hubDetail(this._hub.open)}${this._toast()}`;
     return html`
-      <div class="segmented" role="tablist" aria-label="Recipes">
+      <div class="segmented" role="tablist" aria-label=${t('Recipes')}>
         ${(['mine', 'community'] as const).map(
           (v) => html`<button role="tab" aria-selected=${this._view === v} class=${this._view === v ? 'active' : ''}
-            @click=${() => (this._view = v)}>${v === 'mine' ? 'My recipes' : 'Community'}</button>`,
+            @click=${() => (this._view = v)}>${v === 'mine' ? t('My recipes') : t('Community')}</button>`,
         )}
       </div>
       ${this._view === 'mine' ? this._mine() : this._community()}
@@ -157,22 +158,22 @@ export class LuxFrameXBloomRecipes extends StudioBase {
     const picked = this._usable('select.recipe')?.state;
     return html`
       <div class="bar">
-        <input class="field search" type="search" placeholder="Search recipes" aria-label="Search recipes" .value=${this._query}
+        <input class="field search" type="search" placeholder=${t('Search recipes')} aria-label=${t('Search recipes')} .value=${this._query}
           @input=${(e: Event) => (this._query = (e.target as HTMLInputElement).value)} />
-        <div class="chips" role="radiogroup" aria-label="Kind">
+        <div class="chips" role="radiogroup" aria-label=${t('Kind')}>
           ${(['all', 'coffee', 'tea'] as const).map(
             (k) => html`<button class="chip ${this._kind === k ? 'on' : ''}" role="radio" aria-checked=${this._kind === k}
-              @click=${() => (this._kind = k)}>${k === 'all' ? 'All' : k === 'coffee' ? 'Coffee' : 'Tea'}</button>`,
+              @click=${() => (this._kind = k)}>${k === 'all' ? t('All') : k === 'coffee' ? t('Coffee') : t('Tea')}</button>`,
           )}
         </div>
-        <button class="pill on new" @click=${() => (this._editing = {})}>${icon('plus', 20)} New recipe</button>
+        <button class="pill on new" @click=${() => (this._editing = {})}>${icon('plus', 20)} ${t('New recipe')}</button>
       </div>
       ${this.loadError
         ? html`<p class="error">${this.loadError}</p>`
         : !this.recipes
-          ? html`<p class="note">Loading recipes…</p>`
+          ? html`<p class="note">${t('Loading recipes…')}</p>`
           : !shown.length
-            ? html`<p class="note">No recipes match.</p>`
+            ? html`<p class="note">${t('No recipes match.')}</p>`
             : html`<div class="grid">
                 ${shown.map((r) => this._card(r, r.name === picked, () => (this._open = r.name)))}
               </div>`}
@@ -187,8 +188,8 @@ export class LuxFrameXBloomRecipes extends StudioBase {
       ${recipeArt(this.hass, r, 'art-card')}
       <div class="rc-body">
         <div class="rc-top">
-          <span class="badge ${tea ? 'tea' : ''}">${CUPS[Number(r.cup_type)] ?? 'Recipe'}</span>
-          ${picked ? html`<span class="badge">Selected</span>` : nothing}
+          <span class="badge ${tea ? 'tea' : ''}">${t(CUPS[Number(r.cup_type)] ?? 'Recipe')}</span>
+          ${picked ? html`<span class="badge">${t('Selected')}</span>` : nothing}
         </div>
         <div class="rc-name serif">${r.name}</div>
         <div class="rc-specs">
@@ -207,31 +208,31 @@ export class LuxFrameXBloomRecipes extends StudioBase {
     const busy = BUSY.includes(status);
     const tea = isTea(r);
     return html`
-      <button class="link" @click=${() => (this._open = undefined)}>${BACK} Recipes</button>
+      <button class="link" @click=${() => (this._open = undefined)}>${BACK} ${t('Recipes')}</button>
       <div class="cols">
         <section class="panel glass">
           ${recipeArt(this.hass, r, 'art-hero')}
           <div class="detail-head">
-            <span class="badge ${tea ? 'tea' : ''}">${CUPS[Number(r.cup_type)] ?? 'Recipe'}</span>
+            <span class="badge ${tea ? 'tea' : ''}">${t(CUPS[Number(r.cup_type)] ?? 'Recipe')}</span>
             <h1 class="serif">${r.name}</h1>
-            ${r.source ? html`<span class="muted">From ${r.source}</span>` : nothing}
+            ${r.source ? html`<span class="muted">${t('From {source}', { source: r.source })}</span>` : nothing}
           </div>
           ${metricTiles(recipeMetrics(this.hass, r))}
-          ${!tea && rpmOf(r) != null ? html`<div class="kv gap"><span>Grinder speed</span><span>${rpmOf(r)} rpm</span></div>` : nothing}
+          ${!tea && rpmOf(r) != null ? html`<div class="kv gap"><span>${t('Grinder speed')}</span><span>${t('{n} rpm', { n: rpmOf(r)! })}</span></div>` : nothing}
         </section>
         <section class="panel glass">
-          <h2>Pours</h2>
+          <h2>${t('Pours')}</h2>
           ${pourTimeline(this.hass, r)}
         </section>
       </div>
-      ${busy ? html`<p class="note">Finish or cancel the brew under way first.</p>` : nothing}
+      ${busy ? html`<p class="note">${t('Finish or cancel the brew under way first.')}</p>` : nothing}
       <div class="actions">
-        <button class="pill on" ?disabled=${busy} @click=${() => this._brew(r)}>${icon('play', 22)} Brew this</button>
-        <button class="pill glass" @click=${() => (this._editing = { recipe: r })}>Edit</button>
-        <button class="pill glass" @click=${() => (this._editing = { recipe: r, copy: true })}>Duplicate</button>
-        <luxframe-confirm-button quiet label="Archive" confirm-label="Tap again to archive"
+        <button class="pill on" ?disabled=${busy} @click=${() => this._brew(r)}>${icon('play', 22)} ${t('Brew this')}</button>
+        <button class="pill glass" @click=${() => (this._editing = { recipe: r })}>${t('Edit')}</button>
+        <button class="pill glass" @click=${() => (this._editing = { recipe: r, copy: true })}>${t('Duplicate')}</button>
+        <luxframe-confirm-button quiet label=${t('Archive')} confirm-label=${t('Tap again to archive')}
           @confirm=${() => this._archive(r)}></luxframe-confirm-button>
-        <luxframe-confirm-button quiet label="Delete" confirm-label="Tap again to delete"
+        <luxframe-confirm-button quiet label=${t('Delete')} confirm-label=${t('Tap again to delete')}
           @confirm=${() => this._delete(r)}></luxframe-confirm-button>
       </div>
       ${tea ? nothing : this._slots({ recipe_name: r.name }, busy)}
@@ -242,19 +243,19 @@ export class LuxFrameXBloomRecipes extends StudioBase {
   private _slots(source: Record<string, string>, busy: boolean) {
     return html`
       <section class="panel glass gap">
-        <h3>Write to an Easy slot</h3>
-        <p class="note">Puts this recipe on one of the machine’s own buttons, for brewing without Home Assistant.</p>
+        <h3>${t('Write to an Easy slot')}</h3>
+        <p class="note">${t('Puts this recipe on one of the machine’s own buttons, for brewing without Home Assistant.')}</p>
         <div class="chips wrap">
           ${['A', 'B', 'C'].map(
             (slot) => html`<button class="chip" ?disabled=${busy} @click=${async () => {
-              this._say(`Writing to slot ${slot}…`);
+              this._say(t('Writing to slot {slot}…', { slot }));
               try {
                 await xbDo(this.hass, 'write_slot', { slot, ...source });
-                this._say(`Written to slot ${slot}.`);
+                this._say(t('Written to slot {slot}.', { slot }));
               } catch (err) {
-                this._say(`Slot ${slot} wasn’t written: ${err instanceof Error ? err.message : err}`);
+                this._say(t('Slot {slot} wasn’t written: {error}', { slot, error: err instanceof Error ? err.message : String(err) }));
               }
-            }}>Slot ${slot}</button>`,
+            }}>${t('Slot {slot}', { slot })}</button>`,
           )}
         </div>
       </section>
@@ -267,7 +268,7 @@ export class LuxFrameXBloomRecipes extends StudioBase {
     const options: string[] = select?.attributes.options ?? [];
     const option = options.find((o) => o === r.name) ?? options.find((o) => o.startsWith(r.name));
     if (!select || !option) {
-      this._say('That recipe isn’t in the Recipe list yet. Refresh recipes under Settings.');
+      this._say(t('That recipe isn’t in the Recipe list yet. Refresh recipes under Settings.'));
       return;
     }
     this._choose(select, option);
@@ -278,11 +279,11 @@ export class LuxFrameXBloomRecipes extends StudioBase {
   private async _delete(r: Recipe): Promise<void> {
     const result = await xbAsk<{ ok: boolean }>(this.hass, 'delete_recipe', { name: r.name });
     if (result && !result.ok) {
-      this._say(`“${r.name}” wasn’t deleted.`);
+      this._say(t('“{name}” wasn’t deleted.', { name: r.name }));
       return;
     }
     this._open = undefined;
-    this._say(`Deleted “${r.name}”.`);
+    this._say(t('Deleted “{name}”.', { name: r.name }));
     this._reload();
   }
 
@@ -290,10 +291,10 @@ export class LuxFrameXBloomRecipes extends StudioBase {
     try {
       await xbAsk(this.hass, 'archive_recipe', { name: r.name });
       this._open = undefined;
-      this._say(`Archived “${r.name}”. Restore it under Settings.`);
+      this._say(t('Archived “{name}”. Restore it under Settings.', { name: r.name }));
       this._reload();
     } catch (err) {
-      this._say(`“${r.name}” wasn’t archived: ${err instanceof Error ? err.message : err}`);
+      this._say(t('“{name}” wasn’t archived: {error}', { name: r.name, error: err instanceof Error ? err.message : String(err) }));
     }
   }
 
@@ -309,7 +310,7 @@ export class LuxFrameXBloomRecipes extends StudioBase {
       const result = await xbAsk<{ ok: boolean; error?: string; recipes?: HubRecipe[]; total?: number }>(
         this.hass, 'search_community', data,
       );
-      if (!result?.ok) throw new Error(result?.error ?? 'The community hub didn’t answer.');
+      if (!result?.ok) throw new Error(result?.error ?? t('The community hub didn’t answer.'));
       const found = result.recipes ?? [];
       this._hub = {
         ...this._hub,
@@ -337,32 +338,32 @@ export class LuxFrameXBloomRecipes extends StudioBase {
 
   private async _import(item: HubRecipe): Promise<void> {
     if (!item.share_url) return;
-    this._say('Importing…');
+    this._say(t('Importing…'));
     try {
       const result = await xbAsk<{ ok?: boolean; name?: string; error?: string }>(this.hass, 'save_shared_recipe', { share_url: item.share_url });
-      if (result && result.ok === false) throw new Error(result.error ?? 'not imported');
+      if (result && result.ok === false) throw new Error(result.error ?? t('not imported'));
       this._hub = { ...this._hub, imported: [...this._hub.imported, item.share_url] };
-      this._say(`Imported “${result?.name ?? item.name}” into My recipes.`);
+      this._say(t('Imported “{name}” into My recipes.', { name: result?.name ?? item.name }));
       this._reload();
     } catch (err) {
-      this._say(`Not imported: ${err instanceof Error ? err.message : err}`);
+      this._say(t('Not imported: {error}', { error: err instanceof Error ? err.message : String(err) }));
     }
   }
 
   private _community() {
     const hub = this._hub;
-    const sorts: Array<[Sort, string]> = [['likes', 'Most liked'], ['downloads', 'Most downloaded'], ['date', 'Newest']];
+    const sorts: Array<[Sort, string]> = [['likes', t('Most liked')], ['downloads', t('Most downloaded')], ['date', t('Newest')]];
     return html`
       <form class="bar" @submit=${(e: Event) => {
         e.preventDefault();
         this._search();
       }}>
-        <input class="field search" type="search" placeholder="Search the xBloom community" aria-label="Search the xBloom community"
+        <input class="field search" type="search" placeholder=${t('Search the xBloom community')} aria-label=${t('Search the xBloom community')}
           .value=${hub.query} @input=${(e: Event) => (this._hub = { ...hub, query: (e.target as HTMLInputElement).value })} />
-        <button class="pill on" type="submit" ?disabled=${hub.loading}>Search</button>
+        <button class="pill on" type="submit" ?disabled=${hub.loading}>${t('Search')}</button>
       </form>
       <div class="filters">
-        <div class="chips" role="radiogroup" aria-label="Sort">
+        <div class="chips" role="radiogroup" aria-label=${t('Sort')}>
           ${sorts.map(
             ([v, label]) => html`<button class="chip ${hub.sort === v ? 'on' : ''}" role="radio" aria-checked=${hub.sort === v}
               @click=${() => {
@@ -371,39 +372,39 @@ export class LuxFrameXBloomRecipes extends StudioBase {
               }}>${label}</button>`,
           )}
         </div>
-        <div class="chips" role="radiogroup" aria-label="Kind">
+        <div class="chips" role="radiogroup" aria-label=${t('Kind')}>
           ${([undefined, 'coffee', 'tea'] as const).map(
             (k) => html`<button class="chip ${hub.kind === k ? 'on' : ''}" role="radio" aria-checked=${hub.kind === k}
               @click=${() => {
                 this._hub = { ...hub, kind: k };
                 this._search();
-              }}>${k === undefined ? 'All' : k === 'coffee' ? 'Coffee' : 'Tea'}</button>`,
+              }}>${k === undefined ? t('All') : k === 'coffee' ? t('Coffee') : t('Tea')}</button>`,
           )}
         </div>
       </div>
-      <p class="note">Recipes others shared on xBloom’s hub. Import one to keep a copy in My recipes; no xBloom account needed.</p>
+      <p class="note">${t('Recipes others shared on xBloom’s hub. Import one to keep a copy in My recipes; no xBloom account needed.')}</p>
       ${hub.error ? html`<p class="error">${hub.error}</p>` : nothing}
       ${hub.results === undefined && !hub.loading
-        ? html`<div class="actions"><button class="pill glass" @click=${() => this._search()}>Show popular recipes</button></div>`
+        ? html`<div class="actions"><button class="pill glass" @click=${() => this._search()}>${t('Show popular recipes')}</button></div>`
         : nothing}
-      ${hub.results?.length === 0 ? html`<p class="note">No recipes found.</p>` : nothing}
+      ${hub.results?.length === 0 ? html`<p class="note">${t('No recipes found.')}</p>` : nothing}
       ${hub.results?.length
         ? html`
-            ${hub.total != null ? html`<p class="note">${hub.total} recipes</p>` : nothing}
+            ${hub.total != null ? html`<p class="note">${tn('{n} recipe', '{n} recipes', hub.total)}</p>` : nothing}
             <div class="grid">
               ${hub.results.map((item) =>
                 this._card(item, false, () => this._openHub(item), html`<div class="rc-specs">
-                  ${item.author ? html`<span>by ${item.author}</span>` : nothing}
+                  ${item.author ? html`<span>${t('by {author}', { author: item.author })}</span>` : nothing}
                   ${item.likes != null ? html`<span>♥ ${item.likes}</span>` : nothing}
-                  ${item.official ? html`<span class="badge">Official</span>` : nothing}
+                  ${item.official ? html`<span class="badge">${t('Official')}</span>` : nothing}
                 </div>`),
               )}
             </div>
             ${hub.total != null && hub.results.length < hub.total
-              ? html`<div class="actions"><button class="pill glass" ?disabled=${hub.loading} @click=${() => this._search(hub.page + 1)}>Load more</button></div>`
+              ? html`<div class="actions"><button class="pill glass" ?disabled=${hub.loading} @click=${() => this._search(hub.page + 1)}>${t('Load more')}</button></div>`
               : nothing}`
         : nothing}
-      ${hub.loading ? html`<p class="note">Searching…</p>` : nothing}
+      ${hub.loading ? html`<p class="note">${t('Searching…')}</p>` : nothing}
     `;
   }
 
@@ -412,27 +413,27 @@ export class LuxFrameXBloomRecipes extends StudioBase {
     const imported = item.share_url ? this._hub.imported.includes(item.share_url) : false;
     const busy = BUSY.includes(this._state('sensor.brew_status')?.state ?? '');
     return html`
-      <button class="link" @click=${() => (this._hub = { ...this._hub, open: undefined })}>${BACK} Community</button>
+      <button class="link" @click=${() => (this._hub = { ...this._hub, open: undefined })}>${BACK} ${t('Community')}</button>
       <div class="cols">
         <section class="panel glass">
           ${recipeArt(this.hass, item, 'art-hero')}
           <div class="detail-head">
             <div class="rc-top">
-              ${item.official ? html`<span class="badge">Official</span>` : html`<span class="badge">Community</span>`}
+              ${item.official ? html`<span class="badge">${t('Official')}</span>` : html`<span class="badge">${t('Community')}</span>`}
               ${item.likes != null ? html`<span class="muted">♥ ${item.likes}</span>` : nothing}
             </div>
             <h1 class="serif">${item.name}</h1>
-            ${item.author ? html`<span class="muted">by ${item.author}</span>` : nothing}
+            ${item.author ? html`<span class="muted">${t('by {author}', { author: item.author })}</span>` : nothing}
           </div>
           ${tags.length ? html`<div class="tags">${tags.map((t) => html`<span>${t}</span>`)}</div>` : nothing}
           ${item.description ? html`<p class="description">${item.description}</p>` : nothing}
           ${item.dose_g != null ? metricTiles(recipeMetrics(this.hass, item)) : nothing}
         </section>
-        ${item.pours?.length ? html`<section class="panel glass"><h2>Pours</h2>${pourTimeline(this.hass, item)}</section>` : nothing}
+        ${item.pours?.length ? html`<section class="panel glass"><h2>${t('Pours')}</h2>${pourTimeline(this.hass, item)}</section>` : nothing}
       </div>
       <div class="actions">
         <button class="pill on" ?disabled=${!item.share_url || imported} @click=${() => this._import(item)}>
-          ${imported ? 'Imported' : 'Import'}
+          ${imported ? t('Imported') : t('Import')}
         </button>
       </div>
       ${item.share_url ? this._slots({ share_url: item.share_url }, busy) : nothing}

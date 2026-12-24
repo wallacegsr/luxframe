@@ -1,3 +1,4 @@
+import { rich, t } from '../i18n';
 import { parseYaml, toYaml, yamlError } from './yaml';
 import { LitElement, css, html, nothing, type PropertyValues } from 'lit';
 import { define } from '../define';
@@ -95,21 +96,21 @@ export class LuxFrameDockEditor extends LitElement {
     }
     const item = typeof parsed === 'string' ? normalizeDock(parsed) : parsed;
     if (!item || typeof item !== 'object' || Array.isArray(item)) {
-      this._error = 'It needs something to open: “type: media”, an “entity”, a “card” or a “tile”';
+      this._error = t('It needs something to open: “type: media”, an “entity”, a “card” or a “tile”');
       return;
     }
     const { type, visibility } = item as { type?: unknown; visibility?: unknown };
     // A card's own YAML pasted here would otherwise open its entity's controls.
     if (type !== undefined && type !== 'media') {
-      this._error = 'That looks like a card on its own: put it under “card:”';
+      this._error = t('That looks like a card on its own: put it under “card:”');
       return;
     }
     if (!dockKind(item as QuickDockConfig)) {
-      this._error = 'It needs something to open: “type: media”, an “entity”, a “card” or a “tile”';
+      this._error = t('It needs something to open: “type: media”, an “entity”, a “card” or a “tile”');
       return;
     }
     if (visibility !== undefined && !Array.isArray(visibility)) {
-      this._error = 'visibility is a list of conditions, each starting with “- condition:”';
+      this._error = t('visibility is a list of conditions, each starting with “- condition:”');
       return;
     }
     this._fire('change', item);
@@ -125,7 +126,7 @@ export class LuxFrameDockEditor extends LitElement {
       return;
     }
     if (!card || typeof card !== 'object' || Array.isArray(card) || typeof (card as { type?: unknown }).type !== 'string') {
-      this._cardError = 'A card needs a type, such as “type: thermostat”';
+      this._cardError = t('A card needs a type, such as “type: thermostat”');
       return;
     }
     this._set({ card: card as Record<string, unknown> });
@@ -135,13 +136,13 @@ export class LuxFrameDockEditor extends LitElement {
   private _opens(item: QuickDockConfig): string {
     switch (dockKind(item)) {
       case 'media':
-        return 'What’s playing, with its controls.';
+        return t('What’s playing, with its controls.');
       case 'entity':
-        return `${resolve(this.hass, item.entity!).name}’s controls, as its details show them.`;
+        return t('{name}’s controls, as its details show them.', { name: resolve(this.hass, item.entity!).name });
       case 'card':
-        return 'A Home Assistant card.';
+        return t('A Home Assistant card.');
       case 'tile':
-        return `LuxFrame’s ${tileLabel(this.hass, item.tile!).toLowerCase()} tile.`;
+        return t('A LuxFrame tile: {name}.', { name: tileLabel(this.hass, item.tile!) });
       default:
         return '';
     }
@@ -152,10 +153,10 @@ export class LuxFrameDockEditor extends LitElement {
     const visual = this._mode === 'visual' && !this._noVisual && typed;
     const glassy = item.glass !== false;
     return html`
-      <h3>Card</h3>
-      <div class="row" role="group" aria-label="Edit the card">
+      <h3>${t('Card')}</h3>
+      <div class="row" role="group" aria-label=${t('Edit the card')}>
         <button class="chip ${visual ? 'on' : ''}" aria-pressed=${visual} ?disabled=${!!this._noVisual || !typed}
-          @click=${() => (this._mode = 'visual')}>Visual editor</button>
+          @click=${() => (this._mode = 'visual')}>${t('Visual editor')}</button>
         <button class="chip ${visual ? '' : 'on'}" aria-pressed=${!visual}
           @click=${() => (this._mode = 'yaml')}>YAML</button>
       </div>
@@ -167,7 +168,7 @@ export class LuxFrameDockEditor extends LitElement {
             @unavailable=${(e: CustomEvent<{ message: string }>) => (this._noVisual = e.detail.message)}
           ></luxframe-card-visual>`
         : html`<textarea
-              aria-label="Card YAML"
+              aria-label=${t('Card YAML')}
               spellcheck="false"
               autocapitalize="off"
               placeholder=${'type: thermostat\nentity: climate.living_room'}
@@ -178,20 +179,20 @@ export class LuxFrameDockEditor extends LitElement {
               }}
             ></textarea>
             <p class="hint muted">
-              Paste a card from Home Assistant: open the card’s editor there and choose Show code editor.
+              ${t('Paste a card from Home Assistant: open the card’s editor there and choose Show code editor.')}
             </p>
             ${this._cardError ? html`<p class="error" role="alert">${this._cardError}</p>` : nothing}
             <div class="row">
-              <button class="chip on" ?disabled=${this._cardYaml === undefined} @click=${this._applyCard}>Apply</button>
+              <button class="chip on" ?disabled=${this._cardYaml === undefined} @click=${this._applyCard}>${t('Apply')}</button>
             </div>`}
       ${this._noVisual ? html`<p class="hint muted">${this._noVisual}</p>` : nothing}
 
-      <h3>Background</h3>
-      <div class="row" role="group" aria-label="Background">
+      <h3>${t('Background')}</h3>
+      <div class="row" role="group" aria-label=${t('Background')}>
         <button class="chip ${glassy ? 'on' : ''}" aria-pressed=${glassy}
-          @click=${() => this._set({ glass: undefined })}>Glass</button>
+          @click=${() => this._set({ glass: undefined })}>${t('Glass')}</button>
         <button class="chip ${glassy ? '' : 'on'}" aria-pressed=${!glassy}
-          @click=${() => this._set({ glass: false })}>The card’s own</button>
+          @click=${() => this._set({ glass: false })}>${t('The card’s own')}</button>
       </div>
     `;
   }
@@ -203,17 +204,17 @@ export class LuxFrameDockEditor extends LitElement {
     const fallback = dockLabel(this.hass, { ...item, name: undefined });
 
     return html`
-      <h3>Name</h3>
+      <h3>${t('Name')}</h3>
       <input
         type="text"
-        aria-label="Name"
+        aria-label=${t('Name')}
         placeholder=${fallback}
         .value=${item.name ?? ''}
         @change=${(e: Event) => this._set({ name: (e.target as HTMLInputElement).value.trim() })}
       />
       <p class="hint muted">${this._opens(item)}</p>
 
-      <h3>Icon</h3>
+      <h3>${t('Icon')}</h3>
       <luxframe-icon-input
         .hass=${this.hass}
         placeholder="mdi:coffee"
@@ -221,32 +222,31 @@ export class LuxFrameDockEditor extends LitElement {
         @icon-change=${(e: CustomEvent<string>) => this._set({ icon: e.detail })}
       ></luxframe-icon-input>
       <p class="hint muted">
-        Type part of a name, such as coffee, to find one, or an icon file\u2019s address, such as
-        /local/icons/coffee.svg${canUpload(this.hass) ? html`, or upload your own with the button at the field\u2019s end` : nothing}.
-        Left empty, it shows
-        ${kind === 'media' ? 'a speaker, or the artwork playing' : 'its own'}.
+        ${t('Type part of a name, such as coffee, to find one, or an icon file’s address, such as /local/icons/coffee.svg.')}
+        ${canUpload(this.hass) ? t('The button at the field’s end uploads one of your own.') : nothing}
+        ${kind === 'media' ? t('Left empty, it shows a speaker, or the artwork playing.') : t('Left empty, it shows its own.')}
       </p>
 
-      <h3>When the panel comes down</h3>
-      <div class="row" role="group" aria-label="When the panel comes down">
+      <h3>${t('When the panel comes down')}</h3>
+      <div class="row" role="group" aria-label=${t('When the panel comes down')}>
         <button class="chip ${item.open ? '' : 'on'}" aria-pressed=${!item.open}
-          @click=${() => this._set({ open: undefined })}>In its turn</button>
+          @click=${() => this._set({ open: undefined })}>${t('In its turn')}</button>
         <button class="chip ${item.open ? 'on' : ''}" aria-pressed=${!!item.open}
-          @click=${() => this._set({ open: true })}>Open this first</button>
+          @click=${() => this._set({ open: true })}>${t('Open this first')}</button>
       </div>
       <p class="hint muted">
         ${!item.visibility?.length
-          ? 'The first item opens unless another is set to open first.'
+          ? t('The first item opens unless another is set to open first.')
           : item.open
-            ? 'It shows only while its visibility conditions are met, and opens first only then.'
-            : 'It shows only while its visibility conditions are met.'}
+            ? t('It shows only while its visibility conditions are met, and opens first only then.')
+            : t('It shows only while its visibility conditions are met.')}
       </p>
 
       ${kind === 'card' ? this._renderCard(item, item.card!) : nothing}
 
       <h3>YAML</h3>
       <textarea
-        aria-label="Dock item YAML"
+        aria-label=${t('Dock item YAML')}
         spellcheck="false"
         autocapitalize="off"
         .value=${this._yaml ?? toYaml(normalizeDock(compactDock(item)))}
@@ -256,24 +256,23 @@ export class LuxFrameDockEditor extends LitElement {
         }}
       ></textarea>
       <p class="hint muted">
-        ${kind === 'card' ? 'The whole item, its card included. ' : nothing}Add <code>visibility</code> to show it
-        only sometimes, as on a dashboard card${kind === 'tile'
-          ? html`, change the <code>tile</code>, or set its <code>height</code> in pixels`
-          : nothing}.
+        ${kind === 'card' ? t('The whole item, its card included.') : nothing}
+        ${rich('Add `visibility` to show it only sometimes, as on a dashboard card.')}
+        ${kind === 'tile' ? rich('Change the `tile`, or set its `height` in pixels.') : nothing}
       </p>
       ${this._error ? html`<p class="error" role="alert">${this._error}</p>` : nothing}
       <div class="row">
-        <button class="chip on" ?disabled=${this._yaml === undefined} @click=${this._applyYaml}>Apply</button>
+        <button class="chip on" ?disabled=${this._yaml === undefined} @click=${this._applyYaml}>${t('Apply')}</button>
       </div>
 
-      <h3>Position</h3>
+      <h3>${t('Position')}</h3>
       <div class="row">
-        <button class="chip" ?disabled=${this.first} @click=${() => this._fire('move', -1)}>Move earlier</button>
-        <button class="chip" ?disabled=${this.last} @click=${() => this._fire('move', 1)}>Move later</button>
+        <button class="chip" ?disabled=${this.first} @click=${() => this._fire('move', -1)}>${t('Move earlier')}</button>
+        <button class="chip" ?disabled=${this.last} @click=${() => this._fire('move', 1)}>${t('Move later')}</button>
       </div>
 
       <div class="row end">
-        <button class="chip danger" @click=${() => this._fire('remove')}>Remove from the dock</button>
+        <button class="chip danger" @click=${() => this._fire('remove')}>${t('Remove from the dock')}</button>
       </div>
     `;
   }

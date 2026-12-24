@@ -1,6 +1,7 @@
 import { LitElement, css, html, nothing, type PropertyValues } from 'lit';
 import { define } from '../define';
 import { editorStyles } from '../editor/sheet';
+import { t } from '../i18n';
 import type { HomeAssistant } from '../types';
 
 interface Turn {
@@ -67,7 +68,7 @@ export class LuxFrameAssist extends LitElement {
     this._turns = [...this._turns, { who: 'you', text }];
 
     if (!this.hass?.callWS) {
-      this._turns = [...this._turns, { who: 'home', text: "Assist isn't reachable from here.", error: true }];
+      this._turns = [...this._turns, { who: 'home', text: t('Assist isn’t reachable from here.'), error: true }];
       return;
     }
     this._busy = true;
@@ -85,7 +86,7 @@ export class LuxFrameAssist extends LitElement {
         ...this._turns,
         {
           who: 'home',
-          text: speech || 'Done.',
+          text: speech || t('Done.'),
           error: result.response?.response_type === 'error',
         },
       ];
@@ -93,7 +94,7 @@ export class LuxFrameAssist extends LitElement {
       const message = (err as Error)?.message;
       this._turns = [
         ...this._turns,
-        { who: 'home', text: message ? `Assist couldn't answer: ${message}` : "Assist couldn't answer.", error: true },
+        { who: 'home', text: message ? t('Assist couldn’t answer: {message}', { message }) : t('Assist couldn’t answer.'), error: true },
       ];
     } finally {
       this._busy = false;
@@ -108,13 +109,13 @@ export class LuxFrameAssist extends LitElement {
           ? this._turns.map(
               (turn) => html`<div class="turn ${turn.who} ${turn.error ? 'error' : ''}">${turn.text}</div>`,
             )
-          : html`<p class="muted hint">Try “Turn off the kitchen lights” or “What's the temperature inside?”</p>`}
-        ${this._busy ? html`<div class="turn home busy" aria-label="Thinking"><span></span><span></span><span></span></div>` : nothing}
+          : html`<p class="muted hint">${t('Try “Turn off the kitchen lights” or “What’s the temperature inside?”')}</p>`}
+        ${this._busy ? html`<div class="turn home busy" aria-label=${t('Thinking')}><span></span><span></span><span></span></div>` : nothing}
       </div>
       <form @submit=${this._send}>
-        <input type="text" enterkeyhint="send" autocomplete="off" aria-label="Ask Home Assistant"
-          placeholder="Ask Home Assistant…" />
-        <button class="chip on" type="submit" ?disabled=${this._busy}>Send</button>
+        <input type="text" enterkeyhint="send" autocomplete="off" aria-label=${t('Ask Home Assistant')}
+          placeholder=${t('Ask Home Assistant…')} />
+        <button class="chip on" type="submit" ?disabled=${this._busy}>${t('Send')}</button>
       </form>
     `;
   }

@@ -1,6 +1,7 @@
 import { act } from './act';
 import { isShut, permit } from './guard';
 import type { CountQuery } from './counts';
+import { locale, msg, t } from './i18n';
 import type { EntityRef, GridTileConfig, HassEntity, HomeAssistant, SceneTracking } from './types';
 
 const INACTIVE = new Set(['off', 'closed', 'locked', 'idle', 'standby', 'unavailable', 'unknown']);
@@ -66,33 +67,56 @@ export function kindColor(entityId: string | undefined): string {
 }
 
 const KIND_LABELS: Record<string, string> = {
-  alarm_control_panel: 'Alarm',
-  binary_sensor: 'Sensor',
-  climate: 'Climate',
-  input_boolean: 'Toggle',
-  input_button: 'Button',
-  media_player: 'Media',
-  water_heater: 'Water heater',
+  alarm_control_panel: msg('Alarm'),
+  automation: msg('Automation'),
+  binary_sensor: msg('Sensor'),
+  button: msg('Button'),
+  calendar: msg('Calendar'),
+  camera: msg('Camera'),
+  climate: msg('Climate'),
+  fan: msg('Fan'),
+  humidifier: msg('Humidifier'),
+  input_boolean: msg('Toggle'),
+  input_button: msg('Button'),
+  input_number: msg('Number'),
+  input_select: msg('Choice'),
+  light: msg('Light'),
+  lock: msg('Lock|noun'),
+  media_player: msg('Media'),
+  number: msg('Number'),
+  person: msg('Person'),
+  scene: msg('Scene'),
+  script: msg('Script'),
+  select: msg('Choice'),
+  sensor: msg('Sensor'),
+  switch: msg('Switch'),
+  timer: msg('Timer'),
+  todo: msg('To-do list'),
+  vacuum: msg('Vacuum'),
+  water_heater: msg('Water heater'),
+  weather: msg('Weather'),
 };
 
 const COVER_LABELS: Record<string, string> = {
-  awning: 'Awning',
-  blind: 'Blinds',
-  curtain: 'Curtains',
-  door: 'Door',
-  garage: 'Garage door',
-  gate: 'Gate',
-  shade: 'Shades',
-  shutter: 'Shutters',
-  window: 'Window',
+  awning: msg('Awning'),
+  blind: msg('Blinds'),
+  curtain: msg('Curtains'),
+  door: msg('Door'),
+  garage: msg('Garage door'),
+  gate: msg('Gate'),
+  shade: msg('Shades'),
+  shutter: msg('Shutters'),
+  window: msg('Window'),
+  cover: msg('Cover'),
 };
 
 /** What kind of thing an entity is, in a word or two: "Light", "Lock", "Blinds". */
 export function kindLabel(stateObj: HassEntity | undefined): string {
   if (!stateObj) return '';
   const domain = domainOf(stateObj.entity_id);
-  if (domain === 'cover') return COVER_LABELS[stateObj.attributes.device_class] ?? 'Cover';
-  const label = KIND_LABELS[domain] ?? domain.replace(/_/g, ' ');
+  if (domain === 'cover') return t(COVER_LABELS[stateObj.attributes.device_class] ?? COVER_LABELS.cover);
+  if (KIND_LABELS[domain]) return t(KIND_LABELS[domain]);
+  const label = domain.replace(/_/g, ' ');
   return label.charAt(0).toUpperCase() + label.slice(1);
 }
 
@@ -115,15 +139,15 @@ export function shortUnit(unit: string | undefined): string {
 }
 
 export function stateLabel(hass: HomeAssistant | undefined, stateObj: HassEntity | undefined): string {
-  if (!stateObj) return 'Not found';
+  if (!stateObj) return t('Not found');
   const { state, attributes } = stateObj;
-  if (state === 'unavailable') return 'Unavailable';
+  if (state === 'unavailable') return t('Unavailable');
   const domain = domainOf(stateObj.entity_id);
   // A scene's state is its last-run timestamp, which means nothing on a tile.
-  if (domain === 'scene') return 'Scene';
-  if (domain === 'script') return state === 'on' ? 'Running' : 'Script';
+  if (domain === 'scene') return t('Scene');
+  if (domain === 'script') return state === 'on' ? t('Running') : t('Script');
   // A button's state is when it was last pressed.
-  if (domain === 'button' || domain === 'input_button') return 'Button';
+  if (domain === 'button' || domain === 'input_button') return t('Button');
   if (domain === 'light' && state === 'on' && attributes.brightness) {
     return `${Math.round((attributes.brightness / 255) * 100)}%`;
   }
@@ -296,7 +320,7 @@ export function changedAgo(hass: HomeAssistant | undefined, iso: string | undefi
   if (!iso) return undefined;
   const seconds = (new Date(iso).getTime() - Date.now()) / 1000;
   if (Number.isNaN(seconds)) return undefined;
-  const format = new Intl.RelativeTimeFormat(hass?.locale?.language, { numeric: 'auto' });
+  const format = new Intl.RelativeTimeFormat(locale(hass), { numeric: 'auto' });
   const abs = Math.abs(seconds);
   if (abs < 60) return format.format(Math.round(seconds), 'second');
   if (abs < 3600) return format.format(Math.round(seconds / 60), 'minute');

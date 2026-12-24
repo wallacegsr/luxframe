@@ -1,5 +1,6 @@
 import { css, html, nothing, svg } from 'lit';
 import { domainOf } from './entity';
+import { decimal, lower, msg, t } from './i18n';
 import { icon, type IconName } from './icons';
 import type { EnergyTileConfig, HassEntity, HomeAssistant } from './types';
 
@@ -9,10 +10,10 @@ import type { EnergyTileConfig, HassEntity, HomeAssistant } from './types';
 export type Source = 'solar' | 'grid' | 'battery' | 'home';
 
 export const SOURCES: Array<{ key: Source; label: string; icon: IconName; color: string; match: RegExp }> = [
-  { key: 'solar', label: 'Solar', icon: 'sun', color: 'var(--lf-color-light)', match: /solar|pv|photovoltaic|inverter/ },
-  { key: 'grid', label: 'Grid', icon: 'plug', color: 'var(--lf-color-cover)', match: /grid|import|net_power|meter/ },
-  { key: 'battery', label: 'Battery', icon: 'battery', color: 'var(--lf-color-switch)', match: /batter/ },
-  { key: 'home', label: 'Home', icon: 'room', color: 'var(--lf-accent)', match: /home|house|load|consum|usage/ },
+  { key: 'solar', label: msg('Solar'), icon: 'sun', color: 'var(--lf-color-light)', match: /solar|pv|photovoltaic|inverter/ },
+  { key: 'grid', label: msg('Grid|power'), icon: 'plug', color: 'var(--lf-color-cover)', match: /grid|import|net_power|meter/ },
+  { key: 'battery', label: msg('Battery'), icon: 'battery', color: 'var(--lf-color-switch)', match: /batter/ },
+  { key: 'home', label: msg('Home|energy'), icon: 'room', color: 'var(--lf-accent)', match: /home|house|load|consum|usage/ },
 ];
 
 const isPower = (s: HassEntity) =>
@@ -63,17 +64,17 @@ export function readFlow(hass: HomeAssistant | undefined, sensors: Partial<Recor
 export function formatPower(w: number | undefined): string {
   if (w === undefined) return '–';
   const abs = Math.abs(w);
-  if (abs >= 1000) return `${(abs / 1000).toLocaleString(undefined, { maximumFractionDigits: abs >= 10_000 ? 0 : 1 })} kW`;
+  if (abs >= 1000) return `${decimal(abs / 1000, abs >= 10_000 ? 0 : 1)} kW`;
   return `${Math.round(abs)} W`;
 }
 
 /** Which way each part is flowing, in words: "Exporting", "Charging". */
 export function flowWord(key: Source, w: number | undefined): string {
-  if (w === undefined || Math.abs(w) < 1) return key === 'solar' ? 'Not producing' : 'Idle';
-  if (key === 'grid') return w > 0 ? 'Importing' : 'Exporting';
-  if (key === 'battery') return w > 0 ? 'Discharging' : 'Charging';
-  if (key === 'solar') return 'Producing';
-  return 'Using';
+  if (w === undefined || Math.abs(w) < 1) return key === 'solar' ? t('Not producing') : t('Idle');
+  if (key === 'grid') return w > 0 ? t('Importing') : t('Exporting');
+  if (key === 'battery') return w > 0 ? t('Discharging') : t('Charging');
+  if (key === 'solar') return t('Producing');
+  return t('Using');
 }
 
 const AT: Record<Source, [number, number]> = { solar: [50, 13], grid: [13, 50], battery: [50, 87], home: [87, 50] };
@@ -104,7 +105,7 @@ export function flowDiagram(flow: ReturnType<typeof readFlow>, sensors: Partial<
       return html`<div class="node ${s.key}" style="left: ${x}%; top: ${y}%; --node: ${s.color}">
         <span class="ring">${icon(s.icon, 22)}</span>
         <span class="value">${formatPower(w)}</span>
-        ${words ? html`<span class="word">${s.label} · ${flowWord(s.key, w).toLowerCase()}</span>` : nothing}
+        ${words ? html`<span class="word">${t(s.label)} · ${lower(flowWord(s.key, w))}</span>` : nothing}
       </div>`;
     })}
   </div>`;

@@ -1,5 +1,6 @@
 import { LitElement, css, html, nothing, svg } from 'lit';
 import { define } from '../define';
+import { t } from '../i18n';
 import { icon, type IconName } from '../icons';
 import { formatClock } from '../time';
 import type { HassEntity, HomeAssistant } from '../types';
@@ -41,19 +42,19 @@ export class LuxFrameSunDetail extends LitElement {
     const length = rise && set ? Math.abs(set.getTime() - rise.getTime()) / 60_000 : undefined;
 
     const all: Array<{ label: string; at?: Date; icon: IconName }> = [
-      { label: 'Dawn', at: today(a.next_dawn), icon: 'sunrise' },
-      { label: 'Sunrise', at: next, icon: 'sunrise' },
-      { label: 'Solar noon', at: today(a.next_noon), icon: 'sun' },
-      { label: 'Sunset', at: set, icon: 'sunset' },
-      { label: 'Dusk', at: today(a.next_dusk), icon: 'moon' },
+      { label: t('Dawn'), at: today(a.next_dawn), icon: 'sunrise' },
+      { label: t('Sunrise'), at: next, icon: 'sunrise' },
+      { label: t('Solar noon'), at: today(a.next_noon), icon: 'sun' },
+      { label: t('Sunset'), at: set, icon: 'sunset' },
+      { label: t('Dusk'), at: today(a.next_dusk), icon: 'moon' },
     ];
     const times = all.filter((t) => t.at);
 
     const angle = Math.PI * (1 - (progress ?? 0));
     return html`
       <div class="status" aria-live="polite">
-        ${up ? 'Above the horizon' : 'Below the horizon'}
-        ${typeof a.elevation === 'number' ? html`<span class="muted">· ${Math.round(a.elevation)}° high</span>` : nothing}
+        ${up ? t('Above the horizon') : t('Below the horizon')}
+        ${typeof a.elevation === 'number' ? html`<span class="muted">· ${t('{n}° high', { n: Math.round(a.elevation) })}</span>` : nothing}
       </div>
       <svg class="arc" viewBox="0 0 200 104" aria-hidden="true">
         ${svg`<path class="sky" d="M10 96 A90 90 0 0 1 190 96" />
@@ -68,10 +69,10 @@ export class LuxFrameSunDetail extends LitElement {
           (t) => html`<li>${icon(t.icon, 22)}<span>${t.label}</span><strong>${formatClock(this.hass, t.at!)}</strong></li>`,
         )}
         ${length
-          ? html`<li>${icon('clock', 22)}<span>Daylight</span><strong>${Math.floor(length / 60)} h${Math.round(length % 60) ? ` ${Math.round(length % 60)} min` : ''}</strong></li>`
+          ? html`<li>${icon('clock', 22)}<span>${t('Daylight')}</span><strong>${t('{h} h {m} min', { h: Math.floor(Math.round(length) / 60), m: Math.round(length) % 60 })}</strong></li>`
           : nothing}
         ${typeof a.azimuth === 'number'
-          ? html`<li>${icon('target', 22)}<span>Direction</span><strong>${Math.round(a.azimuth)}°</strong></li>`
+          ? html`<li>${icon('target', 22)}<span>${t('Direction')}</span><strong>${Math.round(a.azimuth)}°</strong></li>`
           : nothing}
       </ol>
     `;

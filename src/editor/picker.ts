@@ -1,7 +1,8 @@
 import { LitElement, html, nothing, type PropertyValues } from 'lit';
 import { define } from '../define';
-import { areaName, domainOf, resolve } from '../entity';
+import { areaName, domainOf, kindLabel, resolve } from '../entity';
 import { isNumeric } from '../history';
+import { labeled, msg, t, tn } from '../i18n';
 import { stateIcon } from '../icon';
 import { icon, type IconName } from '../icons';
 import type { GridTileConfig, HassEntity, HomeAssistant } from '../types';
@@ -45,33 +46,33 @@ const forDevice = (
 });
 
 const WIDGETS: Widget[] = [
-  forDevice('Light switch', 'bulb', 'Tap to turn on and off; drag up or down to dim', 'switch',
-    ['light', 'switch', 'fan', 'input_boolean'], 'Which light or switch?', 'No lights or switches in Home Assistant.'),
-  forDevice('Action button', 'tap', 'Runs a script, scene or button with one tap', 'button',
-    ['script', 'scene', 'button', 'input_button', 'automation'], 'What should it run?', 'No scripts, scenes or buttons in Home Assistant.'),
-  forDevice('Camera', 'camera', 'A camera’s picture; a tap shows it live', 'camera',
-    ['camera'], 'Which camera?', 'No cameras in Home Assistant.'),
-  forDevice('Sensor', 'graph', 'A reading over a graph of the last day', 'sensor',
-    ['sensor'], 'Which sensor?', 'No sensors with numbers in Home Assistant.', isNumeric),
-  forDevice('Alarm panel', 'shield', 'Armed or not; arm and disarm with the keypad', 'alarm',
-    ['alarm_control_panel'], 'Which alarm panel?', 'No alarm panels in Home Assistant.'),
-  forDevice('Timer', 'timer', 'A countdown ring with start and pause', 'timer',
-    ['timer'], 'Which timer?', 'No timers in Home Assistant. Add one under Settings → Devices & services → Helpers.'),
-  { label: 'People', icon: 'person', sub: 'Who’s home, and where everyone else is', tile: { type: 'people' } },
-  forDevice('Vacuum', 'robot', 'What it’s doing and its battery; start and dock', 'vacuum',
-    ['vacuum'], 'Which vacuum?', 'No vacuums in Home Assistant.'),
-  forDevice('Number', 'sliders', 'A number helper with a slider', 'number',
-    ['input_number', 'number'], 'Which number?', 'No number helpers in Home Assistant.'),
-  forDevice('Choice', 'choice', 'A choice helper with its options', 'select',
-    ['input_select', 'select'], 'Which choice?', 'No choice helpers in Home Assistant.'),
-  { label: 'Energy now', icon: 'bolt', sub: 'Power flowing between solar, the grid, a battery and home', tile: { type: 'energy' } },
-  { label: 'Clock', icon: 'clock', sub: 'The time and date', tile: { type: 'clock' } },
-  { label: 'Analog clock', icon: 'clock', sub: 'A clock face on the background', tile: { type: 'analog-clock' } },
-  { label: 'Up next', icon: 'list', sub: 'Coming events from every calendar', tile: { type: 'calendar' } },
-  { label: 'Month', icon: 'calendar', sub: 'This month, with busy days marked', tile: { type: 'calendar', view: 'month' } },
-  { label: 'Now playing', icon: 'music', sub: 'Whichever speaker is playing', tile: { type: 'now-playing' } },
-  { label: 'Photos', icon: 'photo', sub: 'A slideshow from a media folder or an Immich album', tile: { type: 'photo' } },
-  { label: 'Sunrise and sunset', icon: 'sunrise', sub: 'When the sun next rises or sets', tile: { type: 'sun' } },
+  forDevice(msg('Light switch'), 'bulb', msg('Tap to turn on and off; drag up or down to dim'), 'switch',
+    ['light', 'switch', 'fan', 'input_boolean'], msg('Which light or switch?'), msg('No lights or switches in Home Assistant.')),
+  forDevice(msg('Action button'), 'tap', msg('Runs a script, scene or button with one tap'), 'button',
+    ['script', 'scene', 'button', 'input_button', 'automation'], msg('What should it run?'), msg('No scripts, scenes or buttons in Home Assistant.')),
+  forDevice(msg('Camera'), 'camera', msg('A camera’s picture; a tap shows it live'), 'camera',
+    ['camera'], msg('Which camera?'), msg('No cameras in Home Assistant.')),
+  forDevice(msg('Sensor'), 'graph', msg('A reading over a graph of the last day'), 'sensor',
+    ['sensor'], msg('Which sensor?'), msg('No sensors with numbers in Home Assistant.'), isNumeric),
+  forDevice(msg('Alarm panel'), 'shield', msg('Armed or not; arm and disarm with the keypad'), 'alarm',
+    ['alarm_control_panel'], msg('Which alarm panel?'), msg('No alarm panels in Home Assistant.')),
+  forDevice(msg('Timer'), 'timer', msg('A countdown ring with start and pause'), 'timer',
+    ['timer'], msg('Which timer?'), msg('No timers in Home Assistant. Add one under Settings → Devices & services → Helpers.')),
+  { label: msg('People'), icon: 'person', sub: msg('Who’s home, and where everyone else is'), tile: { type: 'people' } },
+  forDevice(msg('Vacuum'), 'robot', msg('What it’s doing and its battery; start and dock'), 'vacuum',
+    ['vacuum'], msg('Which vacuum?'), msg('No vacuums in Home Assistant.')),
+  forDevice(msg('Number'), 'sliders', msg('A number helper with a slider'), 'number',
+    ['input_number', 'number'], msg('Which number?'), msg('No number helpers in Home Assistant.')),
+  forDevice(msg('Choice'), 'choice', msg('A choice helper with its options'), 'select',
+    ['input_select', 'select'], msg('Which choice?'), msg('No choice helpers in Home Assistant.')),
+  { label: msg('Energy now'), icon: 'bolt', sub: msg('Power flowing between solar, the grid, a battery and home'), tile: { type: 'energy' } },
+  { label: msg('Clock'), icon: 'clock', sub: msg('The time and date'), tile: { type: 'clock' } },
+  { label: msg('Analog clock'), icon: 'clock', sub: msg('A clock face on the background'), tile: { type: 'analog-clock' } },
+  { label: msg('Up next'), icon: 'list', sub: msg('Coming events from every calendar'), tile: { type: 'calendar' } },
+  { label: msg('Month'), icon: 'calendar', sub: msg('This month, with busy days marked'), tile: { type: 'calendar', view: 'month' } },
+  { label: msg('Now playing'), icon: 'music', sub: msg('Whichever speaker is playing'), tile: { type: 'now-playing' } },
+  { label: msg('Photos'), icon: 'photo', sub: msg('A slideshow from a media folder or an Immich album'), tile: { type: 'photo' } },
+  { label: msg('Sunrise and sunset'), icon: 'sunrise', sub: msg('When the sun next rises or sets'), tile: { type: 'sun' } },
 ];
 
 /** Shown first; the rest of Home Assistant follows under "Everything else". */
@@ -157,13 +158,13 @@ export class LuxFramePicker extends LitElement {
     );
     return html`
       <div class="row">
-        <button class="chip" @click=${() => ((this._widget = undefined), (this._query = ''))}>‹ Back</button>
+        <button class="chip" @click=${() => ((this._widget = undefined), (this._query = ''))}>‹ ${t('Back')}</button>
       </div>
-      <h3>${needs.prompt}</h3>
+      <h3>${t(needs.prompt)}</h3>
       <input
         type="search"
-        placeholder="Search by name or room…"
-        aria-label="Search"
+        placeholder=${t('Search by name or room…')}
+        aria-label=${t('Search')}
         .value=${this._query}
         @input=${(e: Event) => (this._query = (e.target as HTMLInputElement).value)}
       />
@@ -174,12 +175,12 @@ export class LuxFramePicker extends LitElement {
                 <button class="item" @click=${() => this._pick(needs.make(s.entity_id))}>
                   <span class="icon">${stateIcon(this.hass, s, undefined, name)}</span>
                   <span class="text"><span class="name">${name}</span>
-                    <div class="sub">${[area, domainOf(s.entity_id)].filter(Boolean).join(' · ')}</div></span>
+                    <div class="sub">${[area, kindLabel(s)].filter(Boolean).join(' · ')}</div></span>
                 </button>
               </li>`,
             )}
           </ul>`
-        : html`<p class="muted">${q ? `Nothing matches “${this._query}”.` : needs.none}</p>`}
+        : html`<p class="muted">${q ? t('Nothing matches “{query}”.', { query: this._query }) : t(needs.none)}</p>`}
     `;
   }
 
@@ -188,46 +189,46 @@ export class LuxFramePicker extends LitElement {
   }
 
   /** Makes a card of a type, with the entities Home Assistant would start it with. */
-  private async _make(t: CardType): Promise<void> {
+  private async _make(kind: CardType): Promise<void> {
     if (this._making) return;
-    this._making = t.type;
-    const card = await newCard(this.hass, t.type);
+    this._making = kind.type;
+    const card = await newCard(this.hass, kind.type);
     this._making = undefined;
-    this._pick({ type: 'card', size: t.size, card }, true);
+    this._pick({ type: 'card', size: kind.size, card }, true);
   }
 
   /** The second step of a new card: which kind. */
   private _renderCardTypes() {
     const q = this._query.trim().toLowerCase();
     const types = cardTypes().filter(
-      (t) => !q || [t.name, t.description, t.type].some((text) => text.toLowerCase().includes(q)),
+      (c) => !q || [c.name, c.description, c.type].some((text) => text.toLowerCase().includes(q)),
     );
-    const builtIn = types.filter((t) => !t.type.startsWith('custom:'));
-    const custom = types.filter((t) => t.type.startsWith('custom:'));
-    const row = (t: CardType) => html`<li>
-      <button class="item" ?disabled=${!!this._making} @click=${() => this._make(t)}>
+    const builtIn = types.filter((c) => !c.type.startsWith('custom:'));
+    const custom = types.filter((c) => c.type.startsWith('custom:'));
+    const row = (c: CardType) => html`<li>
+      <button class="item" ?disabled=${!!this._making} @click=${() => this._make(c)}>
         <span class="icon">${icon('grid', 24)}</span>
-        <span class="text"><span class="name">${t.name}</span>
-          <div class="sub">${this._making === t.type ? 'Loading…' : t.description}</div></span>
+        <span class="text"><span class="name">${c.name}</span>
+          <div class="sub">${this._making === c.type ? t('Loading…') : c.description}</div></span>
       </button>
     </li>`;
     return html`
       <div class="row">
-        <button class="chip" @click=${() => ((this._newCard = false), (this._query = ''))}>‹ Back</button>
+        <button class="chip" @click=${() => ((this._newCard = false), (this._query = ''))}>‹ ${t('Back')}</button>
       </div>
-      <h3>Which card?</h3>
+      <h3>${t('Which card?')}</h3>
       <input
         type="search"
-        placeholder="Search cards…"
-        aria-label="Search cards"
+        placeholder=${t('Search cards…')}
+        aria-label=${t('Search cards')}
         .value=${this._query}
         @input=${(e: Event) => (this._query = (e.target as HTMLInputElement).value)}
       />
-      ${custom.length ? html`<h3>Custom cards</h3><ul class="list">${custom.map(row)}</ul>` : nothing}
+      ${custom.length ? html`<h3>${t('Custom cards')}</h3><ul class="list">${custom.map(row)}</ul>` : nothing}
       ${builtIn.length ? html`<h3>Home Assistant</h3><ul class="list">${builtIn.map(row)}</ul>` : nothing}
-      ${types.length ? nothing : html`<p class="muted">Nothing matches “${this._query}”.</p>`}
+      ${types.length ? nothing : html`<p class="muted">${t('Nothing matches “{query}”.', { query: this._query })}</p>`}
       <p class="muted">
-        Custom cards show here once they’re installed, even if no dashboard uses them yet.
+        ${t('Custom cards show here once they’re installed, even if no dashboard uses them yet.')}
       </p>
     `;
   }
@@ -262,26 +263,26 @@ export class LuxFramePicker extends LitElement {
 
   private _renderCards(q: string) {
     if (this.entitiesOnly) return nothing;
-    const paste = !q || 'new paste yaml home assistant card'.includes(q);
+    const paste = !q || `new paste yaml home assistant card ${t('New card')} ${t('Paste a card’s YAML')} ${t('Home Assistant cards')}`.toLowerCase().includes(q);
     const matching = this._matchingCards(q);
     const shown = q || this._allCards ? matching : matching.slice(0, FEW_CARDS);
     if (!paste && !matching.length && this._found) return nothing;
 
-    return html`<h3>Home Assistant cards</h3>
+    return html`<h3>${t('Home Assistant cards')}</h3>
       <ul class="list">
         ${paste
           ? html`<li>
                 <button class="item" @click=${() => ((this._newCard = true), (this._query = ''))}>
                   <span class="icon">${icon('plus', 24)}</span>
-                  <span class="text"><span class="name">New card</span>
-                    <div class="sub">Any card Home Assistant has, set up here</div></span>
+                  <span class="text"><span class="name">${t('New card')}</span>
+                    <div class="sub">${t('Any card Home Assistant has, set up here')}</div></span>
                 </button>
               </li>
               <li>
                 <button class="item" @click=${() => this._pick({ type: 'card', card: {} }, true)}>
                   <span class="icon">${icon('list', 24)}</span>
-                  <span class="text"><span class="name">Paste a card’s YAML</span>
-                    <div class="sub">Copied from another dashboard or a card’s instructions</div></span>
+                  <span class="text"><span class="name">${t('Paste a card’s YAML')}</span>
+                    <div class="sub">${t('Copied from another dashboard or a card’s instructions')}</div></span>
                 </button>
               </li>`
           : nothing}
@@ -300,10 +301,10 @@ export class LuxFramePicker extends LitElement {
         )}
       </ul>
       ${!this._found
-        ? html`<p class="muted">Looking through your dashboards…</p>`
+        ? html`<p class="muted">${t('Looking through your dashboards…')}</p>`
         : shown.length < matching.length
           ? html`<button class="chip" @click=${() => (this._allCards = true)}>
-              Show all ${matching.length} cards
+              ${tn('Show all {n} cards', 'Show all {n} cards', matching.length)}
             </button>`
           : nothing}`;
   }
@@ -312,7 +313,7 @@ export class LuxFramePicker extends LitElement {
     if (this._widget) return this._renderDevices(this._widget);
     if (this._newCard) return this._renderCardTypes();
     const q = this._query.trim().toLowerCase();
-    const widgets = this.entitiesOnly ? [] : WIDGETS.filter((w) => !q || w.label.toLowerCase().includes(q));
+    const widgets = this.entitiesOnly ? [] : labeled(WIDGETS).filter((w) => !q || w.label.toLowerCase().includes(q));
     const rooms = this.entitiesOnly
       ? []
       : Object.values(this.hass?.areas ?? {})
@@ -329,7 +330,7 @@ export class LuxFramePicker extends LitElement {
           <span class="icon">${stateIcon(this.hass, s, undefined, name)}</span>
           <span class="text">
             <span class="name">${name}</span>
-            <div class="sub">${[area, domainOf(s.entity_id)].filter(Boolean).join(' · ')}</div>
+            <div class="sub">${[area, kindLabel(s)].filter(Boolean).join(' · ')}</div>
           </span>
         </button>
       </li>
@@ -338,51 +339,51 @@ export class LuxFramePicker extends LitElement {
     return html`
       <input
         type="search"
-        placeholder=${scenesOnly ? 'Search scenes…' : 'Search devices, rooms…'}
-        aria-label="Search"
+        placeholder=${scenesOnly ? t('Search scenes…') : t('Search devices, rooms…')}
+        aria-label=${t('Search')}
         .value=${this._query}
         @input=${(e: Event) => (this._query = (e.target as HTMLInputElement).value)}
       />
       ${this._renderCards(q)}
       ${widgets.length
-        ? html`<h3>Widgets</h3>
+        ? html`<h3>${t('Widgets')}</h3>
             <ul class="list">
               ${widgets.map(
                 (w) => html`<li>
                   <button class="item" @click=${() => this._choose(w)}>
                     <span class="icon">${icon(w.icon, 24)}</span>
                     <span class="text"><span class="name">${w.label}</span>
-                      <div class="sub">${w.sub}</div></span>
+                      <div class="sub">${t(w.sub)}</div></span>
                   </button>
                 </li>`,
               )}
             </ul>`
         : nothing}
       ${rooms.length
-        ? html`<h3>Rooms</h3>
+        ? html`<h3>${t('Rooms')}</h3>
             <ul class="list">
               ${rooms.map(
                 (a) => html`<li>
                   <button class="item" @click=${() => this._pick({ type: 'room', area: a.area_id })}>
                     <span class="icon">${icon('room', 24)}</span>
                     <span class="text"><span class="name">${a.name}</span>
-                      <div class="sub">Temperature and lights at a glance</div></span>
+                      <div class="sub">${t('Temperature and lights at a glance')}</div></span>
                   </button>
                 </li>`,
               )}
             </ul>`
         : nothing}
       ${useful.length
-        ? html`<h3>${scenesOnly ? 'Scenes and scripts' : 'Devices'}</h3><ul class="list">${useful.slice(0, LIMIT).map(row)}</ul>`
+        ? html`<h3>${scenesOnly ? t('Scenes and scripts') : t('Devices')}</h3><ul class="list">${useful.slice(0, LIMIT).map(row)}</ul>`
         : nothing}
       ${rest.length && q
-        ? html`<h3>Everything else</h3><ul class="list">${rest.slice(0, LIMIT).map(row)}</ul>`
+        ? html`<h3>${t('Everything else')}</h3><ul class="list">${rest.slice(0, LIMIT).map(row)}</ul>`
         : nothing}
       ${!rest.length && !useful.length && !widgets.length && !rooms.length && !this._matchingCards(q).length
-        ? html`<p class="muted">Nothing matches “${this._query}”.</p>`
+        ? html`<p class="muted">${t('Nothing matches “{query}”.', { query: this._query })}</p>`
         : nothing}
       ${rest.length && !q
-        ? html`<p class="muted">Search to find sensors and everything else.</p>`
+        ? html`<p class="muted">${t('Search to find sensors and everything else.')}</p>`
         : nothing}
     `;
   }

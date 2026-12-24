@@ -1,5 +1,6 @@
 import { act } from './act';
 import { domainOf, isActive, isGuardedCover, openDetail, resolve, tapAction } from './entity';
+import { t } from './i18n';
 import { goTo } from './tiles/goto';
 import type { HassEntity, HomeAssistant, TileAction } from './types';
 
@@ -74,15 +75,16 @@ export function questionFor(hass: HomeAssistant, action: TileAction, entity?: st
   if (typeof confirmation === 'object' && confirmation?.text) return confirmation.text;
   if (action.action === 'toggle' && entity) {
     const on = isActive(hass.states[entity]);
-    const words = domainOf(entity) === 'cover' ? ['Close', 'Open'] : ['Turn off', 'Turn on'];
-    return `${words[on ? 0 : 1]} ${resolve(hass, entity).name}?`;
+    const { name } = resolve(hass, entity);
+    if (domainOf(entity) === 'cover') return on ? t('Close {name}?', { name }) : t('Open {name}?', { name });
+    return on ? t('Turn off {name}?', { name }) : t('Turn on {name}?', { name });
   }
   const run = runOf(action);
-  if (run) return `Run ${resolve(hass, run).name}?`;
+  if (run) return t('Run {name}?', { name: resolve(hass, run).name });
   const service = serviceOf(action);
-  if (!service) return 'Go ahead?';
+  if (!service) return t('Go ahead?');
   // A script can be called by its own name, which is its entity's too.
-  return `Run ${hass.states[service] ? resolve(hass, service).name : service}?`;
+  return t('Run {name}?', { name: hass.states[service] ? resolve(hass, service).name : service });
 }
 
 /** Asks in the frame; false when nothing there can ask. */
@@ -113,7 +115,7 @@ function navigate(path: string, replace: boolean): void {
 
 function openUrl(address: string): void {
   // An address to go to, never a script to run.
-  if (new URL(address, location.href).protocol === 'javascript:') throw new Error('Not an address.');
+  if (new URL(address, location.href).protocol === 'javascript:') throw new Error(t('Not an address.'));
   window.open(address);
 }
 
@@ -131,26 +133,26 @@ export async function runAction(
   try {
     switch (kind) {
       case 'more-info':
-        if (!entity) return say(from, 'This tile has no one device to open');
+        if (!entity) return say(from, t('This tile has no one device to open'));
         return openDetail(from, entity);
       case 'toggle':
-        if (!on.entity) return say(from, 'This tile has no one device to turn on or off');
+        if (!on.entity) return say(from, t('This tile has no one device to turn on or off'));
         return toggle(from, hass, on);
       case 'perform-action':
       case 'call-service': {
         const [, domain, service] = /^(\w+)\.(\w+)$/.exec(serviceOf(action) ?? '') ?? [];
-        if (!domain) return say(from, 'This action needs a perform_action, such as light.turn_on');
+        if (!domain) return say(from, t('This action needs a perform_action, such as light.turn_on'));
         await act(hass, domain, service, { ...action.service_data, ...action.data, ...action.target });
         return;
       }
       case 'page':
-        if (action.page === undefined || !goTo(from, { page: action.page })) say(from, `There’s no page “${action.page ?? ''}”`);
+        if (action.page === undefined || !goTo(from, { page: action.page })) say(from, t('There’s no page “{page}”', { page: action.page ?? '' }));
         return;
       case 'navigate':
-        if (!action.navigation_path) return say(from, 'This action needs a navigation_path');
+        if (!action.navigation_path) return say(from, t('This action needs a navigation_path'));
         return navigate(action.navigation_path, action.navigation_replace === true);
       case 'url':
-        if (!action.url_path) return say(from, 'This action needs a url_path');
+        if (!action.url_path) return say(from, t('This action needs a url_path'));
         return openUrl(action.url_path);
       case 'assist':
         from.dispatchEvent(new CustomEvent('luxframe-assist', { bubbles: true, composed: true }));
@@ -160,11 +162,11 @@ export async function runAction(
         from.dispatchEvent(new CustomEvent('ll-custom', { detail: action, bubbles: true, composed: true }));
         return;
       default:
-        say(from, `LuxFrame doesn’t know the action “${kind ?? ''}”`);
+        say(from, t('LuxFrame doesn’t know the action “{action}”', { action: kind ?? '' }));
     }
   } catch (err) {
     console.warn('LuxFrame: an action failed.', err);
-    say(from, 'That didn’t work. The browser’s console says why.');
+    say(from, t('That didn’t work. The browser’s console says why.'));
   }
 }
 

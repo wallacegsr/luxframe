@@ -1,6 +1,7 @@
 import { LitElement, css, html, nothing } from 'lit';
 import { define } from '../../define';
 import { formatNumber } from '../../history';
+import { lower, t } from '../../i18n';
 import { icon } from '../../icons';
 import { controls, sectionLabel } from '../../theme';
 import type { HomeAssistant } from '../../types';
@@ -14,7 +15,7 @@ import {
   UP,
   grindOf,
   hasBypass,
-  humanize,
+  patternName,
   patternOf,
   ratioOf,
   rpmOf,
@@ -64,7 +65,7 @@ export function draftOf(r: Recipe | undefined, copy = false): Draft {
   const cup = Number(r?.cup_type) in CUPS ? Number(r!.cup_type) : 2;
   return {
     id: copy ? undefined : r?.id,
-    name: r ? (copy ? `${r.name} copy` : r.name) : '',
+    name: r ? (copy ? t('{name} copy', { name: r.name }) : r.name) : '',
     cup_type: cup,
     dose_g: Number(r?.dose_g ?? 15),
     ratio: ratioOf(r ?? { name: '' }) ?? 16,
@@ -150,7 +151,7 @@ export class LuxFrameXBloomEditor extends LitElement {
   private async _save(): Promise<void> {
     const d = this._draft;
     if (!d.name.trim()) {
-      this._error = 'Give the recipe a name.';
+      this._error = t('Give the recipe a name.');
       return;
     }
     const recipe = {
@@ -182,7 +183,7 @@ export class LuxFrameXBloomEditor extends LitElement {
         { recipe_json: JSON.stringify(recipe) },
       );
       if (result && !result.ok) {
-        this._error = result.error ?? 'xBloom Studio didn’t take the recipe.';
+        this._error = result.error ?? t('xBloom Studio didn’t take the recipe.');
         return;
       }
       this.dispatchEvent(new CustomEvent('saved', { detail: recipe.name }));
@@ -201,11 +202,11 @@ export class LuxFrameXBloomEditor extends LitElement {
       <div class="adjust">
         <span class="muted">${label}</span>
         <div class="stepper">
-          <button class="round small" aria-label="Less ${label.toLowerCase()}" ?disabled=${value <= min} @click=${() => by(-1)}>
+          <button class="round small" aria-label=${t('Less {what}', { what: lower(label) })} ?disabled=${value <= min} @click=${() => by(-1)}>
             ${icon('minus', 20)}
           </button>
           <strong>${shown(value)}</strong>
-          <button class="round small" aria-label="More ${label.toLowerCase()}" ?disabled=${value >= max} @click=${() => by(1)}>
+          <button class="round small" aria-label=${t('More {what}', { what: lower(label) })} ?disabled=${value >= max} @click=${() => by(1)}>
             ${icon('plus', 20)}
           </button>
         </div>
@@ -219,45 +220,45 @@ export class LuxFrameXBloomEditor extends LitElement {
     const temp = (v: number) => tempLabel(this.hass, v);
     const off = Math.round((this._poured - this._water) * 10) / 10;
     return html`
-      <button class="link" @click=${() => this.dispatchEvent(new CustomEvent('close'))}>${BACK} Back</button>
+      <button class="link" @click=${() => this.dispatchEvent(new CustomEvent('close'))}>${BACK} ${t('Back')}</button>
       <div class="cols">
         <section class="panel glass">
-          <h2>${this.recipe && !this.copy ? 'Edit recipe' : 'New recipe'}</h2>
-          <input class="field" type="text" aria-label="Name" placeholder="Name" .value=${d.name}
+          <h2>${this.recipe && !this.copy ? t('Edit recipe') : t('New recipe')}</h2>
+          <input class="field" type="text" aria-label=${t('Name')} placeholder=${t('Name')} .value=${d.name}
             @input=${(e: Event) => this._set({ name: (e.target as HTMLInputElement).value })} />
-          <h3 class="gap">Cup</h3>
-          <div class="chips wrap" role="radiogroup" aria-label="Cup">
+          <h3 class="gap">${t('Cup')}</h3>
+          <div class="chips wrap" role="radiogroup" aria-label=${t('Cup')}>
             ${Object.entries(CUPS).map(([code, label]) => {
               const on = d.cup_type === Number(code);
               return html`<button class="chip ${on ? 'on' : ''}" role="radio" aria-checked=${on}
                 @click=${() => {
                   const [min, max] = CUP_DOSE[Number(code)];
                   this._set({ cup_type: Number(code), dose_g: clamp(d.dose_g, min, max) });
-                }}>${label}</button>`;
+                }}>${t(label)}</button>`;
             })}
           </div>
-          <h3 class="gap">Brew</h3>
-          ${this._num('Dose', d.dose_g, doseMin, doseMax, 0.5, (v) => this._set({ dose_g: v }), (v) => `${formatNumber(this.hass, v, '0.5')} g`)}
-          ${this._num('Ratio', d.ratio, 5, 25, 0.5, (v) => this._set({ ratio: v }), (v) => `1:${formatNumber(this.hass, v, '0.5')}`)}
-          ${this._num('Grind', d.grind, 1, 80, 1, (v) => this._set({ grind: v }))}
-          ${this._num('Grinder speed', d.rpm, 60, 120, 10, (v) => this._set({ rpm: v }), (v) => `${v} rpm`)}
-          <div class="water">Water <strong>${formatNumber(this.hass, this._water, '0.1')} ml</strong></div>
+          <h3 class="gap">${t('Brew')}</h3>
+          ${this._num(t('Dose'), d.dose_g, doseMin, doseMax, 0.5, (v) => this._set({ dose_g: v }), (v) => `${formatNumber(this.hass, v, '0.5')} g`)}
+          ${this._num(t('Ratio'), d.ratio, 5, 25, 0.5, (v) => this._set({ ratio: v }), (v) => `1:${formatNumber(this.hass, v, '0.5')}`)}
+          ${this._num(t('Grind'), d.grind, 1, 80, 1, (v) => this._set({ grind: v }))}
+          ${this._num(t('Grinder speed'), d.rpm, 60, 120, 10, (v) => this._set({ rpm: v }), (v) => t('{n} rpm', { n: v }))}
+          <div class="water">${t('Water')} <strong>${formatNumber(this.hass, this._water, '0.1')} ml</strong></div>
 
-          <h3 class="gap">Bypass water</h3>
-          <div class="chips" role="radiogroup" aria-label="Bypass water">
-            <button class="chip ${d.bypass ? '' : 'on'}" role="radio" aria-checked=${!d.bypass} @click=${() => this._set({ bypass: false })}>None</button>
-            <button class="chip ${d.bypass ? 'on' : ''}" role="radio" aria-checked=${d.bypass} @click=${() => this._set({ bypass: true })}>Add bypass</button>
+          <h3 class="gap">${t('Bypass water')}</h3>
+          <div class="chips" role="radiogroup" aria-label=${t('Bypass water')}>
+            <button class="chip ${d.bypass ? '' : 'on'}" role="radio" aria-checked=${!d.bypass} @click=${() => this._set({ bypass: false })}>${t('None')}</button>
+            <button class="chip ${d.bypass ? 'on' : ''}" role="radio" aria-checked=${d.bypass} @click=${() => this._set({ bypass: true })}>${t('Add bypass')}</button>
           </div>
           ${d.bypass
-            ? html`${this._num('Bypass', d.bypass_volume_ml, 5, 100, 1, (v) => this._set({ bypass_volume_ml: v }), (v) => `${v} ml`)}
-                ${this._num('Bypass temp', d.bypass_temp_c, 20, 98, 1, (v) => this._set({ bypass_temp_c: v }), temp)}`
+            ? html`${this._num(t('Bypass'), d.bypass_volume_ml, 5, 100, 1, (v) => this._set({ bypass_volume_ml: v }), (v) => `${v} ml`)}
+                ${this._num(t('Bypass temp'), d.bypass_temp_c, 20, 98, 1, (v) => this._set({ bypass_temp_c: v }), temp)}`
             : nothing}
         </section>
 
         <section class="panel glass">
           <div class="row-head">
-            <h2>Pours</h2>
-            <span class="muted">${formatNumber(this.hass, this._poured, '0.1')} of ${formatNumber(this.hass, this._water, '0.1')} ml</span>
+            <h2>${t('Pours')}</h2>
+            <span class="muted">${t('{n} of {total} ml', { n: formatNumber(this.hass, this._poured, '0.1'), total: formatNumber(this.hass, this._water, '0.1') })}</span>
           </div>
           <ol class="pour-list">
             ${d.pours.map(
@@ -265,22 +266,22 @@ export class LuxFrameXBloomEditor extends LitElement {
                 <div class="pour-head">
                   <span class="step">${i + 1}</span>
                   <span class="spacer"></span>
-                  <button class="round small plain" aria-label="Move pour ${i + 1} up" ?disabled=${i === 0}
+                  <button class="round small plain" aria-label=${t('Move pour {n} up', { n: i + 1 })} ?disabled=${i === 0}
                     @click=${() => this._movePour(i, -1)}>${UP}</button>
-                  <button class="round small plain" aria-label="Move pour ${i + 1} down" ?disabled=${i === d.pours.length - 1}
+                  <button class="round small plain" aria-label=${t('Move pour {n} down', { n: i + 1 })} ?disabled=${i === d.pours.length - 1}
                     @click=${() => this._movePour(i, 1)}>${CHEVRON}</button>
-                  <button class="round small plain" aria-label="Remove pour ${i + 1}" ?disabled=${d.pours.length <= 1}
+                  <button class="round small plain" aria-label=${t('Remove pour {n}', { n: i + 1 })} ?disabled=${d.pours.length <= 1}
                     @click=${() => this._set({ pours: d.pours.filter((_, j) => j !== i) })}>${icon('backspace', 18)}</button>
                 </div>
-                ${this._num('Water', p.volume_ml, 0, 240, 5, (v) => this._setPour(i, { volume_ml: v }), (v) => `${v} ml`)}
-                ${this._num('Temperature', p.temperature_c, 20, 98, 1, (v) => this._setPour(i, { temperature_c: v }), temp)}
-                ${this._num('Flow', p.flow_rate, 3, 3.5, 0.1, (v) => this._setPour(i, { flow_rate: Math.round(v * 10) / 10 }), (v) => `${v.toFixed(1)} ml/s`)}
-                ${this._num('Wait', p.pause_s, 0, 59, 1, (v) => this._setPour(i, { pause_s: v }), (v) => `${v} s`)}
-                <div class="chips wrap pattern" role="radiogroup" aria-label="Pattern">
+                ${this._num(t('Water'), p.volume_ml, 0, 240, 5, (v) => this._setPour(i, { volume_ml: v }), (v) => `${v} ml`)}
+                ${this._num(t('Temperature'), p.temperature_c, 20, 98, 1, (v) => this._setPour(i, { temperature_c: v }), temp)}
+                ${this._num(t('Flow'), p.flow_rate, 3, 3.5, 0.1, (v) => this._setPour(i, { flow_rate: Math.round(v * 10) / 10 }), (v) => `${formatNumber(this.hass, v, '0.1')} ml/s`)}
+                ${this._num(t('Wait'), p.pause_s, 0, 59, 1, (v) => this._setPour(i, { pause_s: v }), (v) => `${v} s`)}
+                <div class="chips wrap pattern" role="radiogroup" aria-label=${t('Pattern')}>
                   ${Object.entries(PATTERN_API).map(([name, code]) => {
                     const on = p.pattern === code;
                     return html`<button class="chip with-icon ${on ? 'on' : ''}" role="radio" aria-checked=${on}
-                      @click=${() => this._setPour(i, { pattern: code })}>${PATTERN_ICONS[name]}${humanize(name)}</button>`;
+                      @click=${() => this._setPour(i, { pattern: code })}>${PATTERN_ICONS[name]}${patternName(name)}</button>`;
                   })}
                 </div>
               </li>`,
@@ -289,22 +290,21 @@ export class LuxFrameXBloomEditor extends LitElement {
           <div class="actions">
             <button class="pill glass" ?disabled=${d.pours.length >= MAX_POURS}
               @click=${() => this._set({ pours: [...d.pours, { ...d.pours[d.pours.length - 1], volume_ml: 0, pause_s: 0 }] })}>
-              ${icon('plus', 20)} Add pour
+              ${icon('plus', 20)} ${t('Add pour')}
             </button>
             ${off !== 0
-              ? html`<button class="pill glass" @click=${() => this._fit()}>Make them add up</button>`
+              ? html`<button class="pill glass" @click=${() => this._fit()}>${t('Make them add up')}</button>`
               : nothing}
           </div>
           ${off !== 0
-            ? html`<p class="note">The pours come to ${formatNumber(this.hass, this._poured, '0.1')} ml, but the dose and
-                ratio make ${formatNumber(this.hass, this._water, '0.1')} ml. xBloom needs them to match.</p>`
+            ? html`<p class="note">${t('The pours come to {poured} ml, but the dose and ratio make {water} ml. xBloom needs them to match.', { poured: formatNumber(this.hass, this._poured, '0.1'), water: formatNumber(this.hass, this._water, '0.1') })}</p>`
             : nothing}
         </section>
       </div>
       ${this._error ? html`<p class="error" role="alert">${this._error}</p>` : nothing}
       <div class="actions save">
-        <button class="pill on" ?disabled=${this._saving} @click=${() => this._save()}>${this._saving ? 'Saving…' : 'Save'}</button>
-        <button class="pill glass" @click=${() => this.dispatchEvent(new CustomEvent('close'))}>Cancel</button>
+        <button class="pill on" ?disabled=${this._saving} @click=${() => this._save()}>${this._saving ? t('Saving…') : t('Save')}</button>
+        <button class="pill glass" @click=${() => this.dispatchEvent(new CustomEvent('close'))}>${t('Cancel')}</button>
       </div>
     `;
   }

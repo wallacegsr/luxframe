@@ -3,6 +3,7 @@ import '../camera-view';
 import { cameraStill } from '../data';
 import { define } from '../define';
 import { openDetail, resolve } from '../entity';
+import { t } from '../i18n';
 import { VideoTurn } from '../live-video';
 import '../now-playing';
 import '../slideshow';
@@ -113,18 +114,18 @@ export class LuxFrameCameraTile extends SizedTile {
 
   protected render() {
     const s = this._camera;
-    if (!s) return html`<div class="tile glass message muted">No camera</div>`;
+    if (!s) return html`<div class="tile glass message muted">${t('No camera')}</div>`;
     const { name } = resolve(this.hass, s.entity_id);
     const still = s.state === 'unavailable' ? undefined : cameraStill(s, this._tick);
     const playing = this._playing;
     return html`
-      <div class="tile glass ${playing ? 'playing' : ''}" role="button" tabindex="0" aria-label="${name} camera${playing ? ', live' : ''}"
+      <div class="tile glass ${playing ? 'playing' : ''}" role="button" tabindex="0" aria-label=${playing ? t('{name} camera, live', { name }) : t('{name} camera', { name })}
         @click=${() => openDetail(this, s.entity_id)}>
         ${playing
           ? nothing
           : still
             ? html`<img src=${still} alt="" />`
-            : html`<div class="message muted">Camera unavailable</div>`}
+            : html`<div class="message muted">${t('Camera unavailable')}</div>`}
         ${this._live && this._turn.mine
           ? html`<luxframe-camera-view quiet .hass=${this.hass} .stateObj=${s}
               @playing=${(e: CustomEvent<boolean>) => (this._playing = e.detail)}

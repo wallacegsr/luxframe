@@ -1,12 +1,13 @@
 import { css, html, nothing } from 'lit';
 import { domainOf, resolve } from '../entity';
+import { msg } from '../i18n';
 import type { HomeAssistant } from '../types';
 
 // Settings as rows on a card, as Customize and an alert's settings show them:
 // a name on the left, and a switch or the choice made on the right.
 
 /** Under "Live video", for a camera's tile and the Cameras page. */
-export const LIVE_NOTE = 'Up to four play at once; the rest show pictures';
+export const LIVE_NOTE = msg('Up to four play at once; the rest show pictures');
 
 export interface Choice {
   value: string;
@@ -82,6 +83,24 @@ export const rowStyles = css`
   .line-text {
     flex: 1;
     min-width: 0;
+    /* Some languages have one long word for a few of English's. */
+    hyphens: auto;
+    overflow-wrap: break-word;
+  }
+
+  /* A row with buttons that go under its name where there's no room beside it. */
+  .line.wraps {
+    flex-wrap: wrap;
+    padding-block: 8px;
+  }
+
+  .line.wraps .line-text {
+    flex-basis: 9em;
+  }
+
+  .line .buttons {
+    display: flex;
+    gap: 6px;
   }
 
   .line .sub {

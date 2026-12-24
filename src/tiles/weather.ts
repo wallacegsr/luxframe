@@ -2,6 +2,7 @@ import { LitElement, css, html, nothing } from 'lit';
 import { define } from '../define';
 import { conditionLabel } from '../data';
 import { openDetail } from '../entity';
+import { t } from '../i18n';
 import { glass, tileBase } from '../theme';
 import type { HomeAssistant, TileSize, WeatherTileConfig } from '../types';
 
@@ -31,7 +32,7 @@ export class LuxFrameWeatherTile extends LitElement {
   protected render() {
     const id = this._entityId;
     const stateObj = id ? this.hass?.states[id] : undefined;
-    if (!stateObj) return html`<div class="tile glass empty muted">No weather</div>`;
+    if (!stateObj) return html`<div class="tile glass empty muted">${t('No weather')}</div>`;
 
     const a = stateObj.attributes;
     const roomy = this.size !== 's';
@@ -39,9 +40,9 @@ export class LuxFrameWeatherTile extends LitElement {
       ? html`<ha-state-icon class="icon" .hass=${this.hass} .stateObj=${stateObj}></ha-state-icon>`
       : nothing;
     const details = [
-      typeof a.humidity === 'number' ? `Humidity ${Math.round(a.humidity)}%` : undefined,
+      typeof a.humidity === 'number' ? t('Humidity {n}%', { n: Math.round(a.humidity) }) : undefined,
       typeof a.wind_speed === 'number'
-        ? `Wind ${Math.round(a.wind_speed)} ${a.wind_speed_unit ?? ''}`.trim()
+        ? t('Wind {speed}', { speed: `${Math.round(a.wind_speed)} ${a.wind_speed_unit ?? ''}`.trim() })
         : undefined,
     ].filter(Boolean);
 

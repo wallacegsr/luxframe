@@ -13,6 +13,7 @@ import {
   stateLabel,
   togglesAtOnce,
 } from '../entity';
+import { t } from '../i18n';
 import { stateIcon } from '../icon';
 import { icon } from '../icons';
 import { LevelSetter } from '../live';
@@ -198,7 +199,7 @@ export class LuxFramePopover extends LitElement {
     if (!Array.isArray(ids) || ids.length < 2) return nothing;
     const members = ids.map((id: string) => this.hass?.states[id]).filter((m): m is HassEntity => !!m);
     if (!members.length) return nothing;
-    return html`<ul class="members" aria-label="Lights in ${resolve(this.hass, s.entity_id).name}">
+    return html`<ul class="members" aria-label=${t('Lights in {name}', { name: resolve(this.hass, s.entity_id).name })}>
       ${members.map((member) => {
         const { name } = resolve(this.hass, member.entity_id);
         const m = this._shown(member);
@@ -215,33 +216,33 @@ export class LuxFramePopover extends LitElement {
   private _renderBody(s: HassEntity, name: string) {
     switch (domainOf(s.entity_id)) {
       case 'light':
-        return html`${this._renderLevel(s, 'Brightness')}${this._renderMembers(s)}`;
+        return html`${this._renderLevel(s, t('Brightness'))}${this._renderMembers(s)}`;
       case 'fan':
-        return this._renderLevel(s, 'Speed');
+        return this._renderLevel(s, t('Speed'));
       case 'cover': {
         const features = Number(s.attributes.supported_features) || 0;
-        return html`${this._renderLevel(s, 'Position')}
+        return html`${this._renderLevel(s, t('Position'))}
           <div class="buttons">
             ${features & COVER_OPEN
               ? html`<button class="chip" ?disabled=${s.state === 'open' || s.state === 'opening'}
-                  @click=${() => this._call('cover', 'open_cover')}>Open</button>`
+                  @click=${() => this._call('cover', 'open_cover')}>${t('Open')}</button>`
               : nothing}
             ${features & COVER_STOP
-              ? html`<button class="chip" @click=${() => this._call('cover', 'stop_cover')}>Stop</button>`
+              ? html`<button class="chip" @click=${() => this._call('cover', 'stop_cover')}>${t('Stop')}</button>`
               : nothing}
             ${features & COVER_CLOSE
               ? html`<button class="chip" ?disabled=${s.state === 'closed' || s.state === 'closing'}
-                  @click=${() => this._call('cover', 'close_cover')}>Close</button>`
+                  @click=${() => this._call('cover', 'close_cover')}>${t('Close')}</button>`
               : nothing}
           </div>`;
       }
       case 'lock':
         return html`<div class="buttons">
           ${s.state === 'locked'
-            ? html`<luxframe-confirm-button label="Unlock" confirm-label="Tap again to unlock"
+            ? html`<luxframe-confirm-button label=${t('Unlock')} confirm-label=${t('Tap again to unlock')}
                 @confirm=${() => this._call('lock', 'unlock')}></luxframe-confirm-button>`
             : html`<button class="pill on" ?disabled=${s.state === 'locking' || s.state === 'unlocking'}
-                @click=${() => this._call('lock', 'lock')}>Lock ${name}</button>`}
+                @click=${() => this._call('lock', 'lock')}>${t('Lock {name}', { name })}</button>`}
         </div>`;
       default:
         return nothing;
@@ -255,7 +256,7 @@ export class LuxFramePopover extends LitElement {
     const shown = this._shown(s);
     const active = isActive(shown);
     const level = this._level.get(levelOf(s));
-    const status = level !== undefined ? (level > 0 ? `${level}%` : 'Off') : stateLabel(this.hass, shown);
+    const status = level !== undefined ? (level > 0 ? `${level}%` : t('Off')) : stateLabel(this.hass, shown);
     // A lock's button is its on and off; everything else has a switch in the header.
     const switchable = domain !== 'lock' && domain !== 'cover';
 
@@ -278,7 +279,7 @@ export class LuxFramePopover extends LitElement {
         </div>
         ${this._renderBody(s, name)}
         <button class="more" @click=${this._more}>
-          ${icon('sliders', 18)} More controls
+          ${icon('sliders', 18)} ${t('More controls')}
         </button>
       </div>
     `;

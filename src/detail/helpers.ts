@@ -3,6 +3,7 @@ import { act } from '../act';
 import { define } from '../define';
 import { domainOf } from '../entity';
 import { formatNumber } from '../history';
+import { t } from '../i18n';
 import { icon } from '../icons';
 import { Pending } from '../pending';
 import '../slider';
@@ -59,17 +60,17 @@ export class LuxFrameNumberDetail extends LitElement {
     const by = (n: number) => Math.round((value + n * step) / step) * step;
 
     return html`
-      <div class="status" aria-live="polite">${unavailable ? 'Unavailable' : fmt(value)}</div>
+      <div class="status" aria-live="polite">${unavailable ? t('Unavailable') : fmt(value)}</div>
       <div class="layout">
-        <luxframe-slider class="big" vertical label=${s.attributes.friendly_name ?? 'Value'}
+        <luxframe-slider class="big" vertical label=${s.attributes.friendly_name ?? t('Value')}
           .value=${value} .min=${min} .max=${max} .step=${step} .valueText=${fmt(value)} ?disabled=${unavailable}
           @input=${(e: CustomEvent<number>) => this._value.hold(e.detail)}
           @change=${(e: CustomEvent<number>) => this._set(e.detail)}></luxframe-slider>
         <div class="side">
-          <button class="round big glass" aria-label="Up one step" ?disabled=${unavailable || value >= max}
+          <button class="round big glass" aria-label=${t('Up one step')} ?disabled=${unavailable || value >= max}
             @click=${() => this._set(by(1))}>${icon('plus', 30)}</button>
           <div class="muted range">${fmt(min)} – ${fmt(max)}</div>
-          <button class="round big glass" aria-label="Down one step" ?disabled=${unavailable || value <= min}
+          <button class="round big glass" aria-label=${t('Down one step')} ?disabled=${unavailable || value <= min}
             @click=${() => this._set(by(-1))}>${icon('minus', 30)}</button>
         </div>
       </div>
@@ -107,8 +108,8 @@ export class LuxFrameSelectDetail extends LitElement {
     const unavailable = s.state === 'unavailable';
 
     return html`
-      <div class="status" aria-live="polite">${unavailable ? 'Unavailable' : optionLabel(this.hass, s, chosen)}</div>
-      <ul class="options glass" role="radiogroup" aria-label=${s.attributes.friendly_name ?? 'Options'} data-no-swipe>
+      <div class="status" aria-live="polite">${unavailable ? t('Unavailable') : optionLabel(this.hass, s, chosen)}</div>
+      <ul class="options glass" role="radiogroup" aria-label=${s.attributes.friendly_name ?? t('Options')} data-no-swipe>
         ${options.map(
           (o) => html`<li>
             <button role="radio" aria-checked=${o === chosen} class=${o === chosen ? 'chosen' : ''} ?disabled=${unavailable}

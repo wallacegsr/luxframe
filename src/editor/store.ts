@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import type { HomeAssistant, LuxFrameConfig } from '../types';
 
 // Where an edit made on the tablet ends up.
@@ -134,7 +135,7 @@ function differences(a: unknown, b: unknown, path = '', out: string[] = []): str
     }
     return out;
   }
-  out.push(path || 'the whole card');
+  out.push(path || t('the whole card'));
   return out;
 }
 
@@ -202,16 +203,16 @@ export async function save(
 }
 
 export function describe(result: SaveResult): string {
-  if (result.where === 'dashboard') return 'Saved to the dashboard';
-  if (result.where === 'nowhere') return "Couldn't save. The dashboard can't take it, and this browser won't store it.";
+  if (result.where === 'dashboard') return t('Saved to the dashboard');
+  if (result.where === 'nowhere') return t('Couldn’t save. The dashboard can’t take it, and this browser won’t store it.');
   switch (result.reason) {
     case 'not-admin':
-      return 'Saved on this tablet only. Sign in as an admin to share it.';
+      return t('Saved on this tablet only. Sign in as an admin to share it.');
     case 'yaml':
-      return 'Saved on this tablet only. This dashboard is managed in YAML.';
+      return t('Saved on this tablet only. This dashboard is managed in YAML.');
     case 'not-found':
-      return "Saved on this tablet only. LuxFrame couldn't find itself in the dashboard.";
+      return t('Saved on this tablet only. LuxFrame couldn’t find itself in the dashboard.');
     default:
-      return 'Saved on this tablet only. Home Assistant refused the change.';
+      return t('Saved on this tablet only. Home Assistant refused the change.');
   }
 }

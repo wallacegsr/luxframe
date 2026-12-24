@@ -1,6 +1,7 @@
 import { LitElement, css, html, nothing } from 'lit';
 import { define } from '../define';
 import { domainOf, resolve } from '../entity';
+import { locale, lower, msg, t } from '../i18n';
 import { icon } from '../icons';
 import { isAddress, pictureUrl } from '../picture';
 import type { BackgroundRule, HomeAssistant, TilePictures } from '../types';
@@ -20,9 +21,9 @@ type Kind = 'state' | 'time' | 'date';
 type Rule = Record<string, unknown> & { conditions?: Condition[] };
 
 const KINDS: Array<{ kind: Kind; label: string }> = [
-  { kind: 'state', label: 'A state' },
-  { kind: 'time', label: 'Time of day' },
-  { kind: 'date', label: 'Days of the year' },
+  { kind: 'state', label: msg('A state') },
+  { kind: 'time', label: msg('Time of day') },
+  { kind: 'date', label: msg('Days of the year') },
 ];
 
 /** The states worth offering for a kind of entity, beyond the one it's in now. */
@@ -121,7 +122,7 @@ const entityOf = (c: Condition) => (typeof (c.entity ?? c.entity_id) === 'string
 /** "18:00" as this tablet writes a time: 6:00 PM, or 18:00. */
 function clock(value: unknown): string | undefined {
   const m = typeof value === 'string' ? /^(\d{1,2}):(\d{2})/.exec(value) : null;
-  return m ? new Date(2000, 0, 1, Number(m[1]), Number(m[2])).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) : undefined;
+  return m ? new Date(2000, 0, 1, Number(m[1]), Number(m[2])).toLocaleTimeString(locale(), { hour: 'numeric', minute: '2-digit' }) : undefined;
 }
 
 /** "12-01" as month and day; undefined when it isn't one. */
@@ -133,11 +134,11 @@ function monthDay(value: unknown): [number, number] | undefined {
 /** "12-01" as this tablet writes a day: Dec 1. */
 function day(value: unknown): string | undefined {
   const md = monthDay(value);
-  return md ? new Date(2000, md[0] - 1, md[1]).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : undefined;
+  return md ? new Date(2000, md[0] - 1, md[1]).toLocaleDateString(locale(), { month: 'short', day: 'numeric' }) : undefined;
 }
 
 const span = (from: string | undefined, to: string | undefined, none: string) =>
-  from && to ? `From ${from} to ${to}` : from ? `From ${from}` : to ? `Until ${to}` : none;
+  from && to ? t('From {from} to {to}', { from, to }) : from ? t('From {from}', { from }) : to ? t('Until {to}', { to }) : none;
 
 /** Days in a month, February's 29 included. */
 const daysIn = (month: number) => new Date(2000, month, 0).getDate();
@@ -245,16 +246,15 @@ export class LuxFramePictureRules extends LitElement {
 
   private _summary(rule: Rule): string {
     const c = shownCondition(rule);
-    if (c === undefined) return 'Conditions set in YAML';
-    if (c === null) return 'Always';
-    if (kindOf(c) === 'time') return span(clock(c.after), clock(c.before), 'Any time');
-    if (kindOf(c) === 'date') return c.from && c.from === c.to ? `On ${day(c.from)}` : span(day(c.from), day(c.to), 'Every day');
+    if (c === undefined) return t('Conditions set in YAML');
+    if (c === null) return t('Always');
+    if (kindOf(c) === 'time') return span(clock(c.after), clock(c.before), t('Any time'));
+    if (kindOf(c) === 'date') return c.from && c.from === c.to ? t('On {day}', { day: day(c.from) ?? '' }) : span(day(c.from), day(c.to), t('Every day'));
     const id = entityOf(c);
-    if (!id) return 'Choose what it waits for';
+    if (!id) return t('Choose what it waits for');
     const own = id === this.entity;
-    const is = own ? 'it’s' : `${resolve(this.hass, id).name} is`;
-    const state = typeof c.state === 'string' && c.state ? stateText(this.hass, id, c.state).toLowerCase() : '…';
-    return `While ${is} ${state}`;
+    const state = typeof c.state === 'string' && c.state ? lower(stateText(this.hass, id, c.state)) : '…';
+    return own ? t('While it’s {state}', { state }) : t('While {name} is {state}', { name: resolve(this.hass, id).name, state });
   }
 
   protected render() {
@@ -272,7 +272,7 @@ export class LuxFramePictureRules extends LitElement {
               class="chip"
               @click=${() => ((this._open = undefined), (this._new = { [this.key]: '', conditions: [this._fresh(this.css ? 'time' : 'state')] }))}
             >
-              ${this.key === 'background' ? 'Add a wallpaper…' : 'Add a picture…'}
+              ${this.key === 'background' ? t('Add a wallpaper…') : t('Add a picture…')}
             </button>
           </div>`}
     `;
@@ -284,7 +284,7 @@ export class LuxFramePictureRules extends LitElement {
     // CSS rather than a picture: a swatch of it.
     const swatch = this.css && !!value && !isAddress(value) ? value : undefined;
     const url = swatch ? undefined : pictureUrl(this.hass, value, this);
-    const file = swatch ? (value.startsWith('linear-gradient') || value.startsWith('radial-gradient') ? 'A gradient' : value) : value.slice(value.lastIndexOf('/') + 1);
+    const file = swatch ? (value.startsWith('linear-gradient') || value.startsWith('radial-gradient') ? t('A gradient') : value) : value.slice(value.lastIndexOf('/') + 1);
     return html`<li class="rule ${open ? 'open' : ''}">
       <div class="head">
         <button class="what" aria-expanded=${open} @click=${() => ((this._new = undefined), (this._open = open ? undefined : i))}>
@@ -293,11 +293,11 @@ export class LuxFramePictureRules extends LitElement {
           </span>
           <span class="text">
             <span class="name">${this._summary(rule)}</span>
-            <span class="sub">${file || 'No picture yet'}</span>
+            <span class="sub">${file || t('No picture yet')}</span>
           </span>
         </button>
-        <button class="chip step" aria-label="Check it sooner" ?disabled=${i === 0} @click=${() => this._move(i, -1)}>↑</button>
-        <button class="chip step" aria-label="Check it later" ?disabled=${i === count - 1} @click=${() => this._move(i, 1)}>↓</button>
+        <button class="chip step" aria-label=${t('Check it sooner')} ?disabled=${i === 0} @click=${() => this._move(i, -1)}>↑</button>
+        <button class="chip step" aria-label=${t('Check it later')} ?disabled=${i === count - 1} @click=${() => this._move(i, 1)}>↓</button>
       </div>
       ${open ? this._renderForm(rule, i) : nothing}
     </li>`;
@@ -311,21 +311,21 @@ export class LuxFramePictureRules extends LitElement {
         .hass=${this.hass}
         ?css=${this.css}
         .value=${this._value(rule)}
-        label=${this.key === 'background' ? 'Wallpaper' : 'Picture'}
-        placeholder=${this.css ? 'A picture, or any CSS background' : 'Choose one'}
+        label=${this.key === 'background' ? t('Wallpaper') : t('Picture')}
+        placeholder=${this.css ? t('A picture, or any CSS background') : t('Choose one')}
         @image-change=${(e: CustomEvent<string>) => {
           e.stopPropagation();
           set({ ...rule, [this.key]: e.detail });
         }}
       ></luxframe-image-input>
       ${c === undefined
-        ? html`<p class="note">Its conditions are set in YAML, and stay as they are.</p>`
+        ? html`<p class="note">${t('Its conditions are set in YAML, and stay as they are.')}</p>`
         : this._renderCondition(rule, c, set)}
       <div class="row end">
         ${i < 0
-          ? html`<button class="chip" @click=${() => (this._new = undefined)}>Cancel</button>`
-          : html`<button class="chip" @click=${() => this._remove(i)}>Remove</button>
-              <button class="chip on" @click=${() => (this._open = undefined)}>Done</button>`}
+          ? html`<button class="chip" @click=${() => (this._new = undefined)}>${t('Cancel')}</button>`
+          : html`<button class="chip" @click=${() => this._remove(i)}>${t('Remove')}</button>
+              <button class="chip on" @click=${() => (this._open = undefined)}>${t('Done')}</button>`}
       </div>
     </div>`;
   }
@@ -335,21 +335,21 @@ export class LuxFramePictureRules extends LitElement {
     const put = (next: Condition) => set({ ...rule, conditions: [clean(next)] });
     return html`
       <div class="field">
-        Shows
-        <div class="row kinds" role="group" aria-label="Shows">
+        ${t('Shows')}
+        <div class="row kinds" role="group" aria-label=${t('Shows')}>
           ${KINDS.map(
             (k) => html`<button
               class="chip ${kind === k.kind ? 'on' : ''}"
               aria-pressed=${kind === k.kind}
               @click=${() => kind !== k.kind && put(this._fresh(k.kind))}
             >
-              ${k.label}
+              ${t(k.label)}
             </button>`,
           )}
         </div>
       </div>
       ${!c
-        ? html`<p class="note">It always shows, over the ones after it.</p>`
+        ? html`<p class="note">${t('It always shows, over the ones after it.')}</p>`
         : kind === 'time'
           ? this._renderTime(c, put)
           : kind === 'date'
@@ -365,12 +365,12 @@ export class LuxFramePictureRules extends LitElement {
     if (state && !options.includes(state)) options.push(state);
     return html`<div class="stack">
       <label class="field">
-        While
+        ${t('While')}
         <luxframe-entity-input
           .hass=${this.hass}
           .value=${id}
-          label="While"
-          placeholder="Search for a device, helper or person"
+          label=${t('While')}
+          placeholder=${t('Search for a device, helper or person')}
           @entity-change=${(e: CustomEvent<string>) => {
             const next = e.detail;
             put({ condition: 'state', entity: next, state: statesOf(this.hass, next).includes('on') ? 'on' : undefined });
@@ -379,16 +379,16 @@ export class LuxFramePictureRules extends LitElement {
       </label>
       ${id
         ? html`<label class="field">
-            is
+            ${t('is')}
             ${options.length
               ? html`<select @change=${(e: Event) => put({ condition: 'state', entity: id, state: (e.target as HTMLSelectElement).value })}>
-                  <option value="" ?selected=${!state}>Choose…</option>
+                  <option value="" ?selected=${!state}>${t('Choose…')}</option>
                   ${options.map((s) => html`<option value=${s} ?selected=${s === state}>${stateText(this.hass, id, s)}</option>`)}
                 </select>`
               : html`<input
                   type="text"
                   .value=${state}
-                  placeholder="Its state, as Home Assistant has it"
+                  placeholder=${t('Its state, as Home Assistant has it')}
                   @change=${(e: Event) => put({ condition: 'state', entity: id, state: (e.target as HTMLInputElement).value.trim() })}
                 />`}
           </label>`
@@ -401,10 +401,10 @@ export class LuxFramePictureRules extends LitElement {
     const before = typeof c.before === 'string' ? c.before : '';
     const time = (key: 'after' | 'before') => (e: Event) => put({ ...c, condition: 'time', [key]: (e.target as HTMLInputElement).value });
     return html`<div class="pair">
-        <label class="field">From <input type="time" .value=${after} @change=${time('after')} /></label>
-        <label class="field">To <input type="time" .value=${before} @change=${time('before')} /></label>
+        <label class="field">${t('From')} <input type="time" .value=${after} @change=${time('after')} /></label>
+        <label class="field">${t('To')} <input type="time" .value=${before} @change=${time('before')} /></label>
       </div>
-      <p class="note">Overnight works too: from 10:00 PM to 6:00 AM.</p>`;
+      <p class="note">${t('Overnight works too: from 10:00 PM to 6:00 AM.')}</p>`;
   }
 
   private _renderDate(c: Condition, put: (c: Condition) => void) {
@@ -415,21 +415,21 @@ export class LuxFramePictureRules extends LitElement {
         ${label}
         <div class="day">
           <select
-            aria-label="Month"
+            aria-label=${t('Month')}
             @change=${(e: Event) => write(Number((e.target as HTMLSelectElement).value), date)}
           >
             ${Array.from({ length: 12 }, (_, m) => html`<option value=${m + 1} ?selected=${m + 1 === month}>
                 ${new Date(2000, m, 1).toLocaleDateString(undefined, { month: 'short' })}
               </option>`)}
           </select>
-          <select aria-label="Day" @change=${(e: Event) => write(month, Number((e.target as HTMLSelectElement).value))}>
+          <select aria-label=${t('Day')} @change=${(e: Event) => write(month, Number((e.target as HTMLSelectElement).value))}>
             ${Array.from({ length: daysIn(month) }, (_, d) => html`<option value=${d + 1} ?selected=${d + 1 === date}>${d + 1}</option>`)}
           </select>
         </div>
       </div>`;
     };
-    return html`<div class="pair">${pick('from', 'From')}${pick('to', 'To')}</div>
-      <p class="note">Both days are included, and it can run over the new year: December 1 to January 6.</p>`;
+    return html`<div class="pair">${pick('from', t('From'))}${pick('to', t('To'))}</div>
+      <p class="note">${t('Both days are included, and it can run over the new year: December 1 to January 6.')}</p>`;
   }
 
   static styles = [

@@ -1,6 +1,7 @@
 import { LitElement, css, html, nothing, svg } from 'lit';
 import { define } from '../../define';
 import { formatNumber } from '../../history';
+import { t } from '../../i18n';
 import type { HomeAssistant } from '../../types';
 import { brewNow, gapsOf, heardPours, onBrew, type Brew, type Gap } from './brewlog';
 import { clock } from './shared';
@@ -95,8 +96,8 @@ export class LuxFrameXBloomGraph extends LitElement {
     const n = (v: number, like = '0.1') => formatNumber(this.hass, v, like);
     if (!brew || brew.samples.length < 1) {
       return html`<div class="box">
-        <div class="head"><h2>Brew graph</h2></div>
-        <div class="empty muted">The next brew’s weight and flow show here as it pours.</div>
+        <div class="head"><h2>${t('Brew graph')}</h2></div>
+        <div class="empty muted">${t('The next brew’s weight and flow show here as it pours.')}</div>
       </div>`;
     }
     const gaps = gapsOf(brew.samples);
@@ -138,13 +139,13 @@ export class LuxFrameXBloomGraph extends LitElement {
     const shown = at ?? now;
     return html`<div class="box">
       <div class="head">
-        <h2>${live ? 'This brew' : 'Last brew'}</h2>
+        <h2>${live ? t('This brew') : t('Last brew')}</h2>
         ${brew.recipe && !['unknown', 'unavailable'].includes(brew.recipe) ? html`<span class="muted recipe">${brew.recipe}</span>` : nothing}
       </div>
       <div class="readings" aria-live="off">
-        <div class="reading weight"><span class="label">Weight</span><strong>${n(shown?.w ?? 0)}<small>g</small></strong></div>
-        <div class="reading flow"><span class="label">Flow</span><strong>${n(live && !at ? (now?.flow ?? 0) : (shown?.flow ?? 0))}<small>g/s</small></strong></div>
-        <div class="reading"><span class="label">Time</span><strong>${clock(at ? at.s : elapsed)}</strong></div>
+        <div class="reading weight"><span class="label">${t('Weight')}</span><strong>${n(shown?.w ?? 0)}<small>g</small></strong></div>
+        <div class="reading flow"><span class="label">${t('Flow')}</span><strong>${n(live && !at ? (now?.flow ?? 0) : (shown?.flow ?? 0))}<small>g/s</small></strong></div>
+        <div class="reading"><span class="label">${t('Time')}</span><strong>${clock(at ? at.s : elapsed)}</strong></div>
       </div>
       <div class="plot" data-no-swipe
         @pointerdown=${(e: PointerEvent) => this._scrub(e, span)}
@@ -166,7 +167,7 @@ export class LuxFrameXBloomGraph extends LitElement {
           : nothing}
         ${at ? html`<div class="dot" style="left: ${x(at.s)}%; top: ${y(at.w)}%"></div>` : nothing}
       </div>
-      <div class="times muted"><span>0:00</span>${unheard ? html`<span>Dashed: connection lost</span>` : nothing}<span>${clock(span)}</span></div>
+      <div class="times muted"><span>0:00</span>${unheard ? html`<span>${t('Dashed: connection lost')}</span>` : nothing}<span>${clock(span)}</span></div>
     </div>`;
   }
 

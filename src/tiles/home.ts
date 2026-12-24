@@ -3,6 +3,7 @@ import { act } from '../act';
 import { entitiesInArea, fetchTodo, findArea, type TodoItem } from '../data';
 import { define } from '../define';
 import { domainOf, openDetail, openView } from '../entity';
+import { decimal, t, tn } from '../i18n';
 import { icon } from '../icons';
 import { pickRoomPicture, pictureStyles, renderPictures } from '../picture';
 import { controls, glass, tileBase } from '../theme';
@@ -55,14 +56,14 @@ export class LuxFrameSunTile extends SizedTile {
   protected render() {
     const s = this.hass?.states[this.config?.entity ?? 'sun.sun'];
     if (!s?.attributes.next_rising || !s.attributes.next_setting) {
-      return html`<div class="tile glass message muted">No sun entity</div>`;
+      return html`<div class="tile glass message muted">${t('No sun entity')}</div>`;
     }
     const rising = new Date(s.attributes.next_rising);
     const setting = new Date(s.attributes.next_setting);
     const up = s.state === 'above_horizon';
     const [first, second] = up
-      ? [{ label: 'Sunset', at: setting, icon: 'sunset' as const }, { label: 'Sunrise', at: rising, icon: 'sunrise' as const }]
-      : [{ label: 'Sunrise', at: rising, icon: 'sunrise' as const }, { label: 'Sunset', at: setting, icon: 'sunset' as const }];
+      ? [{ label: t('Sunset'), at: setting, icon: 'sunset' as const }, { label: t('Sunrise'), at: rising, icon: 'sunrise' as const }]
+      : [{ label: t('Sunrise'), at: rising, icon: 'sunrise' as const }, { label: t('Sunset'), at: setting, icon: 'sunset' as const }];
 
     // Today's rise was about a day before the next one.
     const now = Date.now();
@@ -72,7 +73,9 @@ export class LuxFrameSunTile extends SizedTile {
 
     return html`
       <div class="tile glass" role="button" tabindex="0"
-        aria-label="${first.label} at ${formatClock(this.hass, first.at)}, ${second.label.toLowerCase()} at ${formatClock(this.hass, second.at)}"
+        aria-label=${up
+          ? t('Sunset at {set}, sunrise at {rise}', { set: formatClock(this.hass, setting), rise: formatClock(this.hass, rising) })
+          : t('Sunrise at {rise}, sunset at {set}', { set: formatClock(this.hass, setting), rise: formatClock(this.hass, rising) })}
         @click=${() => openDetail(this, s.entity_id)}>
         ${roomy ? this._arc(progress) : nothing}
         <div class="next">
@@ -199,7 +202,7 @@ export class LuxFrameTodoTile extends SizedTile {
 
   protected render() {
     const s = this.config ? this.hass?.states[this.config.entity] : undefined;
-    if (!s) return html`<div class="tile glass message muted">No to-do list</div>`;
+    if (!s) return html`<div class="tile glass message muted">${t('No to-do list')}</div>`;
     const open = (this._items ?? []).filter((i) => i.status === 'needs_action');
     const count = this._items ? open.length : Number(s.state) || 0;
     const shown = open.slice(0, TODO_SHOWN[this.size] ?? 0);
@@ -214,21 +217,21 @@ export class LuxFrameTodoTile extends SizedTile {
           ${this.size === 's' ? nothing : html`<span class="muted count">${count}</span>`}
         </div>
         ${this.size === 's'
-          ? html`<div class="big">${count}</div><div class="muted">${count === 1 ? 'item' : 'items'} left</div>`
+          ? html`<div class="big">${count}</div><div class="muted">${tn('item left', 'items left', count)}</div>`
           : shown.length
             ? html`<ul>
                 ${shown.map(
                   (item) => html`<li>
-                    <button class="check" aria-label="Mark ${item.summary} done"
+                    <button class="check" aria-label=${t('Mark {summary} done', { summary: item.summary })}
                       @click=${(e: Event) => this._complete(item, e)}>${icon('circle', 24)}</button>
                     <span class="summary">${item.summary}</span>
                   </li>`,
                 )}
                 ${open.length > shown.length
-                  ? html`<li class="muted more">${open.length - shown.length} more</li>`
+                  ? html`<li class="muted more">${tn('{n} more', '{n} more', open.length - shown.length)}</li>`
                   : nothing}
               </ul>`
-            : html`<div class="muted">${this._items ? 'All done' : ''}</div>`}
+            : html`<div class="muted">${this._items ? t('All done') : ''}</div>`}
       </div>
     `;
   }
@@ -351,7 +354,7 @@ export class LuxFrameRoomTile extends SizedTile {
 
   protected render() {
     const area = this.config ? findArea(this.hass, this.config.area) : undefined;
-    if (!area) return html`<div class="tile glass message muted">No room “${this.config?.area ?? ''}”</div>`;
+    if (!area) return html`<div class="tile glass message muted">${t('No room “{name}”', { name: this.config?.area ?? '' })}</div>`;
     const entities = entitiesInArea(this.hass, area.area_id);
     const lights = entities.filter((s) => domainOf(s.entity_id) === 'light');
     const on = lights.filter((s) => s.state === 'on').length;
@@ -359,8 +362,8 @@ export class LuxFrameRoomTile extends SizedTile {
       (s) => domainOf(s.entity_id) === 'sensor' && s.attributes.device_class === 'temperature' && !isNaN(Number(s.state)),
     );
     const parts = [
-      temp ? `${Math.round(Number(temp.state) * 10) / 10}°` : undefined,
-      lights.length ? (on ? `${on} ${on === 1 ? 'light' : 'lights'} on` : 'Lights off') : undefined,
+      temp ? `${decimal(Number(temp.state))}°` : undefined,
+      lights.length ? (on ? tn('{n} light on', '{n} lights on', on) : t('Lights off')) : undefined,
     ].filter(Boolean);
     // Its own picture, or the one in Home Assistant's area settings; dimmed
     // while its lights are all off, if it has lights and no picture for off.
@@ -370,7 +373,7 @@ export class LuxFrameRoomTile extends SizedTile {
       <div class="tile glass ${on ? 'active' : ''} ${picked.all.length ? 'pictured' : ''}" role="button" tabindex="0" aria-label="${area.name}"
         @click=${() => goTo(this, { title: area.name }) || openView(this, { title: area.name, tile: this.config! })}>
         ${renderPictures(this.hass, this, picked)}
-        <button class="icon" aria-label="${on ? 'Turn off' : 'Turn on'} the ${area.name} lights"
+        <button class="icon" aria-label=${on ? t('Turn off the {name} lights', { name: area.name }) : t('Turn on the {name} lights', { name: area.name })}
           ?disabled=${!lights.length} @click=${(e: Event) => this._toggle(area.area_id, e)}>
           ${icon(lights.length ? 'bulb' : 'room', 30)}
         </button>

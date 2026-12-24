@@ -3,6 +3,7 @@ import { act } from '../act';
 import '../confirm-button';
 import { define } from '../define';
 import { isGuardedCover, kindColor, stateLabel } from '../entity';
+import { t } from '../i18n';
 import { stateIcon } from '../icon';
 import { LevelSetter } from '../live';
 import type { HassEntity, HomeAssistant } from '../types';
@@ -58,13 +59,13 @@ export class LuxFrameCoverDetail extends LitElement {
         <div class="side">
           ${closed
             ? html`<luxframe-confirm-button
-                label="Open"
-                confirm-label="Tap again to open"
+                label=${t('Open')}
+                confirm-label=${t('Tap again to open')}
                 ?disabled=${s.state === 'unavailable'}
                 @confirm=${() => this._call('open_cover')}
               ></luxframe-confirm-button>`
             : html`<button class="pill on" ?disabled=${moving} @click=${() => this._call('close_cover')}>
-                Close
+                ${t('Close')}
               </button>`}
         </div>
       </div>
@@ -82,14 +83,14 @@ export class LuxFrameCoverDetail extends LitElement {
       typeof a.current_position === 'number' ? a.current_position : undefined;
     const position = reported === undefined ? undefined : (this._position.get(reported) ?? reported);
     const status = unavailable
-      ? 'Unavailable'
+      ? t('Unavailable')
       : position === undefined
         ? stateLabel(this.hass, s)
         : position === 0
-          ? 'Closed'
+          ? t('Closed')
           : position === 100
-            ? 'Open'
-            : `${position}% open`;
+            ? t('Open|state')
+            : t('{n}% open', { n: position });
 
     return html`
       <div class="status" aria-live="polite">${status}</div>
@@ -99,7 +100,7 @@ export class LuxFrameCoverDetail extends LitElement {
               class="big"
               vertical
               .value=${position}
-              label="Position"
+              label=${t('Position')}
               .valueText=${status}
               ?disabled=${unavailable}
               @input=${(e: CustomEvent<number>) => this._position.drag(s, e.detail)}
@@ -109,16 +110,16 @@ export class LuxFrameCoverDetail extends LitElement {
               ${stateIcon(this.hass, s, undefined, 'S')}
             </div>`}
         <div class="row">
-          <button class="round glass" aria-label="Open" ?disabled=${unavailable} @click=${() => this._call('open_cover')}>
+          <button class="round glass" aria-label=${t('Open')} ?disabled=${unavailable} @click=${() => this._call('open_cover')}>
             ${UP}
           </button>
           ${(a.supported_features ?? 0) & STOP
-            ? html`<button class="round glass" aria-label="Stop" ?disabled=${unavailable}
+            ? html`<button class="round glass" aria-label=${t('Stop')} ?disabled=${unavailable}
                 @click=${() => this._call('stop_cover')}>
                 ${STOP_ICON}
               </button>`
             : nothing}
-          <button class="round glass" aria-label="Close" ?disabled=${unavailable} @click=${() => this._call('close_cover')}>
+          <button class="round glass" aria-label=${t('Close')} ?disabled=${unavailable} @click=${() => this._call('close_cover')}>
             ${DOWN}
           </button>
         </div>

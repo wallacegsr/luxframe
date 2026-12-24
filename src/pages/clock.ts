@@ -1,6 +1,7 @@
 import { LitElement, css, html, nothing } from 'lit';
 import { define } from '../define';
 import { conditionLabel } from '../data';
+import { t } from '../i18n';
 import { glass, pageStyles } from '../theme';
 import { formatDate, formatTime, onMinute } from '../time';
 import type { ClockPageConfig, HomeAssistant } from '../types';
@@ -38,10 +39,10 @@ export class LuxFrameClock extends LitElement {
 
   private _greeting(): string {
     const hour = this._now.getHours();
-    if (hour < 5) return 'Good night';
-    if (hour < 12) return 'Good morning';
-    if (hour < 18) return 'Good afternoon';
-    return 'Good evening';
+    if (hour < 5) return t('Good night');
+    if (hour < 12) return t('Good morning');
+    if (hour < 18) return t('Good afternoon');
+    return t('Good evening');
   }
 
   private _renderWeather() {

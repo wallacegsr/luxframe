@@ -2,6 +2,7 @@ import { LitElement, html, nothing } from 'lit';
 import { act } from '../act';
 import { define } from '../define';
 import { kindColor, levelOf } from '../entity';
+import { t } from '../i18n';
 import { stateIcon } from '../icon';
 import { LevelSetter } from '../live';
 import { Pending, near } from '../pending';
@@ -74,13 +75,13 @@ export class LuxFrameLightDetail extends LitElement {
     const a = this.stateObj!.attributes;
     const showingWhite = a.color_mode === 'color_temp';
     return html`
-      <div class="row" role="group" aria-label="Presets">
+      <div class="row" role="group" aria-label=${t('Presets')}>
         ${hasTemp
           ? WHITE_SWATCHES.filter(([k]) => k >= min && k <= max).map(
               ([k, color]) => html`<button
                 class="swatch ${showingWhite && Math.abs(kelvin - k) < 300 ? 'selected' : ''}"
                 style="background: ${color}"
-                aria-label="White ${k} kelvin"
+                aria-label=${t('White {k} kelvin', { k })}
                 @click=${() => this._setKelvin(k)}
               ></button>`,
             )
@@ -90,7 +91,7 @@ export class LuxFrameLightDetail extends LitElement {
               ([h, color]) => html`<button
                 class="swatch ${!showingWhite && Math.abs(hue - h) < 12 ? 'selected' : ''}"
                 style="background: ${color}"
-                aria-label="Color, hue ${h}"
+                aria-label=${t('Color, hue {h}', { h })}
                 @click=${() => this._setHue(h)}
               ></button>`,
             )
@@ -102,7 +103,7 @@ export class LuxFrameLightDetail extends LitElement {
             .min=${0}
             .max=${359}
             .value=${hue}
-            label="Color"
+            label=${t('Color')}
             style="--slider-track: linear-gradient(to right, hsl(0 90% 60%), hsl(60 90% 60%),
               hsl(120 90% 60%), hsl(180 90% 60%), hsl(240 90% 60%), hsl(300 90% 60%), hsl(359 90% 60%));
               --slider-thumb: hsl(${hue} 90% 60%)"
@@ -117,8 +118,8 @@ export class LuxFrameLightDetail extends LitElement {
             .max=${max}
             .step=${50}
             .value=${kelvin}
-            label="Warmth"
-            .valueText=${`${kelvin} kelvin`}
+            label=${t('Warmth')}
+            .valueText=${t('{kelvin} kelvin', { kelvin })}
             style="--slider-track: linear-gradient(to right, #ffae54, #fff4e4, #d6e4ff)"
             @input=${(e: CustomEvent<number>) => this._kelvin.hold(e.detail)}
             @change=${(e: CustomEvent<number>) => this._setKelvin(e.detail)}
@@ -146,7 +147,7 @@ export class LuxFrameLightDetail extends LitElement {
     const reportedK: number | undefined = a.color_temp_kelvin;
     const kelvin = this._kelvin.get(reportedK, near(60)) ?? reportedK ?? Math.round((minK + maxK) / 2);
 
-    const status = unavailable ? 'Unavailable' : level !== null ? (level > 0 ? `${level}%` : 'Off') : on ? 'On' : 'Off';
+    const status = unavailable ? t('Unavailable') : level !== null ? (level > 0 ? `${level}%` : t('Off')) : on ? t('On') : t('Off');
 
     return html`
       <div class="status" aria-live="polite">${status}</div>
@@ -156,7 +157,7 @@ export class LuxFrameLightDetail extends LitElement {
               class="big"
               vertical
               .value=${level}
-              label="Brightness"
+              label=${t('Brightness')}
               .valueText=${status}
               ?disabled=${unavailable}
               style="--slider-fill: ${fillColor(s)}"
@@ -166,7 +167,7 @@ export class LuxFrameLightDetail extends LitElement {
           : html`<button
               class="orb glass ${on ? 'on' : ''}"
               style="--tile-color: ${kindColor(s.entity_id)}"
-              aria-label=${on ? 'Turn off' : 'Turn on'}
+              aria-label=${on ? t('Turn off') : t('Turn on')}
               ?disabled=${unavailable}
               @click=${() => this._toggle(on)}
             >
@@ -181,7 +182,7 @@ export class LuxFrameLightDetail extends LitElement {
             ?disabled=${unavailable}
             @click=${() => this._toggle(on)}
           >
-            ${on ? 'Turn off' : 'Turn on'}
+            ${on ? t('Turn off') : t('Turn on')}
           </button>
         </div>
       </div>

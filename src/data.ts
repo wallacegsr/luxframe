@@ -1,4 +1,5 @@
 import { html, type ReactiveController, type ReactiveControllerHost } from 'lit';
+import { locale, msg, t } from './i18n';
 import type { HassEntity, HomeAssistant } from './types';
 
 // Reading what isn't in `hass.states`: calendar events, forecasts, to-do
@@ -86,7 +87,7 @@ export async function fetchEvents(
         .then((events) =>
           events.map((e) => ({
             calendar,
-            summary: e.summary ?? '(No title)',
+            summary: e.summary ?? t('(No title)'),
             start: parseDate(e.start),
             end: parseDate(e.end),
             allDay: !e.start.dateTime,
@@ -111,9 +112,9 @@ export const sameDay = (a: Date, b: Date): boolean => startOfDay(a).getTime() ==
 
 /** "Today", "Tomorrow", or "Monday 9 November". */
 export function dayLabel(hass: HomeAssistant | undefined, day: Date, now = new Date()): string {
-  if (sameDay(day, now)) return 'Today';
-  if (sameDay(day, addDays(now, 1))) return 'Tomorrow';
-  return day.toLocaleDateString(hass?.locale?.language, { weekday: 'long', day: 'numeric', month: 'long' });
+  if (sameDay(day, now)) return t('Today');
+  if (sameDay(day, addDays(now, 1))) return t('Tomorrow');
+  return day.toLocaleDateString(locale(hass), { weekday: 'long', day: 'numeric', month: 'long' });
 }
 
 // ---- Weather forecast ---------------------------------------------------------
@@ -149,25 +150,29 @@ export async function subscribeForecast(
 }
 
 export const CONDITIONS: Record<string, { label: string; icon: string }> = {
-  'clear-night': { label: 'Clear', icon: 'mdi:weather-night' },
-  cloudy: { label: 'Cloudy', icon: 'mdi:weather-cloudy' },
-  exceptional: { label: 'Exceptional', icon: 'mdi:alert-circle-outline' },
-  fog: { label: 'Fog', icon: 'mdi:weather-fog' },
-  hail: { label: 'Hail', icon: 'mdi:weather-hail' },
-  lightning: { label: 'Lightning', icon: 'mdi:weather-lightning' },
-  'lightning-rainy': { label: 'Thunderstorms', icon: 'mdi:weather-lightning-rainy' },
-  partlycloudy: { label: 'Partly cloudy', icon: 'mdi:weather-partly-cloudy' },
-  pouring: { label: 'Pouring', icon: 'mdi:weather-pouring' },
-  rainy: { label: 'Rain', icon: 'mdi:weather-rainy' },
-  snowy: { label: 'Snow', icon: 'mdi:weather-snowy' },
-  'snowy-rainy': { label: 'Sleet', icon: 'mdi:weather-snowy-rainy' },
-  sunny: { label: 'Sunny', icon: 'mdi:weather-sunny' },
-  windy: { label: 'Windy', icon: 'mdi:weather-windy' },
-  'windy-variant': { label: 'Windy', icon: 'mdi:weather-windy-variant' },
+  'clear-night': { label: msg('Clear'), icon: 'mdi:weather-night' },
+  cloudy: { label: msg('Cloudy'), icon: 'mdi:weather-cloudy' },
+  exceptional: { label: msg('Exceptional'), icon: 'mdi:alert-circle-outline' },
+  fog: { label: msg('Fog'), icon: 'mdi:weather-fog' },
+  hail: { label: msg('Hail'), icon: 'mdi:weather-hail' },
+  lightning: { label: msg('Lightning'), icon: 'mdi:weather-lightning' },
+  'lightning-rainy': { label: msg('Thunderstorms'), icon: 'mdi:weather-lightning-rainy' },
+  partlycloudy: { label: msg('Partly cloudy'), icon: 'mdi:weather-partly-cloudy' },
+  pouring: { label: msg('Pouring'), icon: 'mdi:weather-pouring' },
+  rainy: { label: msg('Rain'), icon: 'mdi:weather-rainy' },
+  snowy: { label: msg('Snow'), icon: 'mdi:weather-snowy' },
+  'snowy-rainy': { label: msg('Sleet'), icon: 'mdi:weather-snowy-rainy' },
+  sunny: { label: msg('Sunny'), icon: 'mdi:weather-sunny' },
+  windy: { label: msg('Windy'), icon: 'mdi:weather-windy' },
+  'windy-variant': { label: msg('Windy'), icon: 'mdi:weather-windy-variant' },
 };
 
+/** A condition in words, such as "Partly cloudy". */
+export const conditionName = (condition: string | undefined): string | undefined =>
+  condition && CONDITIONS[condition] ? t(CONDITIONS[condition].label) : undefined;
+
 export const conditionLabel = (hass: HomeAssistant | undefined, s: HassEntity): string =>
-  hass?.formatEntityState?.(s) ?? CONDITIONS[s.state]?.label ?? s.state;
+  hass?.formatEntityState?.(s) ?? conditionName(s.state) ?? s.state;
 
 /** A condition icon from HA's icon set, or nothing outside HA. */
 export const conditionIcon = (condition: string | undefined, size = 28) =>
@@ -252,7 +257,7 @@ export function immichAlbums(hass: HomeAssistant | undefined): Promise<PhotoAlbu
           const named = (title: string) => (servers.length > 1 ? `${title} (${server.title})` : title);
           const inside = await browse(`${server.media_content_id}|albums`).catch(() => undefined);
           return [
-            { id: `${server.media_content_id}|favorites|favorites`, title: named('Favorites') },
+            { id: `${server.media_content_id}|favorites|favorites`, title: named(t('Favorites')) },
             ...(inside?.children ?? []).map((a) => ({ id: a.media_content_id, title: named(a.title) })),
           ];
         }),
@@ -278,7 +283,7 @@ export async function photoFolder(
   const found = (await immichAlbums(hass)).find(
     (a) => a.title.toLowerCase() === wanted || a.id === album || a.id.endsWith(`|${album}`),
   );
-  if (!found) throw new Error(`No Immich album called \u201c${album}\u201d`);
+  if (!found) throw new Error(t('No Immich album called “{album}”', { album }));
   return found.id;
 }
 

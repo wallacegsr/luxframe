@@ -2,6 +2,7 @@ import { LitElement, html, nothing } from 'lit';
 import { act } from '../act';
 import { define } from '../define';
 import { changedAgo, domainOf, isActive, isMomentary, kindColor, stateLabel } from '../entity';
+import { t } from '../i18n';
 import { stateIcon } from '../icon';
 import type { HassEntity, HomeAssistant } from '../types';
 import { detailStyles } from './styles';
@@ -34,18 +35,18 @@ export class LuxFrameGenericDetail extends LitElement {
     let action: unknown = nothing;
     if (isMomentary(s)) {
       action = html`<button class="pill on" ?disabled=${unavailable}
-        @click=${() => act(this.hass, domain, 'turn_on', target)}>Run</button>`;
+        @click=${() => act(this.hass, domain, 'turn_on', target)}>${t('Run')}</button>`;
     } else if (TOGGLES.has(domain)) {
       action = html`<button class="pill ${on ? 'on' : 'glass'}" ?disabled=${unavailable}
         @click=${() => act(this.hass, domain, on ? 'turn_off' : 'turn_on', target)}>
-        ${on ? 'Turn off' : 'Turn on'}
+        ${on ? t('Turn off') : t('Turn on')}
       </button>`;
     }
 
     return html`
       <div class="status" aria-live="polite">
         ${stateLabel(this.hass, s)}
-        ${ago && !isMomentary(s) ? html`<span class="muted">· changed ${ago}</span>` : nothing}
+        ${ago && !isMomentary(s) ? html`<span class="muted">· ${t('changed {ago}', { ago })}</span>` : nothing}
       </div>
       <div class="layout">
         <div class="orb glass ${on ? 'on' : ''}" style="--tile-color: ${kindColor(s.entity_id)}" aria-hidden="true">

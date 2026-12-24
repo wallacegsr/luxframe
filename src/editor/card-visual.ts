@@ -1,5 +1,6 @@
 import { LitElement, css, html, nothing, type PropertyValues } from 'lit';
 import { define } from '../define';
+import { t } from '../i18n';
 import type { HomeAssistant } from '../types';
 import { cardClass } from './card-types';
 
@@ -90,17 +91,17 @@ export class LuxFrameCardVisual extends LitElement {
   private async _load(type: string | undefined): Promise<void> {
     this._editor = undefined;
     this._status = 'loading';
-    if (!type) return this._none('Paste the card’s YAML first.');
+    if (!type) return this._none(t('Paste the card’s YAML first.'));
     // Home Assistant defines its own cards as they're first made.
     const cls = (await cardClass(type, this.card)) as (CustomElementConstructor & CardClass) | undefined;
     if (type !== this._type) return;
-    if (!cls?.getConfigElement) return this._none('This card has no visual editor.');
+    if (!cls?.getConfigElement) return this._none(t('This card has no visual editor.'));
 
     let editor: ConfigEditor;
     try {
       editor = await cls.getConfigElement();
     } catch (e) {
-      return this._none(`Its visual editor didn’t load (${(e as Error)?.message ?? e}).`);
+      return this._none(t('Its visual editor didn’t load ({error}).', { error: (e as Error)?.message ?? String(e) }));
     }
     if (type !== this._type) return;
     editor.hass = this.hass;
@@ -123,13 +124,13 @@ export class LuxFrameCardVisual extends LitElement {
       this._status = 'ready';
       this._message = undefined;
     } catch (e) {
-      this._none(`This card’s settings go beyond its visual editor (${(e as Error)?.message ?? e}).`);
+      this._none(t('This card’s settings go beyond its visual editor ({error}).', { error: (e as Error)?.message ?? String(e) }));
     }
   }
 
   protected render() {
-    if (this._status === 'loading') return html`<p class="muted">Loading the card’s editor…</p>`;
-    if (this._status === 'none') return html`<p class="muted">${this._message} Use YAML instead.</p>`;
+    if (this._status === 'loading') return html`<p class="muted">${t('Loading the card’s editor…')}</p>`;
+    if (this._status === 'none') return html`<p class="muted">${this._message} ${t('Use YAML instead.')}</p>`;
     return html`<div class="editor">${this._editor ?? nothing}</div>`;
   }
 

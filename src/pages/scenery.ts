@@ -2,6 +2,7 @@ import { LitElement, css, html, nothing } from 'lit';
 import { entitiesOr, firstWeather } from '../data';
 import { type BadgeItem } from '../badges';
 import { define } from '../define';
+import { t } from '../i18n';
 import '../slideshow';
 import '../tiles/media';
 import { pageStyles } from '../theme';
@@ -26,7 +27,7 @@ export class LuxFrameCamerasPage extends LitElement {
   protected render() {
     const cameras = entitiesOr(this.hass, 'camera', this.config?.entities);
     return html`
-      <div class="head"><h1>${this.config?.title ?? 'Cameras'}</h1>
+      <div class="head"><h1>${this.config?.title ?? t('Cameras')}</h1>
         ${this.editing || this.badges?.length ? html`<luxframe-badges .hass=${this.hass} .items=${this.badges ?? []} ?editing=${this.editing}></luxframe-badges>` : nothing}
       </div>
       ${cameras.length
@@ -36,7 +37,7 @@ export class LuxFrameCamerasPage extends LitElement {
               </luxframe-camera-tile>`,
             )}
           </div>`
-        : html`<div class="muted empty">No cameras</div>`}
+        : html`<div class="muted empty">${t('No cameras')}</div>`}
     `;
   }
 

@@ -1,6 +1,7 @@
 import { LitElement, css, html, nothing, type PropertyValues } from 'lit';
 import '../camera-view';
 import { define } from '../define';
+import { t } from '../i18n';
 import { icon } from '../icons';
 import { controls } from '../theme';
 import type { HomeAssistant } from '../types';
@@ -68,12 +69,12 @@ export class LuxFrameCameraPopup extends LitElement {
         <header>
           <span class="mark" aria-hidden="true">${icon('camera', 24)}</span>
           <h2 role="alert">${call.text}</h2>
-          <button class="round small close" aria-label="Close" @click=${() => this._fire('close')}>✕</button>
+          <button class="round small close" aria-label=${t('Close')} @click=${() => this._fire('close')}>✕</button>
         </header>
-        <button class="picture" aria-label="Open the camera" @click=${() => this._tap('open')}>
+        <button class="picture" aria-label=${t('Open the camera')} @click=${() => this._tap('open')}>
           <luxframe-camera-view .hass=${this.hass} .stateObj=${camera}></luxframe-camera-view>
         </button>
-        ${call.until === Infinity ? nothing : html`<p class="muted">Tap the picture to keep watching</p>`}
+        ${call.until === Infinity ? nothing : html`<p class="muted">${t('Tap the picture to keep watching')}</p>`}
       </section>
     `;
   }

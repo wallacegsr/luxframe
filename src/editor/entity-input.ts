@@ -1,6 +1,7 @@
 import { LitElement, css, html, nothing } from 'lit';
 import { define } from '../define';
 import { areaName, resolve } from '../entity';
+import { t } from '../i18n';
 import { stateIcon } from '../icon';
 import type { HomeAssistant } from '../types';
 import { editorStyles } from './sheet';
@@ -49,8 +50,8 @@ export class LuxFrameEntityInput extends LitElement {
 
   constructor() {
     super();
-    this.label = 'Device';
-    this.placeholder = 'Search by name or room';
+    this.label = t('Device');
+    this.placeholder = t('Search by name or room');
   }
 
   private _commit(id: string): void {
@@ -99,7 +100,7 @@ export class LuxFrameEntityInput extends LitElement {
         />
       </div>
       ${found.length
-        ? html`<ul class="found" role="listbox" aria-label="Matching devices">
+        ? html`<ul class="found" role="listbox" aria-label=${t('Matching devices')}>
             ${found.map((id) => {
               const stateObj = this.hass?.states[id];
               return html`<li role="option" aria-selected=${id === this.value}>
@@ -118,7 +119,7 @@ export class LuxFrameEntityInput extends LitElement {
             })}
           </ul>`
         : nothing}
-      ${this._typed?.trim() && !found.length ? html`<p class="note">Nothing matches.</p>` : nothing}
+      ${this._typed?.trim() && !found.length ? html`<p class="note">${t('Nothing matches.')}</p>` : nothing}
     `;
   }
 

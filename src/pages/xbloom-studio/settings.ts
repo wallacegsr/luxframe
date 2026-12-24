@@ -1,6 +1,7 @@
 import { css, html, nothing } from 'lit';
 import { act } from '../../act';
 import { define } from '../../define';
+import { msg, t } from '../../i18n';
 import { icon } from '../../icons';
 import { controls, sectionLabel } from '../../theme';
 import { BUSY, CHEVRON, StudioBase, isTea, studioStyles, xbDo, type Recipe } from './shared';
@@ -14,23 +15,23 @@ import { BUSY, CHEVRON, StudioBase, isTea, studioStyles, xbDo, type Recipe } fro
 /** Maintenance, step by step, in our own words. */
 const GUIDES: Array<{ title: string; when: string; steps: string[] }> = [
   {
-    title: 'Descale',
-    when: 'Every month or two, sooner with hard water, or when the machine asks.',
+    title: msg('Descale'),
+    when: msg('Every month or two, sooner with hard water, or when the machine asks.'),
     steps: [
-      'Mix descaler with water in the tank, as the descaler’s pack says.',
-      'Put a large jug under the brewer, without a dripper.',
-      'Start descaling from the machine’s own settings menu and let it run through.',
-      'Empty the tank, rinse it, fill it with clean water and run the rinse it asks for.',
+      msg('Mix descaler with water in the tank, as the descaler’s pack says.'),
+      msg('Put a large jug under the brewer, without a dripper.'),
+      msg('Start descaling from the machine’s own settings menu and let it run through.'),
+      msg('Empty the tank, rinse it, fill it with clean water and run the rinse it asks for.'),
     ],
   },
   {
-    title: 'Calibrate the scale',
-    when: 'When weights look off, or after moving the machine.',
+    title: msg('Calibrate the scale'),
+    when: msg('When weights look off, or after moving the machine.'),
     steps: [
-      'Clear the scale and set the machine on a level, steady surface.',
-      'Start scale calibration from the machine’s own settings menu.',
-      'When it asks, put the weight it names in the middle of the scale.',
-      'Wait for it to finish, take the weight off, and tare.',
+      msg('Clear the scale and set the machine on a level, steady surface.'),
+      msg('Start scale calibration from the machine’s own settings menu.'),
+      msg('When it asks, put the weight it names in the middle of the scale.'),
+      msg('Wait for it to finish, take the weight off, and tare.'),
     ],
   },
 ];
@@ -85,25 +86,25 @@ export class LuxFrameXBloomSettings extends StudioBase {
   private _connection() {
     const range = this._state('binary_sensor.in_range');
     return html`<section class="panel glass">
-      <h2>Connection</h2>
+      <h2>${t('Connection')}</h2>
       ${range
-        ? html`<div class="kv"><span>Bluetooth</span><span>${range.state === 'on' ? 'In range' : 'Out of range'}</span></div>`
+        ? html`<div class="kv"><span>Bluetooth</span><span>${range.state === 'on' ? t('In range') : t('Out of range')}</span></div>`
         : nothing}
-      ${this._switchRow('switch.connect', 'Stay connected', 'Keeps the Bluetooth link open between brews.')}
-      ${this._switchRow('switch.machine_control', 'Control from Home Assistant', 'Off leaves the machine to its own buttons.')}
-      ${this._selectRow('select.mode', 'Mode')}
-      ${this._selectRow('select.water_source', 'Water')}
-      ${this._selectRow('select.temperature_unit', 'Temperature')}
-      ${this._selectRow('select.weight_unit', 'Weight')}
+      ${this._switchRow('switch.connect', t('Stay connected'), t('Keeps the Bluetooth link open between brews.'))}
+      ${this._switchRow('switch.machine_control', t('Control from Home Assistant'), t('Off leaves the machine to its own buttons.'))}
+      ${this._selectRow('select.mode', t('Mode'))}
+      ${this._selectRow('select.water_source', t('Water'))}
+      ${this._selectRow('select.temperature_unit', t('Temperature'))}
+      ${this._selectRow('select.weight_unit', t('Weight'))}
       <div class="actions">
         ${this.entities['button.refresh_status']
-          ? html`<button class="pill glass" @click=${() => this._press('button.refresh_status')}>Refresh status</button>`
+          ? html`<button class="pill glass" @click=${() => this._press('button.refresh_status')}>${t('Refresh status')}</button>`
           : nothing}
         ${this.entities['button.ble_connect']
-          ? html`<button class="pill glass" @click=${() => this._press('button.ble_connect')}>Reconnect</button>`
+          ? html`<button class="pill glass" @click=${() => this._press('button.ble_connect')}>${t('Reconnect')}</button>`
           : nothing}
         ${this.entities['button.ble_disconnect']
-          ? html`<button class="pill glass risky" @click=${() => this._press('button.ble_disconnect')}>Disconnect</button>`
+          ? html`<button class="pill glass risky" @click=${() => this._press('button.ble_disconnect')}>${t('Disconnect')}</button>`
           : nothing}
       </div>
     </section>`;
@@ -114,18 +115,18 @@ export class LuxFrameXBloomSettings extends StudioBase {
     const recipes = (this.recipes ?? []).filter((r) => !isTea(r)).sort((a, b) => a.name.localeCompare(b.name));
     const busy = BUSY.includes(this._state('sensor.brew_status')?.state ?? '');
     return html`<section class="panel glass">
-      <h2>Easy slots</h2>
-      <p class="note top">The machine’s A, B and C buttons each brew a saved recipe, no phone needed. Pick a slot and a recipe to put there.</p>
-      <div class="chips gap-s" role="radiogroup" aria-label="Slot">
+      <h2>${t('Easy slots')}</h2>
+      <p class="note top">${t('The machine’s A, B and C buttons each brew a saved recipe, no phone needed. Pick a slot and a recipe to put there.')}</p>
+      <div class="chips gap-s" role="radiogroup" aria-label=${t('Slot')}>
         ${['A', 'B', 'C'].map(
           (slot) => html`<button class="chip slot ${this._slot === slot ? 'on' : ''}" role="radio" aria-checked=${this._slot === slot}
-            @click=${() => (this._slot = slot)}>Slot ${slot}</button>`,
+            @click=${() => (this._slot = slot)}>${t('Slot {slot}', { slot })}</button>`,
         )}
       </div>
       ${!this.recipes
-        ? html`<p class="note">Loading recipes…</p>`
+        ? html`<p class="note">${t('Loading recipes…')}</p>`
         : recipes.length
-          ? html`<ul class="options" role="radiogroup" aria-label="Recipe for slot ${this._slot}" data-no-swipe>
+          ? html`<ul class="options" role="radiogroup" aria-label=${t('Recipe for slot {slot}', { slot: this._slot })} data-no-swipe>
               ${recipes.map(
                 (r) => html`<li>
                   <button role="radio" aria-checked=${r.name === this._slotRecipe} class=${r.name === this._slotRecipe ? 'chosen' : ''}
@@ -135,10 +136,10 @@ export class LuxFrameXBloomSettings extends StudioBase {
                 </li>`,
               )}
             </ul>`
-          : html`<p class="note">No coffee recipes yet.</p>`}
+          : html`<p class="note">${t('No coffee recipes yet.')}</p>`}
       <div class="actions">
         <button class="pill on" ?disabled=${!this._slotRecipe || busy} @click=${() => this._write()}>
-          Write to slot ${this._slot}
+          ${t('Write to slot {slot}', { slot: this._slot })}
         </button>
       </div>
       ${this._message ? html`<p class="note" role="status">${this._message}</p>` : nothing}
@@ -149,12 +150,12 @@ export class LuxFrameXBloomSettings extends StudioBase {
     const slot = this._slot;
     const name = this._slotRecipe;
     if (!name) return;
-    this._message = `Writing “${name}” to slot ${slot}…`;
+    this._message = t('Writing “{name}” to slot {slot}…', { name, slot });
     try {
       await xbDo(this.hass, 'write_slot', { slot, recipe_name: name });
-      this._message = `Slot ${slot} now brews “${name}”.`;
+      this._message = t('Slot {slot} now brews “{name}”.', { slot, name });
     } catch (err) {
-      this._message = `Slot ${slot} wasn’t written: ${err instanceof Error ? err.message : err}`;
+      this._message = t('Slot {slot} wasn’t written: {error}', { slot, error: err instanceof Error ? err.message : String(err) });
     }
   }
 
@@ -164,18 +165,18 @@ export class LuxFrameXBloomSettings extends StudioBase {
     const chosen = archived ? this._chosen(archived) : undefined;
     const usable = archived && options.includes(chosen ?? '');
     return html`<section class="panel glass">
-      <h2>Recipes</h2>
+      <h2>${t('Recipes')}</h2>
       <div class="row">
-        <span>Recipes from xBloom<span class="sub muted">Fetches your recipes again from the xBloom cloud.</span></span>
+        <span>${t('Recipes from xBloom')}<span class="sub muted">${t('Fetches your recipes again from the xBloom cloud.')}</span></span>
         <button class="pill glass" ?disabled=${!this.entities['button.refresh_recipes']} @click=${() => {
           this._press('button.refresh_recipes');
           window.setTimeout(() => this._reload(), 1500);
-        }}>Refresh</button>
+        }}>${t('Refresh')}</button>
       </div>
       ${archived
-        ? html`<h3 class="gap">Archived</h3>
+        ? html`<h3 class="gap">${t('Archived')}</h3>
             ${options.length
-              ? html`<ul class="options" role="radiogroup" aria-label="Archived recipe" data-no-swipe>
+              ? html`<ul class="options" role="radiogroup" aria-label=${t('Archived recipe')} data-no-swipe>
                   ${options.map(
                     (o) => html`<li>
                       <button role="radio" aria-checked=${o === chosen} class=${o === chosen ? 'chosen' : ''}
@@ -190,27 +191,27 @@ export class LuxFrameXBloomSettings extends StudioBase {
                     @click=${() => {
                       this._press('button.restore_archived_recipe');
                       window.setTimeout(() => this._reload(), 1500);
-                    }}>Restore</button>
+                    }}>${t('Restore')}</button>
                 </div>`
-              : html`<p class="note">Nothing archived. Archive a recipe from its page to tuck it away here.</p>`}`
+              : html`<p class="note">${t('Nothing archived. Archive a recipe from its page to tuck it away here.')}</p>`}`
         : nothing}
     </section>`;
   }
 
   private _maintenance() {
     return html`<section class="panel glass">
-      <h2>Maintenance</h2>
+      <h2>${t('Maintenance')}</h2>
       ${GUIDES.map((g) => {
         const open = this._guide === g.title;
         return html`<div class="guide">
           <button class="guide-head" aria-expanded=${open} @click=${() => (this._guide = open ? undefined : g.title)}>
-            <span>${g.title}<span class="sub muted">${g.when}</span></span>
+            <span>${t(g.title)}<span class="sub muted">${t(g.when)}</span></span>
             <span class="turn ${open ? 'open' : ''}">${CHEVRON}</span>
           </button>
-          ${open ? html`<ol class="steps">${g.steps.map((s) => html`<li>${s}</li>`)}</ol>` : nothing}
+          ${open ? html`<ol class="steps">${g.steps.map((s) => html`<li>${t(s)}</li>`)}</ol>` : nothing}
         </div>`;
       })}
-      <p class="note">Both run from the machine itself; xBloom Studio can’t start them.</p>
+      <p class="note">${t('Both run from the machine itself; xBloom Studio can’t start them.')}</p>
     </section>`;
   }
 
@@ -228,19 +229,19 @@ export class LuxFrameXBloomSettings extends StudioBase {
     const installing = Boolean(update?.attributes.in_progress);
     if (!update && !device) return nothing;
     return html`<section class="panel glass">
-      <h2>Machine</h2>
-      ${device?.name_by_user || device?.name ? html`<div class="kv"><span>Name</span><span>${device.name_by_user || device.name}</span></div>` : nothing}
-      ${device?.model ? html`<div class="kv"><span>Model</span><span>${device.model}</span></div>` : nothing}
-      ${installed ? html`<div class="kv"><span>Firmware</span><span>${installed}</span></div>` : nothing}
-      ${available && latest ? html`<div class="kv"><span>Available</span><span>${latest}</span></div>` : nothing}
+      <h2>${t('Machine')}</h2>
+      ${device?.name_by_user || device?.name ? html`<div class="kv"><span>${t('Name')}</span><span>${device.name_by_user || device.name}</span></div>` : nothing}
+      ${device?.model ? html`<div class="kv"><span>${t('Model')}</span><span>${device.model}</span></div>` : nothing}
+      ${installed ? html`<div class="kv"><span>${t('Firmware')}</span><span>${installed}</span></div>` : nothing}
+      ${available && latest ? html`<div class="kv"><span>${t('Available')}</span><span>${latest}</span></div>` : nothing}
       ${update
         ? html`<div class="actions">
             ${available
               ? html`<button class="pill on" ?disabled=${installing} @click=${() =>
                   act(this.hass, 'update', 'install', { entity_id: update.entity_id })}>
-                  ${installing ? 'Installing…' : 'Install update'}
+                  ${installing ? t('Installing…') : t('Install update')}
                 </button>`
-              : html`<span class="muted">${update.state === 'off' ? 'Up to date' : 'Update status unknown'}</span>`}
+              : html`<span class="muted">${update.state === 'off' ? t('Up to date') : t('Update status unknown')}</span>`}
           </div>`
         : nothing}
     </section>`;

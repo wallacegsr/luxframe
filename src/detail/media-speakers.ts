@@ -1,7 +1,8 @@
 import { LitElement, css, html, nothing } from 'lit';
 import { act } from '../act';
 import { define } from '../define';
-import { openDetail } from '../entity';
+import { openDetail, stateLabel } from '../entity';
+import { locale, t } from '../i18n';
 import { icon } from '../icons';
 import { MEDIA, groupOf, isMusicAssistant, massTransfer, playerName, speakers, supports } from '../media';
 import { Pending, near } from '../pending';
@@ -14,7 +15,7 @@ const JOIN_HOLD_MS = 6000;
 function names(hass: HomeAssistant | undefined, ids: string[]): string {
   const list = ids.map((id) => (hass?.states[id] ? playerName(hass.states[id]) : id));
   try {
-    return new Intl.ListFormat(hass?.locale?.language, { type: 'conjunction' }).format(list);
+    return new Intl.ListFormat(locale(hass), { type: 'conjunction' }).format(list);
   } catch {
     return list.join(', ');
   }
@@ -22,20 +23,20 @@ function names(hass: HomeAssistant | undefined, ids: string[]): string {
 
 /** What a speaker is up to, in a few words. */
 function statusOf(hass: HomeAssistant | undefined, s: HassEntity, me: boolean, joined: boolean): string {
-  if (s.state === 'unavailable') return 'Unavailable';
-  if (s.state === 'off') return 'Off';
+  if (s.state === 'unavailable') return t('Unavailable');
+  if (s.state === 'off') return t('Off');
   const others = groupOf(s).filter((id) => id !== s.entity_id);
-  if (joined) return 'Playing along';
+  if (joined) return t('Playing along');
   const a = s.attributes;
   const what = [a.media_title, a.media_artist].filter(Boolean).join(' – ');
   const doing =
     s.state === 'playing' || s.state === 'paused'
-      ? [s.state === 'playing' ? 'Playing' : 'Paused', what].filter(Boolean).join(' · ')
+      ? [s.state === 'playing' ? t('Playing') : t('Paused'), what].filter(Boolean).join(' · ')
       : s.state === 'idle'
-        ? 'Idle'
-        : s.state.charAt(0).toUpperCase() + s.state.slice(1);
+        ? t('Idle')
+        : stateLabel(hass, s);
   if (!others.length) return doing;
-  return me ? `With ${names(hass, others)}` : `With ${names(hass, others)} · ${doing}`;
+  return me ? t('With {names}', { names: names(hass, others) }) : `${t('With {names}', { names: names(hass, others) })} · ${doing}`;
 }
 
 /**
@@ -110,25 +111,25 @@ export class LuxFrameMediaSpeakers extends LitElement {
                 class="check ${joined ? 'on' : ''}"
                 role="checkbox"
                 aria-checked=${joined}
-                aria-label="Play on ${name} too"
+                aria-label=${t('Play on {name} too', { name })}
                 ?disabled=${unavailable || !supports(s, MEDIA.GROUPING)}
                 @click=${() => this._toggle(id, joined)}
               >
                 ${joined ? icon('check', 20) : nothing}
               </button>`
           : nothing}
-        <button class="who" ?disabled=${me} aria-label=${me ? name : `Show ${name}`} @click=${() => openDetail(this, id)}>
+        <button class="who" ?disabled=${me} aria-label=${me ? name : t('Show {name}', { name })} @click=${() => openDetail(this, id)}>
           <span class="name">${name}</span>
           <span class="status">${statusOf(hass, s, me, joined)}</span>
         </button>
-        ${canMove ? html`<button class="chip move" @click=${() => this._move(id)}>Move here</button>` : nothing}
+        ${canMove ? html`<button class="chip move" @click=${() => this._move(id)}>${t('Move here')}</button>` : nothing}
       </div>
       ${showVolume
         ? html`<div class="volume">
             ${icon('speaker', 20)}
             <luxframe-slider
               filled
-              label="${name} volume"
+              label=${t('{name} volume', { name })}
               .value=${volume}
               .valueText=${`${volume}%`}
               @input=${(e: CustomEvent<number>) => volumes.hold(e.detail)}
@@ -156,7 +157,7 @@ export class LuxFrameMediaSpeakers extends LitElement {
         ${list.map((s) => this._renderRow(s, current, group))}
       </ul>
       ${supports(current, MEDIA.GROUPING) && list.length > 1
-        ? html`<p class="hint">Tick a speaker to play on it too.</p>`
+        ? html`<p class="hint">${t('Tick a speaker to play on it too.')}</p>`
         : nothing}
     `;
   }

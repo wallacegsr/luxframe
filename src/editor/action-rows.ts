@@ -1,6 +1,7 @@
 import { html, nothing } from 'lit';
 import { RUNS, canToggle, runOf, runs, serviceOf } from '../actions';
 import { domainOf } from '../entity';
+import { t } from '../i18n';
 import { findPage, pageRef } from '../nav';
 import type { HomeAssistant, PageConfig, TileAction } from '../types';
 import { pageLabel } from './layout';
@@ -51,16 +52,16 @@ export function actionRows(o: ActionRows) {
 
   const kinds: Array<Choice | false> = [
     { value: '', label: o.usual },
-    !!stateObj && { value: 'more-info', label: 'Opens its details' },
+    !!stateObj && { value: 'more-info', label: t('Opens its details') },
     (canToggle(stateObj) || kind === 'toggle') && {
       value: 'toggle',
-      label: domainOf(entity ?? '') === 'cover' ? 'Opens and closes it' : 'Turns it on and off',
+      label: domainOf(entity ?? '') === 'cover' ? t('Opens and closes it') : t('Turns it on and off'),
     },
-    { value: 'run', label: 'Runs something' },
-    pages.length > 1 && { value: 'page', label: 'Goes to a page' },
-    { value: 'assist', label: 'Asks Home Assistant' },
-    !!o.none && { value: 'none', label: 'Nothing' },
-    kind === 'yaml' && { value: 'yaml', label: 'Set in YAML' },
+    { value: 'run', label: t('Runs something') },
+    pages.length > 1 && { value: 'page', label: t('Goes to a page') },
+    { value: 'assist', label: t('Asks Home Assistant') },
+    !!o.none && { value: 'none', label: t('Nothing') },
+    kind === 'yaml' && { value: 'yaml', label: t('Set in YAML') },
   ];
   const choose = (value: string) => {
     if (value === 'yaml') return;
@@ -80,14 +81,14 @@ export function actionRows(o: ActionRows) {
   return html`
     ${selectRow(o.label, kinds.filter((k): k is Choice => !!k), kind, choose, kind === 'yaml' ? (serviceOf(action!) ?? action!.action) : undefined)}
     ${kind === 'run'
-      ? entityRow(hass, 'Runs', action && !o.choosing ? runOf(action) : undefined, RUNS, 'Choose…', (id) =>
+      ? entityRow(hass, t('Runs'), action && !o.choosing ? runOf(action) : undefined, RUNS, t('Choose…'), (id) =>
           id ? done({ ...runs(id), ...confirmation }) : undefined)
       : nothing}
     ${kind === 'page'
       ? selectRow(
-          'Page',
+          t('Page'),
           [
-            ...(at < 0 || o.choosing ? [{ value: '', label: action?.page !== undefined && !o.choosing ? `${action.page} (not found)` : 'Choose…' }] : []),
+            ...(at < 0 || o.choosing ? [{ value: '', label: action?.page !== undefined && !o.choosing ? t('{page} (not found)', { page: action.page }) : t('Choose…') }] : []),
             ...pages.map(({ page, i }, n) => ({ value: String(n), label: pageLabel(page, i) })),
           ],
           at < 0 || o.choosing ? '' : String(at),
@@ -95,7 +96,7 @@ export function actionRows(o: ActionRows) {
         )
       : nothing}
     ${asks
-      ? switchRow(`Ask first`, !!action?.confirmation, (on) => {
+      ? switchRow(t('Ask first'), !!action?.confirmation, (on) => {
           const { confirmation: _, ...rest } = action!;
           o.set(on ? { ...rest, confirmation: true } : rest);
         })

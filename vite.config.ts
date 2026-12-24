@@ -2,6 +2,7 @@ import { execSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { defineConfig } from 'vitest/config';
 import { compact } from './build/compact-templates.ts';
+import { languages } from './build/languages.ts';
 
 const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8'));
 
@@ -17,7 +18,7 @@ function commit(): string {
 }
 
 export default defineConfig({
-  plugins: [compact()],
+  plugins: [compact(), languages()],
   define: {
     __LF_VERSION__: JSON.stringify(pkg.version),
     __LF_COMMIT__: JSON.stringify(commit()),

@@ -2,6 +2,7 @@ import { LitElement, css, html, nothing } from 'lit';
 import { act } from '../act';
 import { define } from '../define';
 import { stateLabel } from '../entity';
+import { t } from '../i18n';
 import { icon } from '../icons';
 import type { HassEntity, HomeAssistant } from '../types';
 import { detailStyles } from './styles';
@@ -72,7 +73,7 @@ export class LuxFrameVacuumDetail extends LitElement {
     return html`
       <div class="status" aria-live="polite">
         ${stateLabel(this.hass, s)}
-        ${battery !== undefined ? html`<span class="muted">· ${Math.round(battery)}% battery</span>` : nothing}
+        ${battery !== undefined ? html`<span class="muted">· ${t('{n}% battery', { n: Math.round(battery) })}</span>` : nothing}
       </div>
       <div class="layout">
         <div class="orb glass ${isCleaning(s) ? 'on spin' : ''}" aria-hidden="true">
@@ -83,28 +84,28 @@ export class LuxFrameVacuumDetail extends LitElement {
         </div>
         <div class="side">
           <button class="pill on" ?disabled=${unavailable} @click=${() => startOrPause(this.hass, s)}>
-            ${icon(cleaning ? 'pause' : 'play', 22)} ${cleaning ? 'Pause' : s.state === 'paused' ? 'Resume' : 'Start cleaning'}
+            ${icon(cleaning ? 'pause' : 'play', 22)} ${cleaning ? t('Pause') : s.state === 'paused' ? t('Resume') : t('Start cleaning')}
           </button>
           ${features & RETURN_HOME
             ? html`<button class="pill glass" ?disabled=${unavailable || s.state === 'docked'}
-                @click=${() => this._call('return_to_base')}>${icon('dock', 22)} Return to dock</button>`
+                @click=${() => this._call('return_to_base')}>${icon('dock', 22)} ${t('Return to dock')}</button>`
             : nothing}
           <div class="row">
             ${features & STOP && isCleaning(s)
-              ? html`<button class="chip" @click=${() => this._call('stop')}>${icon('stop', 20)} Stop</button>`
+              ? html`<button class="chip" @click=${() => this._call('stop')}>${icon('stop', 20)} ${t('Stop')}</button>`
               : nothing}
             ${features & CLEAN_SPOT
               ? html`<button class="chip" ?disabled=${unavailable} @click=${() => this._call('clean_spot')}>
-                  ${icon('target', 20)} Spot clean</button>`
+                  ${icon('target', 20)} ${t('Spot clean')}</button>`
               : nothing}
             ${features & LOCATE
               ? html`<button class="chip" ?disabled=${unavailable} @click=${() => this._call('locate')}>
-                  ${icon('speaker', 20)} Locate</button>`
+                  ${icon('speaker', 20)} ${t('Locate')}</button>`
               : nothing}
           </div>
           ${features & FAN_SPEED && speeds.length
-            ? html`<h3>Suction</h3>
-                <div class="row" role="group" aria-label="Suction">
+            ? html`<h3>${t('Suction')}</h3>
+                <div class="row" role="group" aria-label=${t('Suction')}>
                   ${speeds.map(
                     (speed) => html`<button class="chip ${s.attributes.fan_speed === speed ? 'on' : ''}"
                       aria-pressed=${s.attributes.fan_speed === speed}

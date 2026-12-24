@@ -1,6 +1,8 @@
 import { LitElement, css, html, nothing } from 'lit';
 import { alertOf, alertWhen } from '../alerts';
 import { hasTitleBar } from '../badges';
+import { NAMES, known, labeled, lower, msg, t, tn } from '../i18n';
+import { shortTime } from '../time';
 import { dockKind, dockLabel, dockOf, normalizeDock } from '../quick/dock';
 import { MAX_PINNED } from '../quick/panel';
 import { define } from '../define';
@@ -37,72 +39,64 @@ import './photo-settings';
 import type { PhotoSettings } from './photo-settings';
 
 const THEMES: Array<{ value: NonNullable<LuxFrameConfig['theme']>; label: string }> = [
-  { value: 'auto', label: 'Auto' },
-  { value: 'light', label: 'Light' },
-  { value: 'dark', label: 'Dark' },
-  { value: 'ha', label: 'HA theme' },
+  { value: 'auto', label: msg('Auto') },
+  { value: 'light', label: msg('Light|theme') },
+  { value: 'dark', label: msg('Dark') },
+  { value: 'ha', label: msg('HA theme') },
 ];
 
 const NAVIGATION: Array<{ value: NonNullable<LuxFrameConfig['navigation']>; label: string }> = [
-  { value: 'dots', label: 'Dots' },
-  { value: 'bar', label: 'A bar of every page' },
-  { value: 'icons', label: 'A bar of icons alone' },
+  { value: 'dots', label: msg('Dots') },
+  { value: 'bar', label: msg('A bar of every page') },
+  { value: 'icons', label: msg('A bar of icons alone') },
 ];
 
 const TILE_STYLES: Array<{ value: NonNullable<LuxFrameConfig['tile_style']>; label: string }> = [
-  { value: 'center', label: 'Centered' },
-  { value: 'corner', label: 'Icon in the corner' },
-  { value: 'state', label: 'Large state' },
+  { value: 'center', label: msg('Centered') },
+  { value: 'corner', label: msg('Icon in the corner') },
+  { value: 'state', label: msg('Large state') },
 ];
 
 const MEDIA_STYLES: Array<{ value: NonNullable<LuxFrameConfig['media_style']>; label: string }> = [
-  { value: 'standard', label: 'Artwork' },
-  { value: 'cassette', label: 'Cassette' },
+  { value: 'standard', label: msg('Artwork') },
+  { value: 'cassette', label: msg('Cassette') },
 ];
 
 /** Corner radii in px; unset follows the theme. */
 const CORNERS: Array<{ value: number | undefined; label: string }> = [
-  { value: undefined, label: 'From theme' },
-  { value: 0, label: 'Square' },
-  { value: 10, label: 'Slight' },
-  { value: 22, label: 'Rounded' },
-  { value: 32, label: 'Round' },
+  { value: undefined, label: msg('From theme') },
+  { value: 0, label: msg('Square') },
+  { value: 10, label: msg('Slight') },
+  { value: 22, label: msg('Rounded') },
+  { value: 32, label: msg('Round') },
 ];
 
 /** Seconds without a touch before going back to the start page; 0 stays put. */
-const HOME_AFTER: Array<{ value: number; label: string }> = [
-  { value: 0, label: 'Never' },
-  { value: 30, label: '30 sec' },
-  { value: 60, label: '1 min' },
-  { value: 120, label: '2 min' },
-  { value: 300, label: '5 min' },
-  { value: 600, label: '10 min' },
-  { value: 1800, label: '30 min' },
-];
+const HOME_AFTER = [0, 30, 60, 120, 300, 600, 1800];
 const DEFAULT_HOME_AFTER = 120;
 
 /** Accent colors to choose from; unset is the theme's own. */
 const ACCENTS: Array<{ value: string; label: string }> = [
-  { value: '#ff9f0a', label: 'Orange' },
-  { value: '#ffd60a', label: 'Yellow' },
-  { value: '#30d158', label: 'Green' },
-  { value: '#64d2ff', label: 'Teal' },
-  { value: '#0a84ff', label: 'Blue' },
-  { value: '#bf5af2', label: 'Purple' },
-  { value: '#ff375f', label: 'Pink' },
+  { value: '#ff9f0a', label: msg('Orange') },
+  { value: '#ffd60a', label: msg('Yellow') },
+  { value: '#30d158', label: msg('Green') },
+  { value: '#64d2ff', label: msg('Teal') },
+  { value: '#0a84ff', label: msg('Blue') },
+  { value: '#bf5af2', label: msg('Purple') },
+  { value: '#ff375f', label: msg('Pink') },
 ];
 
 /** The sheet's sections, one showing at a time. */
 export type CustomizeSection = 'page' | 'pages' | 'quick' | 'look' | 'alerts' | 'locks' | 'tablet';
 
 const SECTIONS: Array<{ id: CustomizeSection; label: string; icon: IconName }> = [
-  { id: 'page', label: 'This page', icon: 'grid' },
-  { id: 'pages', label: 'Pages', icon: 'list' },
-  { id: 'quick', label: 'Quick panel', icon: 'dock' },
-  { id: 'look', label: 'Look', icon: 'sliders' },
-  { id: 'alerts', label: 'Alerts', icon: 'shield-alert' },
-  { id: 'locks', label: 'Locks', icon: 'lock' },
-  { id: 'tablet', label: 'This tablet', icon: 'refresh' },
+  { id: 'page', label: msg('This page'), icon: 'grid' },
+  { id: 'pages', label: msg('Pages'), icon: 'list' },
+  { id: 'quick', label: msg('Quick panel'), icon: 'dock' },
+  { id: 'look', label: msg('Look'), icon: 'sliders' },
+  { id: 'alerts', label: msg('Alerts'), icon: 'shield-alert' },
+  { id: 'locks', label: msg('Locks'), icon: 'lock' },
+  { id: 'tablet', label: msg('This tablet'), icon: 'refresh' },
 ];
 
 /**
@@ -128,11 +122,6 @@ interface Drag {
 const grip = html`<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none"
   stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 8h14M5 12h14M5 16h14" /></svg>`;
 
-/** "90" → "90 sec", "150" → "2.5 min": a value set in YAML that isn't a chip. */
-function secondsLabel(s: number): string {
-  return s < 60 ? `${s} sec` : `${Math.round((s / 60) * 10) / 10} min`;
-}
-
 /**
  * The frame's settings while editing: the current grid page's columns and
  * rows; the pages, with their names, which show and in what order; suggested
@@ -142,10 +131,10 @@ function secondsLabel(s: number): string {
  */
 /** What a dock item opens, as its list row says. */
 const DOCK_KINDS: Record<string, string> = {
-  media: 'What\u2019s playing',
-  entity: 'Controls',
-  card: 'Home Assistant card',
-  tile: 'LuxFrame tile',
+  media: msg('What’s playing'),
+  entity: msg('Controls'),
+  card: msg('Home Assistant card'),
+  tile: msg('LuxFrame tile'),
 };
 
 export class LuxFrameCustomize extends LitElement {
@@ -294,7 +283,7 @@ export class LuxFrameCustomize extends LitElement {
     const move = (by: number) => (list === 'pages' ? this._movePage(index, by) : this._moveDock(index, by));
     return html`<button
       class="grip"
-      aria-label="Move ${label}. Drag, or use the up and down arrow keys."
+      aria-label=${t('Move {label}. Drag, or use the up and down arrow keys.', { label })}
       ?disabled=${count < 2}
       @pointerdown=${(e: PointerEvent) => this._grab(e, list, index, count)}
       @pointermove=${this._dragMove}
@@ -354,15 +343,15 @@ export class LuxFrameCustomize extends LitElement {
     max: number,
     set: (v: number) => void,
     format: (v: number) => string = String,
-    words: [string, string] = ['Fewer', 'More'],
+    words: [string, string] = [msg('Fewer {what}'), msg('More {what}')],
   ) {
     return html`
       <div class="line">
         <span class="line-text">${label}</span>
         <div class="stepper" role="group" aria-label=${label}>
-          <button aria-label="${words[0]} ${label.toLowerCase()}" ?disabled=${value <= min} @click=${() => set(value - 1)}>−</button>
+          <button aria-label=${t(words[0], { what: lower(label) })} ?disabled=${value <= min} @click=${() => set(value - 1)}>−</button>
           <output>${format(value)}</output>
-          <button aria-label="${words[1]} ${label.toLowerCase()}" ?disabled=${value >= max} @click=${() => set(value + 1)}>+</button>
+          <button aria-label=${t(words[1], { what: lower(label) })} ?disabled=${value >= max} @click=${() => set(value + 1)}>+</button>
         </div>
       </div>
     `;
@@ -384,7 +373,7 @@ export class LuxFrameCustomize extends LitElement {
 
   /** A section's parts, as a segmented control across its top. */
   private _segments<T extends string>(section: CustomizeSection, parts: ReadonlyArray<{ id: T; label: string }>, shown: T) {
-    return html`<div class="seg" role="tablist" aria-label="Part">
+    return html`<div class="seg" role="tablist" aria-label=${t('Part')}>
       ${parts.map(
         (p) => html`<button role="tab" class=${shown === p.id ? 'on' : ''} aria-selected=${shown === p.id}
           @click=${() => {
@@ -406,29 +395,29 @@ export class LuxFrameCustomize extends LitElement {
     const titled = page.title !== '';
     return html`
       <div class="group">
-        ${this._switch('Title', titled, (on) => set({ title: on ? undefined : '' }))}
-        ${this._switch('Glow when ready', page.glow !== false, (on) => set({ glow: on ? undefined : false }))}
-        ${this._entityRow('Beans are in', page.beans_loaded, ['input_boolean', 'switch', 'binary_sensor'],
-          'Not tracked', (id) => set({ beans_loaded: id }))}
+        ${this._switch(t('Title'), titled, (on) => set({ title: on ? undefined : '' }))}
+        ${this._switch(t('Glow when ready'), page.glow !== false, (on) => set({ glow: on ? undefined : false }))}
+        ${this._entityRow(t('Beans are in'), page.beans_loaded, ['input_boolean', 'switch', 'binary_sensor'],
+          t('Not tracked'), (id) => set({ beans_loaded: id }))}
       </div>
-      <h3>Brew and Manual cards</h3>
+      <h3>${t('Brew and Manual cards')}</h3>
       <div class="group">
-        ${this._stepper('Columns', page.columns ?? 6, 1, 12, (columns) => set({ columns }))}
-        ${this._stepper('Columns upright', page.portrait_columns ?? 2, 1, 8, (v) => set({ portrait_columns: v }))}
-        ${this._stepper('Rows', rows, 1, 8, (v) => set({ rows: v }))}
-        ${this._stepper('Rows upright', page.portrait_rows ?? rows + 2, 1, 10, (v) => set({ portrait_rows: v }))}
-        ${this._stepper('Size', size, 5, 20, (v) => set({ scale: v === 10 ? undefined : v / 10 }), (v) => `${v * 10}%`, [
-          'Smaller',
-          'Larger',
+        ${this._stepper(t('Columns'), page.columns ?? 6, 1, 12, (columns) => set({ columns }))}
+        ${this._stepper(t('Columns upright'), page.portrait_columns ?? 2, 1, 8, (v) => set({ portrait_columns: v }))}
+        ${this._stepper(t('Rows'), rows, 1, 8, (v) => set({ rows: v }))}
+        ${this._stepper(t('Rows upright'), page.portrait_rows ?? rows + 2, 1, 10, (v) => set({ portrait_rows: v }))}
+        ${this._stepper(t('Size'), size, 5, 20, (v) => set({ scale: v === 10 ? undefined : v / 10 }), (v) => `${v * 10}%`, [
+          msg('Smaller {what}'),
+          msg('Larger {what}'),
         ])}
         ${laidOut
           ? html`<div class="line">
-              <span class="line-text">Cards<span class="sub">Moved or resized</span></span>
-              <button class="chip" @click=${() => set({ brew: undefined, manual: undefined })}>Reset</button>
+              <span class="line-text">${t('Cards')}<span class="sub">${t('Moved or resized')}</span></span>
+              <button class="chip" @click=${() => set({ brew: undefined, manual: undefined })}>${t('Reset')}</button>
             </div>`
           : nothing}
       </div>
-      <p class="muted foot">Hold a card on the Brew or Manual tab to move or resize it.</p>
+      <p class="muted foot">${t('Hold a card on the Brew or Manual tab to move or resize it.')}</p>
     `;
   }
 
@@ -443,16 +432,16 @@ export class LuxFrameCustomize extends LitElement {
     const style = own.badge_style ?? fallback.badge_style;
     return html`
       ${this._select(
-        'Badges sit',
+        t('Badges sit'),
         [
-          { value: 'left', label: 'Left' },
-          { value: 'center', label: 'Center' },
-          { value: 'right', label: 'Right' },
+          { value: 'left', label: t('Left') },
+          { value: 'center', label: t('Center') },
+          { value: 'right', label: t('Right') },
         ],
         align,
         (a) => set({ ...own, badge_align: a as BadgeLook['badge_align'] }),
       )}
-      ${this._switch('Badge background', style === 'pill', (on) => set({ ...own, badge_style: on ? 'pill' : 'plain' }))}
+      ${this._switch(t('Badge background'), style === 'pill', (on) => set({ ...own, badge_style: on ? 'pill' : 'plain' }))}
     `;
   }
 
@@ -466,25 +455,25 @@ export class LuxFrameCustomize extends LitElement {
     const page = this.config!.pages[this.page];
     if (!page || !hasPageBar(this.config)) return nothing;
     const shown = page.in_bar !== false;
-    return html`<h3>In the page bar</h3>
+    return html`<h3>${t('In the page bar')}</h3>
       <div class="group">
-        ${this._switch('Show it in the page bar', shown, (on) => this._setPage(this.page, { in_bar: on ? undefined : false }, true),
-          shown ? undefined : 'Still a swipe away')}
+        ${this._switch(t('Show it in the page bar'), shown, (on) => this._setPage(this.page, { in_bar: on ? undefined : false }, true),
+          shown ? undefined : t('Still a swipe away'))}
         ${shown
           ? html`<label class="line tall">
-          <span class="line-text">Name<span class="sub">Shown only in the bar, so the page can stay untitled</span></span>
+          <span class="line-text">${t('Name')}<span class="sub">${t('Shown only in the bar, so the page can stay untitled')}</span></span>
           <input
             type="text"
-            placeholder=${pageBarText({ ...page, bar_name: undefined } as PageConfig) || 'None, the icon alone'}
+            placeholder=${pageBarText({ ...page, bar_name: undefined } as PageConfig) || t('None, the icon alone')}
             .value=${page.bar_name ?? ''}
             @change=${(e: Event) => this._setPage(this.page, { bar_name: (e.target as HTMLInputElement).value.trim() || undefined })}
           />
         </label>
         <div class="line tall">
-          <span class="line-text">Icon<span class="sub">Type part of a name, such as sofa, or an icon file\u2019s address</span></span>
+          <span class="line-text">${t('Icon')}<span class="sub">${t('Type part of a name, such as sofa, or an icon file’s address')}</span></span>
           <luxframe-icon-input
             .hass=${this.hass}
-            placeholder="For its kind of page"
+            placeholder=${t('For its kind of page')}
             .value=${page.icon}
             @icon-change=${(e: CustomEvent<string>) => this._setPage(this.page, { icon: e.detail || undefined })}
           ></luxframe-icon-input>
@@ -495,26 +484,26 @@ export class LuxFrameCustomize extends LitElement {
 
   /** A page's own wallpaper, behind it alone and sliding with it. */
   private _renderWallpaper(page: PageConfig) {
-    return html`<h3>Wallpaper</h3>
+    return html`<h3>${t('Wallpaper')}</h3>
       <div class="group">
         <div class="line tall">
           <luxframe-image-input
             .hass=${this.hass}
             css
             .value=${page.background}
-            label="Behind this page"
-            placeholder="The same as every page"
+            label=${t('Behind this page')}
+            placeholder=${t('The same as every page')}
             @image-change=${(e: CustomEvent<string>) => this._setPage(this.page, { background: e.detail || undefined })}
           ></luxframe-image-input>
         </div>
       </div>
-      <p class="muted foot">It slides with the page, and the glass takes its color. A picture, or any CSS background.</p>
+      <p class="muted foot">${t('It slides with the page, and the glass takes its color. A picture, or any CSS background.')}</p>
       ${this._renderBackgrounds(page.backgrounds, (backgrounds) => this._setPage(this.page, { backgrounds }))}`;
   }
 
   /** Wallpapers that follow the house: each shown while its condition is met, the first met winning. */
   private _renderBackgrounds(rules: BackgroundRule[] | undefined, set: (rules: BackgroundRule[] | undefined) => void) {
-    return html`<h3>Wallpapers that follow the house</h3>
+    return html`<h3>${t('Wallpapers that follow the house')}</h3>
       <luxframe-picture-rules
         .hass=${this.hass}
         key="background"
@@ -523,8 +512,7 @@ export class LuxFrameCustomize extends LitElement {
         @rules-change=${(e: CustomEvent<BackgroundRule[] | undefined>) => set(e.detail)}
       ></luxframe-picture-rules>
       <p class="muted foot">
-        While one’s condition is met, it shows instead: one for the night, for cozy mode, or for Christmas. The first in
-        the list wins.
+        ${t('While one’s condition is met, it shows instead: one for the night, for cozy mode, or for Christmas. The first in the list wins.')}
       </p>`;
   }
 
@@ -533,17 +521,17 @@ export class LuxFrameCustomize extends LitElement {
     const named = page.area ?? page.title;
     const theirs = named ? findArea(this.hass, named)?.picture : undefined;
     const shown = page.banner !== false;
-    return html`<h3>Picture</h3>
+    return html`<h3>${t('Picture')}</h3>
       <div class="group">
-        ${this._switch('A picture across the top', shown, (on) => this._setPage(this.page, { banner: on ? undefined : false }, true),
-          shown ? undefined : 'Just the title')}
+        ${this._switch(t('A picture across the top'), shown, (on) => this._setPage(this.page, { banner: on ? undefined : false }, true),
+          shown ? undefined : t('Just the title'))}
         ${shown
           ? html`<div class="line tall">
                 <luxframe-image-input
                   .hass=${this.hass}
                   .value=${page.image}
-                  label="Picture"
-                  placeholder=${theirs ? 'The area\u2019s picture in Home Assistant' : 'None'}
+                  label=${t('Picture')}
+                  placeholder=${theirs ? t('The area’s picture in Home Assistant') : t('None')}
                   @image-change=${(e: CustomEvent<string>) => this._setPage(this.page, { image: e.detail || undefined })}
                 ></luxframe-image-input>
               </div>
@@ -552,8 +540,8 @@ export class LuxFrameCustomize extends LitElement {
                     <luxframe-image-input
                       .hass=${this.hass}
                       .value=${page.image_off}
-                      label="When its lights are off"
-                      placeholder="The picture, dimmed"
+                      label=${t('When its lights are off')}
+                      placeholder=${t('The picture, dimmed')}
                       @image-change=${(e: CustomEvent<string>) => this._setPage(this.page, { image_off: e.detail || undefined })}
                     ></luxframe-image-input>
                   </div>`
@@ -563,19 +551,18 @@ export class LuxFrameCustomize extends LitElement {
       ${shown
         ? html`<p class="muted foot">
             ${theirs
-              ? 'Without one here, the page shows the picture set for its area in Home Assistant\u2019s settings.'
-              : 'Or give the area a picture in Home Assistant\u2019s area settings, and its page and tiles show it.'}
-            The title and badges sit over it.
+              ? t('Without one here, the page shows the picture set for its area in Home Assistant’s settings.')
+              : t('Or give the area a picture in Home Assistant’s area settings, and its page and tiles show it.')}
+            ${t('The title and badges sit over it.')}
           </p>
-          <h3>Pictures that follow the house</h3>
+          <h3>${t('Pictures that follow the house')}</h3>
           <luxframe-picture-rules
             .hass=${this.hass}
             .rules=${page.images}
             @rules-change=${(e: CustomEvent<RoomPageConfig['images']>) => this._setPage(this.page, { images: e.detail })}
           ></luxframe-picture-rules>
           <p class="muted foot">
-            While one’s condition is met, its picture shows instead: one for cozy mode, for the evening, or for Christmas.
-            The first in the list wins.
+            ${t('While one’s condition is met, its picture shows instead: one for cozy mode, for the evening, or for Christmas. The first in the list wins.')}
           </p>`
         : nothing}`;
   }
@@ -590,7 +577,7 @@ export class LuxFrameCustomize extends LitElement {
       const key = page.type === 'night' ? 'weather' : 'entity';
       const value = page.type === 'night' ? (page as NightPageConfig).weather : (page as WeatherPageConfig).entity;
       return html`<div class="group">
-        ${this._entityRow('Weather from', value, ['weather'], page.type === 'night' ? 'None' : 'The first one found',
+        ${this._entityRow(t('Weather from'), value, ['weather'], page.type === 'night' ? t('None') : t('The first one found'),
           (id) => this._setPage(this.page, { [key]: id } as Partial<GridPageConfig>))}
       </div>
       ${page.type === 'weather' ? this._renderWallpaper(page) : nothing}`;
@@ -608,35 +595,35 @@ export class LuxFrameCustomize extends LitElement {
     const ownLook = look.badge_align !== undefined || look.badge_style !== undefined;
     return html`
       ${grid
-        ? html`<h3>Grid</h3>
+        ? html`<h3>${t('Grid|layout')}</h3>
             <div class="group">
-              ${this._stepper('Columns', page.columns ?? 4, 1, 8, (columns) => this._setPage(this.page, { columns }))}
-              ${this._stepper('Rows', rows, 1, 8, (v) => this._setPage(this.page, { rows: v }))}
-              ${this._stepper('Rows upright', page.portrait_rows ?? rows + 2, 1, 10, (v) =>
+              ${this._stepper(t('Columns'), page.columns ?? 4, 1, 8, (columns) => this._setPage(this.page, { columns }))}
+              ${this._stepper(t('Rows'), rows, 1, 8, (v) => this._setPage(this.page, { rows: v }))}
+              ${this._stepper(t('Rows upright'), page.portrait_rows ?? rows + 2, 1, 10, (v) =>
                 this._setPage(this.page, { portrait_rows: v }),
               )}
             </div>`
         : nothing}
       ${page.type === 'cameras'
-        ? html`<h3>Cameras</h3>
+        ? html`<h3>${t('Cameras')}</h3>
             <div class="group">
-              ${this._switch('Live video', !!page.live, (live) => this._setPage(this.page, { live }), LIVE_NOTE)}
+              ${this._switch(t('Live video'), !!page.live, (live) => this._setPage(this.page, { live }), t(LIVE_NOTE))}
             </div>`
         : nothing}
       ${titled
-        ? html`<h3>Badges</h3>
+        ? html`<h3>${t('Badges')}</h3>
             <div class="group">
               ${this._badgeLook(look, this._frameLook, (l) => this._setPage(this.page, l))}
               ${ownLook
                 ? html`<div class="line">
-                    <span class="line-text">This page has its own badge look</span>
+                    <span class="line-text">${t('This page has its own badge look')}</span>
                     <button class="chip"
                       @click=${() => this._setPage(this.page, { badge_align: undefined, badge_style: undefined })}>
-                      Same as every page</button>
+                      ${t('Same as every page')}</button>
                   </div>`
                 : nothing}
             </div>
-            ${ownLook ? nothing : html`<p class="muted foot">The same as every page, until you change it here.</p>`}`
+            ${ownLook ? nothing : html`<p class="muted foot">${t('The same as every page, until you change it here.')}</p>`}`
         : nothing}
       ${page.type === 'room' ? this._renderBanner(page as RoomPageConfig) : nothing}
       ${this._renderWallpaper(page)}
@@ -652,20 +639,21 @@ export class LuxFrameCustomize extends LitElement {
     );
     const suggestions = suggestPages(this.hass, pages);
     const homeAfter = this.config!.home_after ?? DEFAULT_HOME_AFTER;
-    const afters = HOME_AFTER.map((h) => ({ value: String(h.value), label: h.label }));
-    if (!HOME_AFTER.some((h) => h.value === homeAfter)) afters.push({ value: String(homeAfter), label: secondsLabel(homeAfter) });
+    const afters = HOME_AFTER.map((s) => ({ value: String(s), label: s ? shortTime(s) : t('Never') }));
+    if (!HOME_AFTER.includes(homeAfter)) afters.push({ value: String(homeAfter), label: shortTime(homeAfter) });
     return html`
       <ul class="list group rows ${this._settling ? 'settling' : ''}">
         ${pages.map((page, i) => {
           const home = i === homeIndex;
           const label = pageLabel(page, i);
           const status = [
-            page.hidden ? 'Hidden' : i === this.page ? 'Showing now' : '',
-            home ? 'Start page' : '',
+            page.hidden ? t('Hidden') : i === this.page ? t('Showing now') : '',
+            home ? t('Start page') : '',
           ]
             .filter(Boolean)
             .join(' · ');
-          const fallback = TITLE_DEFAULTS[page.type];
+          const usual = TITLE_DEFAULTS[page.type];
+          const fallback = usual && t(usual);
           const open = this._menu === i;
           const lastShown = !page.hidden && shown <= 1;
           return html`<li class="item page ${page.hidden ? 'hidden' : ''} ${this._drag?.list === 'pages' && this._drag.from === i ? 'dragging' : ''}"
@@ -679,54 +667,54 @@ export class LuxFrameCustomize extends LitElement {
                       type="text"
                       class="title"
                       data-page=${i}
-                      aria-label="Name of page ${i + 1}, ${kindLabel(page)}"
-                      placeholder=${fallback || (page.type === 'grid' ? 'Add a title' : kindLabel(page))}
+                      aria-label=${t('Name of page {n}, {kind}', { n: i + 1, kind: kindLabel(page) })}
+                      placeholder=${fallback || (page.type === 'grid' ? t('Add a title') : kindLabel(page))}
                       .value=${(page as { title?: string }).title ?? ''}
                       @change=${(e: Event) => this._rename(i, e.target as HTMLInputElement)}
                     />
                     <div class="sub">${[kindLabel(page), status].filter(Boolean).join(' · ')}</div>`}
             </span>
-            <button class="round small plain more" aria-label="More for ${label}" aria-expanded=${open}
+            <button class="round small plain more" aria-label=${t('More for {label}', { label })} aria-expanded=${open}
               @click=${() => (this._menu = open ? undefined : i)}>⋯</button>
             ${open
               ? html`<div class="row menu" role="group" aria-label="${label}">
                   <button class="chip" ?disabled=${home || !!page.hidden} @click=${() => this._setHome(i)}>
-                    ${home ? 'Start page' : 'Start here'}
+                    ${home ? t('Start page') : t('Start here')}
                   </button>
                   <button class="chip" ?disabled=${lastShown}
                     @click=${() => this._setPage(i, { hidden: !page.hidden, ...(page.hidden ? {} : { home: undefined }) })}>
-                    ${page.hidden ? 'Show' : 'Hide'}
+                    ${page.hidden ? t('Show') : t('Hide')}
                   </button>
                   <button class="chip danger" ?disabled=${pages.length <= 1 || lastShown}
-                    @click=${() => ((this._menu = undefined), this._removePage(i))}>Delete</button>
+                    @click=${() => ((this._menu = undefined), this._removePage(i))}>${t('Delete')}</button>
                 </div>`
               : nothing}
           </li>`;
         })}
       </ul>
-      <h3>Add a page</h3>
-      <div class="row" role="group" aria-label="Add a page">
+      <h3>${t('Add a page')}</h3>
+      <div class="row" role="group" aria-label=${t('Add a page')}>
         ${PAGE_KINDS.filter((k) => k.blank).map(
           (k) => html`<button class="chip" @click=${() => this._addPage(k.blank!)}>
-            ${k.type === 'grid' ? 'Blank' : k.label}
+            ${k.type === 'grid' ? t('Blank') : t(k.label)}
           </button>`,
         )}
         ${suggestions.length
           ? html`<button class="chip" @click=${() => this._setPages([...pages, ...suggestions])}>
-              ${suggestions.length} ${suggestions.length === 1 ? 'room' : 'rooms'} from Home Assistant
+              ${tn('{n} room from Home Assistant', '{n} rooms from Home Assistant', suggestions.length)}
             </button>`
           : nothing}
       </div>
-      <h3>Moving between pages</h3>
+      <h3>${t('Moving between pages')}</h3>
       <div class="group">
-        ${this._select('Shown along the bottom', NAVIGATION, this.config!.navigation ?? 'dots', (v) =>
+        ${this._select(t('Shown along the bottom'), labeled(NAVIGATION), this.config!.navigation ?? 'dots', (v) =>
           this._set({ navigation: v === 'dots' ? undefined : (v as LuxFrameConfig['navigation']) }),
-          'Pages also change with a swipe')}
+          t('Pages also change with a swipe'))}
       </div>
-      <h3>When nobody’s touching it</h3>
+      <h3>${t('When nobody’s touching it')}</h3>
       <div class="group">
-        ${this._select('Back to the start page', afters, String(homeAfter), (v) =>
-          this._set({ home_after: Number(v) === DEFAULT_HOME_AFTER ? undefined : Number(v) }), 'After this long without a touch')}
+        ${this._select(t('Back to the start page'), afters, String(homeAfter), (v) =>
+          this._set({ home_after: Number(v) === DEFAULT_HOME_AFTER ? undefined : Number(v) }), t('After this long without a touch'))}
       </div>
     `;
   }
@@ -737,41 +725,43 @@ export class LuxFrameCustomize extends LitElement {
     const locked = this.config!.lock_editing === true;
     const send = (name: string) => () => this.dispatchEvent(new CustomEvent(name));
     return html`
-      <h3>PIN</h3>
+      <h3>${t('PIN')}</h3>
       <div class="group">
-        <div class="line">
-          <span class="line-text">${pin ? `${pin.length} digits` : 'Not set'}
-            <span class="sub">For editing, and for what you choose</span></span>
-          <button class="chip" @click=${send('pin-choose')}>${pin ? 'Change' : 'Set a PIN'}</button>
-          ${pin ? html`<button class="chip" @click=${() => this._change(setPin(this.config!))}>Remove</button>` : nothing}
+        <div class="line wraps">
+          <span class="line-text">${pin ? tn('{n} digit', '{n} digits', pin.length) : t('Not set')}
+            <span class="sub">${t('For editing, and for what you choose')}</span></span>
+          <span class="buttons">
+            <button class="chip" @click=${send('pin-choose')}>${pin ? t('Change') : t('Set a PIN')}</button>
+            ${pin ? html`<button class="chip" @click=${() => this._change(setPin(this.config!))}>${t('Remove')}</button>` : nothing}
+          </span>
         </div>
       </div>
       ${pin
-        ? html`<h3>Ask for it before using</h3>
+        ? html`<h3>${t('Ask for it before using')}</h3>
             ${ids.length
               ? html`<ul class="list group rows">
                   ${ids.map((id) => {
                     const { name } = resolve(this.hass, id);
                     return html`<li class="item page pin">
                       <span class="text"><span class="name">${name}</span></span>
-                      <button class="round small plain" aria-label="Stop asking for ${name}"
+                      <button class="round small plain" aria-label=${t('Stop asking for {name}', { name })}
                         @click=${() => this._change(setAsks(this.config!, id, false))}>✕</button>
                     </li>`;
                   })}
                 </ul>`
               : nothing}
-            <div class="row add"><button class="chip" @click=${send('asks-add')}>Add a device</button></div>`
+            <div class="row add"><button class="chip" @click=${send('asks-add')}>${t('Add a device')}</button></div>`
         : nothing}
       <p class="muted foot">
-        For children and guests, not burglars: anyone who can open the dashboard\u2019s settings in Home Assistant can read
-        it, so don\u2019t use your alarm\u2019s code.${ids.length ? ' Assist and Home Assistant\u2019s own cards don\u2019t ask for it.' : ''}
+        ${t('For children and guests, not burglars: anyone who can open the dashboard’s settings in Home Assistant can read it, so don’t use your alarm’s code.')}
+        ${ids.length ? t('Assist and Home Assistant’s own cards don’t ask for it.') : nothing}
       </p>
-      <h3>Editing</h3>
+      <h3>${t('Editing')}</h3>
       <div class="group">
-        ${this._switch('Lock editing', locked, (on) =>
-          this._set({ lock_editing: on ? true : undefined }), 'Holding a tile no longer starts it, PIN or not')}
+        ${this._switch(t('Lock editing'), locked, (on) =>
+          this._set({ lock_editing: on ? true : undefined }), t('Holding a tile no longer starts it, PIN or not'))}
       </div>
-      <p class="muted foot">To edit while it\u2019s locked, open the dashboard with ?${UNLOCK} at the end of its address.</p>
+      <p class="muted foot">${t('To edit while it’s locked, open the dashboard with {end} at the end of its address.', { end: `?${UNLOCK}` })}</p>
     `;
   }
 
@@ -807,16 +797,16 @@ export class LuxFrameCustomize extends LitElement {
               const item = normalizeDock(raw);
               const label = dockLabel(this.hass, item);
               const sub = [
-                DOCK_KINDS[dockKind(item) ?? 'card'],
-                item.visibility?.length ? 'Sometimes' : '',
-                item.open ? 'Opens first' : '',
+                t(DOCK_KINDS[dockKind(item) ?? 'card']),
+                item.visibility?.length ? t('Sometimes') : '',
+                item.open ? t('Opens first') : '',
               ]
                 .filter(Boolean)
                 .join(' · ');
               return html`<li class="item page ${this._drag?.list === 'dock' && this._drag.from === i ? 'dragging' : ''}"
                 style=${this._dragStyle('dock', i)}>
                 ${this._grip('dock', i, dock.length, label)}
-                <button class="open" aria-label="Edit ${label}"
+                <button class="open" aria-label=${t('Edit {label}', { label })}
                   @click=${() => this.dispatchEvent(new CustomEvent('dock-edit', { detail: { index: i } }))}>
                   <span class="text"><span class="name">${label}</span><div class="sub">${sub}</div></span>
                   <span class="chevron" aria-hidden="true">›</span>
@@ -826,10 +816,10 @@ export class LuxFrameCustomize extends LitElement {
           </ul>`
         : nothing}
       <div class="row add">
-        <button class="chip" @click=${() => this.dispatchEvent(new CustomEvent('dock-add'))}>Add a tab</button>
-        ${hasMedia ? nothing : html`<button class="chip" @click=${() => this._setDock([...dock, 'media'])}>Add media</button>`}
+        <button class="chip" @click=${() => this.dispatchEvent(new CustomEvent('dock-add'))}>${t('Add a tab')}</button>
+        ${hasMedia ? nothing : html`<button class="chip" @click=${() => this._setDock([...dock, 'media'])}>${t('Add media')}</button>`}
       </div>
-      <p class="muted foot">Each is a tab on the panel. With only one, it just shows.</p>
+      <p class="muted foot">${t('Each is a tab on the panel. With only one, it just shows.')}</p>
     `;
   }
 
@@ -840,7 +830,7 @@ export class LuxFrameCustomize extends LitElement {
             ${pinned.map(
               (id, i) => html`<li class="item page pin">
                 <span class="text"><span class="name">${resolve(this.hass, id).name}</span></span>
-                <button class="round small plain" aria-label="Unpin ${resolve(this.hass, id).name}"
+                <button class="round small plain" aria-label=${t('Unpin {name}', { name: resolve(this.hass, id).name })}
                   @click=${() => this._setQuick({ pinned: pinned.filter((_, n) => n !== i) })}>✕</button>
               </li>`,
             )}
@@ -848,15 +838,15 @@ export class LuxFrameCustomize extends LitElement {
         : nothing}
       <div class="row add">
         <button class="chip" ?disabled=${pinned.length >= MAX_PINNED}
-          @click=${() => this.dispatchEvent(new CustomEvent('pin'))}>Pin a device</button>
+          @click=${() => this.dispatchEvent(new CustomEvent('pin'))}>${t('Pin a device')}</button>
       </div>
-      <p class="muted foot">Up to ${MAX_PINNED} tiles beside the tabs. One tap switches them.</p>
+      <p class="muted foot">${t('Up to {n} tiles beside the tabs. One tap switches them.', { n: MAX_PINNED })}</p>
     `;
   }
 
   private _renderQuick() {
     const quick = this.config!.quick_panel;
-    if (quick === false) return html`<p class="muted">The quick panel is turned off in this dashboard’s YAML.</p>`;
+    if (quick === false) return html`<p class="muted">${t('The quick panel is turned off in this dashboard’s YAML.')}</p>`;
     const pinned = quick?.pinned ?? [];
     const brightness = quick?.brightness !== false;
     const part = this._sub('quick', ['tabs', 'pinned', 'options'] as const);
@@ -864,9 +854,9 @@ export class LuxFrameCustomize extends LitElement {
       ${this._segments(
         'quick',
         [
-          { id: 'tabs', label: 'Tabs' },
-          { id: 'pinned', label: 'Pinned' },
-          { id: 'options', label: 'Options' },
+          { id: 'tabs', label: t('Tabs') },
+          { id: 'pinned', label: t('Pinned') },
+          { id: 'options', label: t('Options') },
         ] as const,
         part,
       )}
@@ -875,9 +865,9 @@ export class LuxFrameCustomize extends LitElement {
         : part === 'pinned'
           ? this._renderPinned(pinned)
           : html`<div class="group">
-              ${this._entityRow('Speaker', quick?.media_player, ['media_player'], 'Whatever’s playing', (id) =>
+              ${this._entityRow(t('Speaker'), quick?.media_player, ['media_player'], t('Whatever’s playing'), (id) =>
                 this._setQuick({ media_player: id }))}
-              ${this._switch('Brightness slider', brightness, (on) => this._setQuick({ brightness: on ? undefined : false }))}
+              ${this._switch(t('Brightness slider'), brightness, (on) => this._setQuick({ brightness: on ? undefined : false }))}
             </div>`}
     `;
   }
@@ -889,72 +879,78 @@ export class LuxFrameCustomize extends LitElement {
     const size = Math.round((config.scale ?? 1) * 20);
     const customAccent = !!config.accent && !ACCENTS.some((a) => a.value === config.accent);
     const part = this._sub('look', ['theme', 'tiles', 'background'] as const);
-    const corners = CORNERS.map((c) => ({ value: c.value === undefined ? '' : String(c.value), label: c.label }));
+    const corners = CORNERS.map((c) => ({ value: c.value === undefined ? '' : String(c.value), label: t(c.label) }));
     if (config.corner_radius !== undefined && !CORNERS.some((c) => c.value === config.corner_radius)) {
       corners.push({ value: String(config.corner_radius), label: `${config.corner_radius}px` });
     }
     const segments = this._segments(
       'look',
       [
-        { id: 'theme', label: 'Theme' },
-        { id: 'tiles', label: 'Tiles' },
-        { id: 'background', label: 'Background' },
+        { id: 'theme', label: t('Theme') },
+        { id: 'tiles', label: t('Tiles') },
+        { id: 'background', label: t('Background') },
       ] as const,
       part,
     );
     if (part === 'theme') {
       return html`${segments}
         <div class="group">
-          ${this._select('Theme', THEMES, theme, (v) =>
+          ${this._select(t('Theme'), labeled(THEMES), theme, (v) =>
             this._set({ theme: v === 'auto' ? undefined : (v as LuxFrameConfig['theme']) }))}
-          <div class="line tall" role="group" aria-label="Accent color">
-            <span class="line-text">Accent</span>
+          ${this._select(
+            t('Language'),
+            [{ value: 'auto', label: t('As Home Assistant’s') }, ...Object.entries(NAMES).map(([value, label]) => ({ value, label }))],
+            known(config.language) ?? 'auto',
+            (v) => this._set({ language: v === 'auto' ? undefined : v }),
+          )}
+          <div class="line tall" role="group" aria-label=${t('Accent color')}>
+            <span class="line-text">${t('Accent')}</span>
             <div class="swatches">
               <button class="chip ${config.accent ? '' : 'on'}" aria-pressed=${!config.accent}
-                @click=${() => this._set({ accent: undefined })}>From theme</button>
+                @click=${() => this._set({ accent: undefined })}>${t('From theme')}</button>
               ${ACCENTS.map(
                 (a) => html`<button class="swatch ${config.accent === a.value ? 'on' : ''}" aria-pressed=${config.accent === a.value}
-                  aria-label=${a.label} title=${a.label} style="--swatch: ${a.value}"
+                  aria-label=${t(a.label)} title=${t(a.label)} style="--swatch: ${a.value}"
                   @click=${() => this._set({ accent: a.value })}></button>`,
               )}
               <input
                 type="color"
                 class=${customAccent ? 'on' : ''}
-                aria-label="Another accent color"
+                aria-label=${t('Another accent color')}
                 .value=${/^#[0-9a-f]{6}$/i.test(config.accent ?? '') ? config.accent! : '#ff9f0a'}
                 @change=${(e: Event) => this._set({ accent: (e.target as HTMLInputElement).value })}
               />
             </div>
           </div>
-          ${this._stepper('Size', size, 14, 30, (v) => this._set({ scale: v === 20 ? undefined : v / 20 }), (v) => `${v * 5}%`, [
-            'Smaller',
-            'Larger',
+          ${this._stepper(t('Size'), size, 14, 30, (v) => this._set({ scale: v === 20 ? undefined : v / 20 }), (v) => `${v * 5}%`, [
+            msg('Smaller {what}'),
+            msg('Larger {what}'),
           ])}
         </div>`;
     }
     if (part === 'tiles') {
       return html`${segments}
         <div class="group">
-          ${this._select('Layout', TILE_STYLES, config.tile_style ?? 'center', (v) =>
+          ${this._select(t('Layout'), labeled(TILE_STYLES), config.tile_style ?? 'center', (v) =>
             this._set({ tile_style: v === 'center' ? undefined : (v as LuxFrameConfig['tile_style']) }))}
-          ${this._select('Corners', corners, config.corner_radius === undefined ? '' : String(config.corner_radius), (v) =>
+          ${this._select(t('Corners'), corners, config.corner_radius === undefined ? '' : String(config.corner_radius), (v) =>
             this._set({ corner_radius: v === '' ? undefined : Number(v) }))}
-          ${this._switch('Lights dim as you drag', config.live_dimming !== false, (on) =>
-            this._set({ live_dimming: on ? undefined : false }), 'Off: they change when you let go')}
-          ${this._select('What\'s playing', MEDIA_STYLES, config.media_style ?? 'standard', (v) =>
+          ${this._switch(t('Lights dim as you drag'), config.live_dimming !== false, (on) =>
+            this._set({ live_dimming: on ? undefined : false }), t('Off: they change when you let go'))}
+          ${this._select(t('What’s playing'), labeled(MEDIA_STYLES), config.media_style ?? 'standard', (v) =>
             this._set({ media_style: v === 'standard' ? undefined : (v as LuxFrameConfig['media_style']) }))}
           <div class="line tall">
             <luxframe-image-input
               .hass=${this.hass}
               .value=${config.media_image}
-              label="When there\u2019s no artwork"
-              placeholder="None, a speaker"
+              label=${t('When there’s no artwork')}
+              placeholder=${t('None, a speaker')}
               @image-change=${(e: CustomEvent<string>) => this._set({ media_image: e.detail || undefined })}
             ></luxframe-image-input>
           </div>
         </div>
-        <p class="muted foot">The picture shows in the player, its details and the cassette\u2019s label while nothing has artwork, or nothing is playing.</p>
-        <h3>Badges, every page</h3>
+        <p class="muted foot">${t('The picture shows in the player, its details and the cassette’s label while nothing has artwork, or nothing is playing.')}</p>
+        <h3>${t('Badges, every page')}</h3>
         <div class="group">
           ${this._badgeLook(config, { badge_align: 'right', badge_style: 'pill' }, (l) =>
             this._set({
@@ -971,27 +967,27 @@ export class LuxFrameCustomize extends LitElement {
             .hass=${this.hass}
             css
             .value=${config.background}
-            label="Wallpaper"
-            placeholder="A soft gradient"
+            label=${t('Wallpaper')}
+            placeholder=${t('A soft gradient')}
             @image-change=${(e: CustomEvent<string>) => this._set({ background: e.detail || undefined })}
           ></luxframe-image-input>
         </div>
         ${this._select(
-          'Glass tint',
+          t('Glass tint'),
           [
-            { value: 'wallpaper', label: 'From the wallpaper' },
-            { value: 'artwork', label: 'From what\u2019s playing' },
-            { value: 'color', label: 'A color' },
+            { value: 'wallpaper', label: t('From the wallpaper') },
+            { value: 'artwork', label: t('From what’s playing') },
+            { value: 'color', label: t('A color') },
           ],
           !config.tint ? 'wallpaper' : config.tint === 'artwork' ? 'artwork' : 'color',
           (how) => this._set({ tint: how === 'wallpaper' ? undefined : how === 'artwork' ? 'artwork' : '#a77d58' }),
         )}
         ${config.tint && config.tint !== 'artwork'
           ? html`<label class="line">
-              <span class="line-text">Tint color</span>
+              <span class="line-text">${t('Tint color')}</span>
               <input
                 type="color"
-                aria-label="Tint color"
+                aria-label=${t('Tint color')}
                 .value=${/^#[0-9a-f]{6}$/i.test(config.tint) ? config.tint : '#a77d58'}
                 @change=${(e: Event) => this._set({ tint: (e.target as HTMLInputElement).value })}
               />
@@ -999,10 +995,10 @@ export class LuxFrameCustomize extends LitElement {
           : nothing}
       </div>
       <p class="muted foot">
-        A picture, or any CSS background, behind every page without one of its own.
+        ${t('A picture, or any CSS background, behind every page without one of its own.')}
         ${config.tint === 'artwork'
-          ? 'While something plays, the glass takes the color of its artwork; otherwise the wallpaper\u2019s.'
-          : 'The glass takes its color, unless a color is set here.'}
+          ? t('While something plays, the glass takes the color of its artwork; otherwise the wallpaper’s.')
+          : t('The glass takes its color, unless a color is set here.')}
       </p>
       ${this._renderBackgrounds(config.backgrounds, (backgrounds) => this._set({ backgrounds }))}`;
   }
@@ -1015,9 +1011,9 @@ export class LuxFrameCustomize extends LitElement {
             ${alerts.map((raw, i) => {
               const alert = alertOf(raw);
               const name = resolve(this.hass, alert.entity).name;
-              const camera = alert.camera ? `shows ${resolve(this.hass, alert.camera).name}` : '';
+              const camera = alert.camera ? t('shows {name}', { name: resolve(this.hass, alert.camera).name }) : '';
               return html`<li class="item page pin">
-                <button class="open" aria-label="Edit the alert for ${name}"
+                <button class="open" aria-label=${t('Edit the alert for {name}', { name })}
                   @click=${() => this.dispatchEvent(new CustomEvent('alert-edit', { detail: { index: i } }))}>
                   <span class="text"><span class="name">${name}</span>
                     <div class="sub">${[alertWhen(this.hass, alert), camera].filter(Boolean).join(' · ')}</div></span>
@@ -1028,19 +1024,18 @@ export class LuxFrameCustomize extends LitElement {
           </ul>`
         : nothing}
       <div class="row add">
-        <button class="chip" @click=${() => this.dispatchEvent(new CustomEvent('alert-add'))}>Add an alert</button>
+        <button class="chip" @click=${() => this.dispatchEvent(new CustomEvent('alert-add'))}>${t('Add an alert')}</button>
       </div>
       <p class="muted foot">
-        A banner across the top of every page while one of these needs you: a door left open, a leak, the alarm going
-        off. Give one a camera, and it shows live when a doorbell rings or someone’s seen.
+        ${t('A banner across the top of every page while one of these needs you: a door left open, a leak, the alarm going off. Give one a camera, and it shows live when a doorbell rings or someone’s seen.')}
       </p>
     `;
   }
 
   private _renderTablet() {
-    return html`<p class="muted">This tablet shows its own saved layout, not the dashboard’s.</p>
+    return html`<p class="muted">${t('This tablet shows its own saved layout, not the dashboard’s.')}</p>
       <button class="chip" @click=${() => this.dispatchEvent(new CustomEvent('reset'))}>
-        Use the dashboard’s layout
+        ${t('Use the dashboard’s layout')}
       </button>`;
   }
 
@@ -1080,30 +1075,30 @@ export class LuxFrameCustomize extends LitElement {
       case 'pages': {
         const hidden = config.pages.filter((p) => p.hidden).length;
         const n = config.pages.length;
-        return `${n} ${n === 1 ? 'page' : 'pages'}${hidden ? ` · ${hidden} hidden` : ''}`;
+        return [tn('{n} page', '{n} pages', n), hidden ? tn('{n} hidden', '{n} hidden', hidden) : ''].filter(Boolean).join(' · ');
       }
       case 'quick': {
-        if (config.quick_panel === false) return 'Off';
+        if (config.quick_panel === false) return t('Off');
         const tabs = dockOf(config.quick_panel || undefined).length;
         const pinned = config.quick_panel?.pinned?.length ?? 0;
-        return `${tabs} ${tabs === 1 ? 'tab' : 'tabs'}${pinned ? ` · ${pinned} pinned` : ''}`;
+        return [tn('{n} tab', '{n} tabs', tabs), pinned ? tn('{n} pinned', '{n} pinned', pinned) : ''].filter(Boolean).join(' · ');
       }
       case 'look': {
-        const theme = THEMES.find((t) => t.value === (config.theme ?? 'auto'))?.label ?? 'Auto';
-        const accent = config.accent ? (ACCENTS.find((a) => a.value === config.accent)?.label.toLowerCase() ?? 'own accent') : '';
+        const theme = t(THEMES.find((one) => one.value === (config.theme ?? 'auto'))?.label ?? 'Auto');
+        const accent = config.accent ? lower(t(ACCENTS.find((a) => a.value === config.accent)?.label ?? 'Own accent')) : '';
         return [theme, accent].filter(Boolean).join(' · ');
       }
       case 'alerts': {
         const n = config.alerts?.length ?? 0;
-        return n ? `${n} set` : 'None';
+        return n ? tn('{n} set', '{n} set', n) : t('None');
       }
       case 'locks': {
         const n = config.pin_entities?.length ?? 0;
-        if (pinOf(config)) return `PIN set${n ? ` · ${n} ${n === 1 ? 'device' : 'devices'}` : ''}`;
-        return config.lock_editing ? 'Editing locked' : 'None';
+        if (pinOf(config)) return [t('PIN set'), n ? tn('{n} device', '{n} devices', n) : ''].filter(Boolean).join(' · ');
+        return config.lock_editing ? t('Editing locked') : t('None');
       }
       case 'tablet':
-        return 'Its own layout';
+        return t('Its own layout');
     }
   }
 
@@ -1113,7 +1108,7 @@ export class LuxFrameCustomize extends LitElement {
     return html`
       <div class="shell">
         <div class="layout">
-          <nav class="rail" role="tablist" aria-label="Customize">
+          <nav class="rail" role="tablist" aria-label=${t('Customize')}>
             ${SECTIONS.filter((s) => s.id !== 'tablet' || this.local).map(
               (s) => html`<button class="rail-item ${shown === s.id ? 'on' : ''}" role="tab" aria-selected=${shown === s.id}
                 @click=${() => {
@@ -1122,7 +1117,7 @@ export class LuxFrameCustomize extends LitElement {
                   this.dispatchEvent(new CustomEvent('section', { detail: { section: s.id } }));
                 }}>
                 <span class="rail-icon">${icon(s.icon, 22)}</span>
-                <span class="rail-text"><span class="rail-name">${s.label}</span>
+                <span class="rail-text"><span class="rail-name">${t(s.label)}</span>
                   <span class="rail-status">${this._status(s.id)}</span></span>
               </button>`,
             )}
@@ -1203,9 +1198,6 @@ export class LuxFrameCustomize extends LitElement {
       .rail-status {
         font-size: 13px;
         color: var(--lf-muted);
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
       }
 
       .rail-item.on .rail-status {

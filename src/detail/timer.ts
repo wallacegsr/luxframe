@@ -1,6 +1,7 @@
 import { LitElement, css, html, nothing, svg } from 'lit';
 import { act } from '../act';
 import { define } from '../define';
+import { t } from '../i18n';
 import { icon } from '../icons';
 import type { HassEntity, HomeAssistant } from '../types';
 import { detailStyles } from './styles';
@@ -129,43 +130,43 @@ export class LuxFrameTimerDetail extends LitElement {
     const shownTotal = idle && this._minutes ? this._minutes * 60 : total;
     const shownLeft = idle && this._minutes ? shownTotal : left;
     const unavailable = s.state === 'unavailable';
-    const status = active ? 'Running' : s.state === 'paused' ? 'Paused' : unavailable ? 'Unavailable' : 'Ready';
+    const status = active ? t('Running') : s.state === 'paused' ? t('Paused') : unavailable ? t('Unavailable') : t('Ready');
 
     return html`
       <div class="status" aria-live="polite">${status}</div>
       <div class="layout">
-        <div class="dial" role="timer" aria-label="${formatDuration(shownLeft)} left">
+        <div class="dial" role="timer" aria-label=${t('{time} left', { time: formatDuration(shownLeft) })}>
           ${timerRing(shownTotal ? shownLeft / shownTotal : 0, active)}
           <div class="inside">
             <span class="left">${formatDuration(shownLeft)}</span>
-            <span class="muted">of ${formatDuration(shownTotal)}</span>
+            <span class="muted">${t('of {time}', { time: formatDuration(shownTotal) })}</span>
           </div>
         </div>
         <div class="side">
           ${idle
-            ? html`<div class="row presets" role="group" aria-label="How long">
+            ? html`<div class="row presets" role="group" aria-label=${t('How long')}>
                   ${PRESETS.map((m) => {
                     const on = (this._minutes ?? total / 60) === m;
                     return html`<button class="chip ${on ? 'on' : ''}" aria-pressed=${on}
-                      @click=${() => (this._minutes = m)}>${m < 60 ? `${m} min` : '1 hour'}</button>`;
+                      @click=${() => (this._minutes = m)}>${m < 60 ? t('{n} min', { n: m }) : t('1 hour')}</button>`;
                   })}
                 </div>
                 <button class="pill on" ?disabled=${unavailable || !shownTotal} @click=${this._start}>
-                  ${icon('play', 22)} Start
+                  ${icon('play', 22)} ${t('Start')}
                 </button>`
             : html`<div class="row">
                   <button class="pill on" @click=${() => this._call(active ? 'pause' : 'start')}>
-                    ${icon(active ? 'pause' : 'play', 22)} ${active ? 'Pause' : 'Resume'}
+                    ${icon(active ? 'pause' : 'play', 22)} ${active ? t('Pause') : t('Resume')}
                   </button>
                 </div>
                 <div class="row">
                   ${active
                     ? html`<button class="chip" @click=${() => this._call('start', { duration: asDuration(left + 60) })}>
-                        + 1 min
+                        + ${t('{n} min', { n: 1 })}
                       </button>`
                     : nothing}
-                  <button class="chip" @click=${() => this._call('finish')}>Finish now</button>
-                  <button class="chip" @click=${() => this._call('cancel')}>Cancel</button>
+                  <button class="chip" @click=${() => this._call('finish')}>${t('Finish now')}</button>
+                  <button class="chip" @click=${() => this._call('cancel')}>${t('Cancel')}</button>
                 </div>`}
         </div>
       </div>

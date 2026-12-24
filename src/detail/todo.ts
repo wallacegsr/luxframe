@@ -2,6 +2,7 @@ import { LitElement, css, html, nothing } from 'lit';
 import { act } from '../act';
 import { dayLabel, fetchTodo, type TodoItem } from '../data';
 import { define } from '../define';
+import { t, tn } from '../i18n';
 import { icon } from '../icons';
 import { controls, glass } from '../theme';
 import { formatClock } from '../time';
@@ -87,7 +88,7 @@ export class LuxFrameTodoDetail extends LitElement {
   private _row(item: TodoItem, canUpdate: boolean) {
     const done = item.status === 'completed';
     return html`<li class=${done ? 'done' : ''}>
-      <button class="check" ?disabled=${!canUpdate} aria-label="${done ? 'Mark not done' : 'Mark done'}: ${item.summary}"
+      <button class="check" ?disabled=${!canUpdate} aria-label="${done ? t('Mark not done') : t('Mark done')}: ${item.summary}"
         @click=${() => this._toggle(item)}>${icon(done ? 'check' : 'circle', 26)}</button>
       <span class="text">
         <span class="summary">${item.summary}</span>
@@ -109,24 +110,24 @@ export class LuxFrameTodoDetail extends LitElement {
     return html`
       ${features & CREATE
         ? html`<form class="add glass" @submit=${this._add}>
-            <input type="text" placeholder="Add an item" aria-label="Add an item" enterkeyhint="done"
+            <input type="text" placeholder=${t('Add an item')} aria-label=${t('Add an item')} enterkeyhint="done"
               .value=${this._text} @input=${(e: Event) => (this._text = (e.target as HTMLInputElement).value)} />
-            <button class="round small on" aria-label="Add" ?disabled=${!this._text.trim()}>${icon('plus', 22)}</button>
+            <button class="round small on" aria-label=${t('Add')} ?disabled=${!this._text.trim()}>${icon('plus', 22)}</button>
           </form>`
         : nothing}
       <div class="lists">
         ${this._items && !open.length
-          ? html`<div class="muted empty">${icon('check', 28)} All done</div>`
+          ? html`<div class="muted empty">${icon('check', 28)} ${t('All done')}</div>`
           : open.length
             ? html`<ul class="glass">${open.map((i) => this._row(i, canUpdate))}</ul>`
             : nothing}
         ${done.length
           ? html`<div class="row">
                 <button class="chip" aria-expanded=${this._showDone} @click=${() => (this._showDone = !this._showDone)}>
-                  ${this._showDone ? 'Hide' : 'Show'} ${done.length} done
+                  ${this._showDone ? tn('Hide {n} done', 'Hide {n} done', done.length) : tn('Show {n} done', 'Show {n} done', done.length)}
                 </button>
                 ${features & DELETE
-                  ? html`<button class="chip" @click=${() => this._call('remove_completed_items', {})}>Clear done</button>`
+                  ? html`<button class="chip" @click=${() => this._call('remove_completed_items', {})}>${t('Clear done')}</button>`
                   : nothing}
               </div>
               ${this._showDone ? html`<ul class="glass">${done.map((i) => this._row(i, canUpdate))}</ul>` : nothing}`

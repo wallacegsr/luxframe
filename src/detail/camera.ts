@@ -3,6 +3,7 @@ import { act } from '../act';
 import '../camera-view';
 import { define } from '../define';
 import { changedAgo, domainOf, isActive, resolve, stateLabel } from '../entity';
+import { t } from '../i18n';
 import { stateIcon } from '../icon';
 import type { HassEntity, HomeAssistant } from '../types';
 import { siblings } from './vacuum';
@@ -46,7 +47,7 @@ export class LuxFrameCameraDetail extends LitElement {
         ${features & 1
           ? html`<button class="chip" @click=${() =>
               act(this.hass, 'camera', s.state === 'off' ? 'turn_on' : 'turn_off', { entity_id: s.entity_id })}>
-              ${s.state === 'off' ? 'Turn on' : 'Turn off'}
+              ${s.state === 'off' ? t('Turn on') : t('Turn off')}
             </button>`
           : nothing}
       </div>

@@ -12,6 +12,7 @@ import {
 } from '../data';
 import { type BadgeItem } from '../badges';
 import { define } from '../define';
+import { t, tn } from '../i18n';
 import { glass, pageStyles } from '../theme';
 import { formatClock } from '../time';
 import type { CalendarPageConfig, HomeAssistant } from '../types';
@@ -64,15 +65,15 @@ export class LuxFrameCalendarPage extends LitElement {
   }
 
   private _time(e: CalendarEvent, day: Date): string {
-    if (e.allDay || (e.start < day && e.end > addDays(day, 1))) return 'All day';
-    const start = sameDay(e.start, day) ? formatClock(this.hass, e.start) : 'Until';
-    return sameDay(e.start, day) ? `${start} – ${formatClock(this.hass, e.end)}` : `${start} ${formatClock(this.hass, e.end)}`;
+    if (e.allDay || (e.start < day && e.end > addDays(day, 1))) return t('All day');
+    const end = formatClock(this.hass, e.end);
+    return sameDay(e.start, day) ? `${formatClock(this.hass, e.start)} – ${end}` : t('Until {time}', { time: end });
   }
 
   protected render() {
     const calendars = this._calendars;
-    const title = this.config?.title ?? 'Calendar';
-    if (!calendars.length) return html`<div class="missing muted">No calendar</div>`;
+    const title = this.config?.title ?? t('Calendar');
+    if (!calendars.length) return html`<div class="missing muted">${t('No calendar')}</div>`;
 
     const now = new Date();
     const today = startOfDay(now);
@@ -93,7 +94,7 @@ export class LuxFrameCalendarPage extends LitElement {
             ${this.editing || this.badges?.length ? html`<luxframe-badges .hass=${this.hass} .items=${this.badges ?? []} ?editing=${this.editing}></luxframe-badges>` : nothing}
           </div>`}
       ${this._events && !days.length
-        ? html`<div class="muted empty">Nothing in the next ${this._days} days</div>`
+        ? html`<div class="muted empty">${tn('Nothing in the next day', 'Nothing in the next {n} days', this._days)}</div>`
         : nothing}
       <div class="agenda">
         ${days.map(

@@ -1,4 +1,5 @@
 import { LitElement, html, nothing, type PropertyValues } from 'lit';
+import { keyed } from 'lit/directives/keyed.js';
 import { activeAlerts, isMoment, type ActiveAlert } from './alerts';
 import { badgeItems } from './badges';
 import { define } from './define';
@@ -20,6 +21,7 @@ import { QuickPull } from './frame/pull';
 import { frameStyles } from './frame/styles';
 import { Hold } from './gesture';
 import { permit } from './guard';
+import { speakFor, speaking, t, tn } from './i18n';
 import { icon } from './icons';
 import { holdScreen, kiosk, onKiosk, wakeScreen, type KioskTheme } from './kiosk';
 import { artworkUrl, pickPlayer } from './media';
@@ -345,6 +347,7 @@ export class LuxFrameCard extends LitElement implements EditorHost {
   }
 
   protected willUpdate(changed: PropertyValues): void {
+    speakFor(this, this.hass, this._shown?.language);
     if (changed.has('_config')) this._pin.configure(this._config);
     if (changed.has('hass') || changed.has('_config')) this._calls.watch(this.hass, this._config?.alerts);
   }
@@ -368,6 +371,8 @@ export class LuxFrameCard extends LitElement implements EditorHost {
     // The pages' cameras stop for one opened over them, and while tiles are moved.
     restVideo(this, this._editing || !!this._detail || !!camera);
     if (changed.has('hass') || changed.has('_hideHeader')) this._measureSoon();
+    // What screen readers say it in, and where long words break.
+    if (this.lang !== speaking()) this.lang = speaking();
     this.toggleAttribute('dark', this._isDark);
     this.toggleAttribute('ha-theme', this._shown?.theme === 'ha');
     if (hasPageBar(this._shown)) this.setAttribute('page-bar', this._shown!.navigation!);
@@ -610,7 +615,7 @@ export class LuxFrameCard extends LitElement implements EditorHost {
 
   private _onAssist = (): void => {
     if (this._assistEnabled) this._openAssist();
-    else this._showToast('Asking Home Assistant is turned off on this dashboard');
+    else this._showToast(t('Asking Home Assistant is turned off on this dashboard'));
   };
 
   private _onMore(e: CustomEvent<{ entityId: string }>): void {
@@ -743,7 +748,7 @@ export class LuxFrameCard extends LitElement implements EditorHost {
   private _startEditing = (): void => {
     if (this._editing || !this._config) return;
     if (editingLocked(this._config)) {
-      this._showToast('Editing is locked on this dashboard');
+      this._showToast(t('Editing is locked on this dashboard'));
       return;
     }
     if (!this._pin.length) this._edit();
@@ -812,7 +817,7 @@ export class LuxFrameCard extends LitElement implements EditorHost {
     this._local = false;
     this._config = this._base;
     this._editor.draft = structuredClone(this._base);
-    this._showToast("This tablet now uses the dashboard's layout");
+    this._showToast(t('This tablet now uses the dashboard’s layout'));
   }
 
   // ---- A newer LuxFrame installed --------------------------------------------
@@ -825,11 +830,11 @@ export class LuxFrameCard extends LitElement implements EditorHost {
 
   private _renderUpdate() {
     if (this._update === undefined || this._editing) return nothing;
-    const what = this._update ? `LuxFrame ${this._update} is installed.` : 'A newer LuxFrame is installed.';
+    const what = this._update ? t('LuxFrame {update} is installed.', { update: this._update }) : t('A newer LuxFrame is installed.');
     return html`<div class="toast update" role="status">
       <span>${what}</span>
-      <button class="update-btn primary" @click=${() => location.reload()}>Reload</button>
-      <button class="update-btn" aria-label="Not now" @click=${() => {
+      <button class="update-btn primary" @click=${() => location.reload()}>${t('Reload')}</button>
+      <button class="update-btn" aria-label=${t('Not now')} @click=${() => {
         this._updateDismissed = this._update;
         this._update = undefined;
       }}>✕</button>
@@ -1025,19 +1030,19 @@ export class LuxFrameCard extends LitElement implements EditorHost {
             ({ page, i }, n) => html`
               <section
                 class="page"
-                aria-label="Page ${n + 1} of ${visible.length}"
+                aria-label=${t('Page {n} of {count}', { n: n + 1, count: visible.length })}
                 style=${pageStyle(page, config, wallpaper(this.hass, pickBackground(this.hass, page.background, page.backgrounds), this), this._inView(n))}
                 @luxframe-item-edit=${(e: CustomEvent<ItemDetail>) => this._editor.onItem(i, e)}
                 @luxframe-item-add=${(e: CustomEvent<ItemDetail>) => this._editor.onItem(i, e)}
                 @luxframe-item-remove=${(e: CustomEvent<ItemDetail>) => this._editor.onItem(i, e)}
               >
-                ${this._renderPage(page, i, n)}
+                ${keyed(speaking(), this._renderPage(page, i, n))}
               </section>
             `,
           )}
         </div>
         ${visible.length > 1 && hasPageBar(config)
-          ? html`<nav class=${config.navigation === 'icons' ? 'page-bar icons' : 'page-bar'} aria-label="Pages">
+          ? html`<nav class=${config.navigation === 'icons' ? 'page-bar icons' : 'page-bar'} aria-label=${t('Pages')}>
               ${visible.map(({ page }, n) => {
                 if (page.in_bar === false) return nothing;
                 const name = pageName(page);
@@ -1060,7 +1065,7 @@ export class LuxFrameCard extends LitElement implements EditorHost {
                   (_, n) => html`
                     <button
                       class=${n === this._index ? 'dot on' : 'dot'}
-                      aria-label="Go to page ${n + 1}"
+                      aria-label=${t('Go to page {n}', { n: n + 1 })}
                       aria-current=${n === this._index ? 'page' : 'false'}
                       @click=${() => this.goTo(n)}
                     ></button>
@@ -1069,115 +1074,122 @@ export class LuxFrameCard extends LitElement implements EditorHost {
               </nav>
             `
           : nothing}
-        ${this._detail
-          ? html`<luxframe-detail
-              .hass=${this.hass}
-              .mediaStyle=${config.media_style}
-              .entityId=${this._detail.entityId}
-              .view=${this._detail.view}
-              @close=${() => (this._detail = undefined)}
-              @more=${this._onMore}
-            ></luxframe-detail>`
-          : nothing}
-        ${this._popover
-          ? html`<luxframe-popover
-              .hass=${this.hass}
-              .entityId=${this._popover.entityId}
-              .anchor=${this._popover.anchor}
-              @close=${() => (this._popover = undefined)}
-              @more=${(e: CustomEvent<{ entityId: string }>) => {
-                this._popover = undefined;
-                this._detail = { entityId: e.detail.entityId };
-              }}
-            ></luxframe-popover>`
-          : nothing}
-        ${this._quickConfig && !this._editing
-          ? html`<div
-              class="edge"
-              role="button"
-              tabindex="0"
-              aria-label="Quick controls. Pull down, or hold to ask Home Assistant."
-              @pointerdown=${this._pulls.edgeDown}
-              @pointermove=${this._pulls.edgeMove}
-              @pointerup=${this._pulls.edgeUp}
-              @pointercancel=${this._pulls.edgeUp}
-              @keydown=${(e: KeyboardEvent) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault();
-                  this._quick = true;
-                }
-              }}
-            ><span class="handle"></span></div>`
-          : nothing}
-        ${this._quick && this._quickConfig
-          ? html`<luxframe-quick-panel
-              .hass=${this.hass}
-              .mediaStyle=${config.media_style}
-              .config=${this._quickConfig}
-              .brightness=${this._brightness}
-              .offset=${this._pull}
-              ?assist=${this._assistEnabled}
-              @close=${() => (this._quick = false)}
-              @brightness=${(e: CustomEvent<number>) => this._setBrightness(e.detail)}
-              @ask=${this._openAssist}
-            ></luxframe-quick-panel>`
-          : nothing}
-        ${this._assist
-          ? html`<luxframe-sheet heading="Ask Home Assistant" wide @close=${() => (this._assist = false)}>
-              <luxframe-assist
-                .hass=${this.hass}
-                .agentId=${typeof this._shown?.assist === 'object' ? this._shown.assist.agent_id : undefined}
-              ></luxframe-assist>
-            </luxframe-sheet>`
-          : nothing}
-        ${alerts.length
-          ? html`<div class="alert" role="alert">
-              <button class="alert-open" @click=${() => this._openAlert(alerts[0])}>
-                ${icon('shield-alert', 22)}
-                <span class="alert-text">${alerts[0].text}</span>
-                ${alerts.length > 1 ? html`<span class="alert-more">+${alerts.length - 1} more</span>` : nothing}
-              </button>
-              <button class="alert-close" aria-label="Dismiss"
-                @click=${() => {
-                  this._dismissed = new Set([...this._dismissed, ...alerts.map((a) => a.key)]);
-                  for (const { key } of alerts) this._calls.dismiss(key);
-                }}>✕</button>
-            </div>`
-          : nothing}
-        ${camera
-          ? html`<luxframe-camera-popup
-              .hass=${this.hass}
-              .call=${camera}
-              @close=${() => this._calls.dismiss(camera.key)}
-              @open=${() => {
-                this._calls.dismiss(camera.key);
-                this._popover = undefined;
-                this._quick = false;
-                this._assist = false;
-                this._detail = { entityId: camera.camera };
-              }}
-            ></luxframe-camera-popup>`
-          : nothing}
-        ${this._editing ? this._editor.renderBar() : nothing} ${this._editor.renderSheet()}
-        ${this._question
-          ? html`<luxframe-sheet heading="Are you sure?" @close=${() => this._answer(false)}>
-              <p class="question">${this._question.text}</p>
-              <div class="answers">
-                <button class="pill glass" @click=${() => this._answer(false)}>Cancel</button>
-                <button class="pill on" @click=${() => this._answer(true)}>Yes</button>
-              </div>
-            </luxframe-sheet>`
-          : nothing}
-        ${this._pin.asking
-          ? html`<luxframe-keypad
-              .lock=${this._pin}
-              note=${this._pin.asking.entity ? `For ${resolve(this.hass, this._pin.asking.entity).name}` : 'To edit this dashboard'}
-              @close=${() => this._pin.cancel()}
-            ></luxframe-keypad>`
-          : nothing}
-        ${this._toast ? html`<div class="toast" role="status">${this._toast}</div>` : this._renderUpdate()}
+        ${keyed(speaking(), this._renderOver(config, alerts, camera))}
         <div class="veil" style="opacity: ${veilOpacity(this._brightness)}"></div>
       </div>
+    `;
+  }
+
+  /** Everything over the pages: details, the quick panel, alerts, the editor, questions. */
+  private _renderOver(config: LuxFrameConfig, alerts: ActiveAlert[], camera: Call | undefined) {
+    return html`
+      ${this._detail
+        ? html`<luxframe-detail
+            .hass=${this.hass}
+            .mediaStyle=${config.media_style}
+            .entityId=${this._detail.entityId}
+            .view=${this._detail.view}
+            @close=${() => (this._detail = undefined)}
+            @more=${this._onMore}
+          ></luxframe-detail>`
+        : nothing}
+      ${this._popover
+        ? html`<luxframe-popover
+            .hass=${this.hass}
+            .entityId=${this._popover.entityId}
+            .anchor=${this._popover.anchor}
+            @close=${() => (this._popover = undefined)}
+            @more=${(e: CustomEvent<{ entityId: string }>) => {
+              this._popover = undefined;
+              this._detail = { entityId: e.detail.entityId };
+            }}
+          ></luxframe-popover>`
+        : nothing}
+      ${this._quickConfig && !this._editing
+        ? html`<div
+            class="edge"
+            role="button"
+            tabindex="0"
+            aria-label=${t('Quick controls. Pull down, or hold to ask Home Assistant.')}
+            @pointerdown=${this._pulls.edgeDown}
+            @pointermove=${this._pulls.edgeMove}
+            @pointerup=${this._pulls.edgeUp}
+            @pointercancel=${this._pulls.edgeUp}
+            @keydown=${(e: KeyboardEvent) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                this._quick = true;
+              }
+            }}
+          ><span class="handle"></span></div>`
+        : nothing}
+      ${this._quick && this._quickConfig
+        ? html`<luxframe-quick-panel
+            .hass=${this.hass}
+            .mediaStyle=${config.media_style}
+            .config=${this._quickConfig}
+            .brightness=${this._brightness}
+            .offset=${this._pull}
+            ?assist=${this._assistEnabled}
+            @close=${() => (this._quick = false)}
+            @brightness=${(e: CustomEvent<number>) => this._setBrightness(e.detail)}
+            @ask=${this._openAssist}
+          ></luxframe-quick-panel>`
+        : nothing}
+      ${this._assist
+        ? html`<luxframe-sheet heading=${t('Ask Home Assistant')} wide @close=${() => (this._assist = false)}>
+            <luxframe-assist
+              .hass=${this.hass}
+              .agentId=${typeof this._shown?.assist === 'object' ? this._shown.assist.agent_id : undefined}
+            ></luxframe-assist>
+          </luxframe-sheet>`
+        : nothing}
+      ${alerts.length
+        ? html`<div class="alert" role="alert">
+            <button class="alert-open" @click=${() => this._openAlert(alerts[0])}>
+              ${icon('shield-alert', 22)}
+              <span class="alert-text">${alerts[0].text}</span>
+              ${alerts.length > 1 ? html`<span class="alert-more">+${tn('{n} more', '{n} more', alerts.length - 1)}</span>` : nothing}
+            </button>
+            <button class="alert-close" aria-label=${t('Dismiss')}
+              @click=${() => {
+                this._dismissed = new Set([...this._dismissed, ...alerts.map((a) => a.key)]);
+                for (const { key } of alerts) this._calls.dismiss(key);
+              }}>✕</button>
+          </div>`
+        : nothing}
+      ${camera
+        ? html`<luxframe-camera-popup
+            .hass=${this.hass}
+            .call=${camera}
+            @close=${() => this._calls.dismiss(camera.key)}
+            @open=${() => {
+              this._calls.dismiss(camera.key);
+              this._popover = undefined;
+              this._quick = false;
+              this._assist = false;
+              this._detail = { entityId: camera.camera };
+            }}
+          ></luxframe-camera-popup>`
+        : nothing}
+      ${this._editing ? this._editor.renderBar() : nothing} ${this._editor.renderSheet()}
+      ${this._question
+        ? html`<luxframe-sheet heading=${t('Are you sure?')} @close=${() => this._answer(false)}>
+            <p class="question">${this._question.text}</p>
+            <div class="answers">
+              <button class="pill glass" @click=${() => this._answer(false)}>${t('Cancel')}</button>
+              <button class="pill on" @click=${() => this._answer(true)}>${t('Yes')}</button>
+            </div>
+          </luxframe-sheet>`
+        : nothing}
+      ${this._pin.asking
+        ? html`<luxframe-keypad
+            .lock=${this._pin}
+            note=${this._pin.asking.entity ? t('For {name}', { name: resolve(this.hass, this._pin.asking.entity).name }) : t('To edit this dashboard')}
+            @close=${() => this._pin.cancel()}
+          ></luxframe-keypad>`
+        : nothing}
+      ${this._toast ? html`<div class="toast" role="status">${this._toast}</div>` : this._renderUpdate()}
     `;
   }
 

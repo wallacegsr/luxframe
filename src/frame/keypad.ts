@@ -1,5 +1,6 @@
 import { LitElement, css, html, nothing } from 'lit';
 import { define } from '../define';
+import { t, tn } from '../i18n';
 import { icon } from '../icons';
 import { controls } from '../theme';
 import { PIN_MAX, PIN_MIN, type PinLock } from './pin';
@@ -102,7 +103,7 @@ export class LuxFrameKeypad extends LitElement {
     this._code += digit;
     if (this.choosing || this._code.length < this.lock!.length) return;
     if (this.lock!.check(this._code)) return;
-    this._again('Wrong PIN');
+    this._again(t('Wrong PIN'));
   }
 
   private _back(): void {
@@ -120,7 +121,7 @@ export class LuxFrameKeypad extends LitElement {
       this.dispatchEvent(new CustomEvent('chosen', { detail: this._code }));
     } else {
       this._first = undefined;
-      this._again('They didn’t match. Choose it again.');
+      this._again(t('They didn’t match. Choose it again.'));
     }
   }
 
@@ -133,8 +134,8 @@ export class LuxFrameKeypad extends LitElement {
   }
 
   private get _heading(): string {
-    if (!this.choosing) return 'Enter the PIN';
-    return this._first === undefined ? 'Choose a PIN' : 'Enter it again';
+    if (!this.choosing) return t('Enter the PIN');
+    return this._first === undefined ? t('Choose a PIN') : t('Enter it again');
   }
 
   protected render() {
@@ -143,30 +144,30 @@ export class LuxFrameKeypad extends LitElement {
       html`<button class="round big key" ?disabled=${!!wait} @click=${() => this._digit(k)}>${k}</button>`;
     const typed = this._code.length;
     const places = this.choosing ? Math.max(PIN_MIN, typed) : (this.lock?.length ?? 0);
-    const message = wait ? `Too many tries. Wait ${wait} ${wait === 1 ? 'second' : 'seconds'}.` : this._message;
+    const message = wait ? tn('Too many tries. Wait {n} second.', 'Too many tries. Wait {n} seconds.', wait) : this._message;
     return html`
       <div class="scrim" @click=${this._close}></div>
       <section class="card" role="dialog" aria-modal="true" aria-label=${this._heading} tabindex="-1">
         <header>
           <h2>${this._heading}</h2>
           <p class=${message ? 'message' : 'muted'} role=${message ? 'alert' : nothing}>
-            ${message || (this.choosing ? `${PIN_MIN} to ${PIN_MAX} digits` : this.note)}
+            ${message || (this.choosing ? t('{min} to {max} digits', { min: PIN_MIN, max: PIN_MAX }) : this.note)}
           </p>
         </header>
-        <div class="dots" role="img" aria-label="${typed} ${typed === 1 ? 'digit' : 'digits'} entered">
+        <div class="dots" role="img" aria-label=${tn('{n} digit entered', '{n} digits entered', typed)}>
           ${Array.from({ length: places }, (_, i) => html`<span class=${i < typed ? 'in' : ''}></span>`)}
         </div>
-        <div class="keys" role="group" aria-label="Keypad">
+        <div class="keys" role="group" aria-label=${t('Keypad')}>
           ${['1', '2', '3', '4', '5', '6', '7', '8', '9'].map(key)}
-          <button class="round big plain word" @click=${this._close}>Cancel</button>
+          <button class="round big plain word" @click=${this._close}>${t('Cancel')}</button>
           ${key('0')}
-          <button class="round big plain" aria-label="Delete" ?disabled=${!typed} @click=${this._back}>
+          <button class="round big plain" aria-label=${t('Delete')} ?disabled=${!typed} @click=${this._back}>
             ${icon('backspace', 28)}
           </button>
         </div>
         ${this.choosing
           ? html`<button class="pill on" ?disabled=${typed < PIN_MIN} @click=${this._next}>
-              ${this._first === undefined ? 'Next' : 'Save'}
+              ${this._first === undefined ? t('Next|step') : t('Save')}
             </button>`
           : nothing}
       </section>

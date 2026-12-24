@@ -3,6 +3,7 @@ import { type BadgeItem } from '../badges';
 import { entitiesInArea, findArea } from '../data';
 import { define } from '../define';
 import { domainOf, resolve } from '../entity';
+import { t } from '../i18n';
 import { type Picked, pickRoomPicture, pictureStyles, renderPictures } from '../picture';
 import { pageStyles } from '../theme';
 import type { HassEntity, HomeAssistant, RoomPageConfig } from '../types';
@@ -61,7 +62,7 @@ export class LuxFrameRoom extends LitElement {
             ${this.editing ? itemControls(this, 'entities', i, resolve(this.hass, entity).name) : nothing}
           </div>`,
         )}
-        ${this.editing ? addItem(this, 'entities', 'Add a tile') : nothing}
+        ${this.editing ? addItem(this, 'entities', t('Add a tile')) : nothing}
       </div>
     `;
   }

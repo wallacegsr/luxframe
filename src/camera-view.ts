@@ -2,6 +2,7 @@ import { LitElement, css, html, nothing, type PropertyValues } from 'lit';
 import { live } from 'lit/directives/live.js';
 import { cameraStill } from './data';
 import { define } from './define';
+import { t } from './i18n';
 import { cardHelpers } from './tiles/card';
 import type { HassEntity, HomeAssistant } from './types';
 
@@ -206,9 +207,9 @@ export class LuxFrameCameraView extends LitElement {
         @load=${this._started} @error=${() => this._fail('stream')} />`;
     }
     if (this.quiet) return nothing;
-    if (s.state === 'unavailable') return html`<div class="message">Camera unavailable</div>`;
+    if (s.state === 'unavailable') return html`<div class="message">${t('Camera unavailable')}</div>`;
     const still = cameraStill(s, this._tick);
-    return still ? html`<img src=${still} alt="" />` : html`<div class="message">No picture</div>`;
+    return still ? html`<img src=${still} alt="" />` : html`<div class="message">${t('No picture')}</div>`;
   }
 
   static styles = css`

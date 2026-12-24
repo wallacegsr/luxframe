@@ -2,6 +2,7 @@ import { LitElement, css, html, nothing, svg } from 'lit';
 import { define } from './define';
 import { formatNumber, type Point } from './history';
 import { withUnit } from './entity';
+import { locale, t } from './i18n';
 import { formatClock } from './time';
 import type { HomeAssistant } from './types';
 
@@ -60,7 +61,7 @@ export class LuxFrameChart extends LitElement {
   protected render() {
     const points = this.points ?? [];
     if (points.length < 2) {
-      return this.detailed ? html`<div class="empty muted">No history yet</div>` : nothing;
+      return this.detailed ? html`<div class="empty muted">${t('No history yet')}</div>` : nothing;
     }
     const { min, max, lo, hi, t0, t1 } = this._range(points);
     const x = (t: number) => ((t - t0) / (t1 - t0 || 1)) * 100;
@@ -84,7 +85,7 @@ export class LuxFrameChart extends LitElement {
           ? html`<div class="dot" style="left: ${x(at.t)}%; top: ${y(at.v)}%"></div>
               <div class="reading" style="left: clamp(60px, ${x(at.t)}%, calc(100% - 60px))">
                 <strong>${fmt(at.v)}</strong>
-                <span class="muted">${new Date(at.t).toLocaleDateString(this.hass?.locale?.language, { weekday: 'short' })}
+                <span class="muted">${new Date(at.t).toLocaleDateString(locale(this.hass), { weekday: 'short' })}
                   ${formatClock(this.hass, new Date(at.t))}</span>
               </div>`
           : nothing}
@@ -94,7 +95,7 @@ export class LuxFrameChart extends LitElement {
       </div>
       ${this.detailed
         ? html`<div class="times muted">
-            <span>${this._when(t0)}</span><span>Now</span>
+            <span>${this._when(t0)}</span><span>${t('Now')}</span>
           </div>`
         : nothing}
     `;
@@ -103,7 +104,7 @@ export class LuxFrameChart extends LitElement {
   private _when(t: number): string {
     const d = new Date(t);
     const hours = (Date.now() - t) / 3600_000;
-    if (hours > 26) return d.toLocaleDateString(this.hass?.locale?.language, { weekday: 'short', day: 'numeric' });
+    if (hours > 26) return d.toLocaleDateString(locale(this.hass), { weekday: 'short', day: 'numeric' });
     return formatClock(this.hass, d);
   }
 

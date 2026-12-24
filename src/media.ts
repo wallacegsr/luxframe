@@ -1,4 +1,5 @@
 import { act } from './act';
+import { t } from './i18n';
 import type { HassEntity, HomeAssistant } from './types';
 
 /** media_player supported_features bits. */
@@ -144,7 +145,7 @@ async function withResponse<T>(
   data: Record<string, unknown>,
   target?: Record<string, unknown>,
 ): Promise<T> {
-  if (!hass.callWS) throw new Error('Home Assistant isn’t connected');
+  if (!hass.callWS) throw new Error(t('Home Assistant isn’t connected'));
   const result = await hass.callWS<{ response: T }>({
     type: 'call_service',
     domain,
@@ -187,7 +188,7 @@ function massEntry(hass: HomeAssistant, entityId: string): Promise<string | unde
 
 async function entryOf(hass: HomeAssistant, entityId: string): Promise<string> {
   const entry = await massEntry(hass, entityId);
-  if (!entry) throw new Error('Music Assistant isn’t set up in Home Assistant');
+  if (!entry) throw new Error(t('Music Assistant isn’t set up in Home Assistant'));
   return entry;
 }
 

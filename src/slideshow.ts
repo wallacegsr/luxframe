@@ -2,6 +2,7 @@ import { LitElement, css, html, nothing } from 'lit';
 import { keyed } from 'lit/directives/keyed.js';
 import { DEFAULT_PHOTOS, IMMICH_ROOT, Poller, listPhotos, photoFolder, photoUrl } from './data';
 import { define } from './define';
+import { t } from './i18n';
 import { icon } from './icons';
 import { OnScreen } from './on-screen';
 import type { HomeAssistant } from './types';
@@ -168,7 +169,7 @@ export class LuxFrameSlideshow extends LitElement {
   protected render() {
     if (this._problem) return html`<div class="empty">${this._problem}</div>`;
     if (this._photos && !this._photos.length) {
-      return html`<div class="empty">No photos in ${this.album ? `\u201c${this.album}\u201d` : folderName(this.folder)}</div>`;
+      return html`<div class="empty">${t('No photos in {name}', { name: this.album ? `\u201c${this.album}\u201d` : folderName(this.folder) })}</div>`;
     }
     const hint = this._hint;
     return html`${this._layers.map((url, i) =>
@@ -287,6 +288,6 @@ function preload(url: string): Promise<boolean> {
 
 /** "local/holiday" for the message, not the whole media-source address. */
 export const folderName = (folder = DEFAULT_PHOTOS): string =>
-  folder.startsWith(IMMICH_ROOT) ? 'this Immich album' : folder.replace('media-source://media_source/', '') || 'local';
+  folder.startsWith(IMMICH_ROOT) ? t('this Immich album') : folder.replace('media-source://media_source/', '') || 'local';
 
 define('luxframe-slideshow', LuxFrameSlideshow);

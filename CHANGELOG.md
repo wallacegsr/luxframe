@@ -6,6 +6,15 @@ All notable changes to LuxFrame are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- LuxFrame in German, Spanish, French, Italian and Dutch, beside English. It
+  follows the language in your Home Assistant profile, dates and numbers
+  included; to use another, choose it under **Customize → Look → Theme →
+  Language**, or set `language` in YAML (`en` keeps it in English). The
+  translations were written by an AI model and haven't been checked by native
+  speakers, so corrections are welcome.
+
 ## [0.31.0] - 2026-12-23
 
 ### Added

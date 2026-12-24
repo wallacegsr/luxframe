@@ -1,8 +1,9 @@
 import { LitElement, css, html, nothing, svg } from 'lit';
 import { act } from '../act';
-import { ACTION_LABELS, HVAC_ICONS, HVAC_LABELS, TempSetter, climateColor, formatTemp } from '../climate';
+import { HVAC_ICONS, TempSetter, actionLabel, climateColor, formatTemp, hvacLabel } from '../climate';
 import { define } from '../define';
 import { openDetail, resolve, stateLabel } from '../entity';
+import { t } from '../i18n';
 import { icon } from '../icons';
 import { Pending } from '../pending';
 import { glass, tileBase } from '../theme';
@@ -68,15 +69,15 @@ export class LuxFrameThermostatTile extends LitElement {
   }
 
   private _renderModes(modes: string[], current: string) {
-    return html`<div class="modes" role="group" aria-label="Mode">
+    return html`<div class="modes" role="group" aria-label=${t('Mode')}>
       ${modes.map(
         (mode) => html`<button
           class="mode ${mode === current ? 'on' : ''}"
-          aria-label=${HVAC_LABELS[mode] ?? mode}
+          aria-label=${hvacLabel(mode)}
           aria-pressed=${mode === current}
           @click=${(e: Event) => this._setMode(mode, e)}
         >
-          ${HVAC_ICONS[mode] ? icon(HVAC_ICONS[mode], 22) : (HVAC_LABELS[mode] ?? mode).charAt(0)}
+          ${HVAC_ICONS[mode] ? icon(HVAC_ICONS[mode], 22) : hvacLabel(mode).charAt(0)}
         </button>`,
       )}
     </div>`;
@@ -86,7 +87,7 @@ export class LuxFrameThermostatTile extends LitElement {
     if (!this.config) return nothing;
     const stateObj = this._stateObj;
     if (!stateObj) {
-      return html`<div class="tile glass empty muted">No thermostat</div>`;
+      return html`<div class="tile glass empty muted">${t('No thermostat')}</div>`;
     }
 
     const { name, area } = resolve(this.hass, { entity: this.config.entity, name: this.config.name });
@@ -107,16 +108,16 @@ export class LuxFrameThermostatTile extends LitElement {
       target !== undefined ? formatTemp(target) : (range ?? (current !== undefined ? formatTemp(current) : '–'));
     const sub = [area, current !== undefined ? `${formatTemp(current)}°` : undefined].filter(Boolean).join(' · ');
 
-    const modeName = HVAC_LABELS[mode] ?? mode;
+    const modeName = hvacLabel(mode);
     const action =
       a.hvac_action && a.hvac_action !== 'off' && mode === stateObj.state
-        ? (ACTION_LABELS[a.hvac_action] ?? a.hvac_action)
+        ? actionLabel(a.hvac_action)
         : undefined;
     const roomy = this.size === 'm' || this.size === 'l';
     const status = unavailable
       ? stateLabel(this.hass, stateObj)
       : mode === 'off'
-        ? 'Off'
+        ? t('Off')
         : roomy && action
           ? `${modeName} · ${action}`
           : (action ?? modeName);
@@ -129,7 +130,7 @@ export class LuxFrameThermostatTile extends LitElement {
           class="value ${range ? 'range' : ''}"
           role="button"
           tabindex="0"
-          aria-label="${name}, set to ${big}. Open details"
+          aria-label=${t('{name}, set to {temp}. Open details', { name, temp: big })}
           @click=${this._detail}
         >
           ${big}
@@ -137,7 +138,7 @@ export class LuxFrameThermostatTile extends LitElement {
         ${roomy && modes.length > 1 && !unavailable ? this._renderModes(modes, mode) : nothing}
         <div class="footer">
           ${target !== undefined
-            ? html`<button class="step" aria-label="Lower" @click=${(e: Event) => this._step(-1, e)}>
+            ? html`<button class="step" aria-label=${t('Lower')} @click=${(e: Event) => this._step(-1, e)}>
                 ${chevron(false)}
               </button>`
             : html`<span class="spacer"></span>`}
@@ -146,7 +147,7 @@ export class LuxFrameThermostatTile extends LitElement {
             <div class="muted">${sub || stateLabel(this.hass, stateObj)}</div>
           </div>
           ${target !== undefined
-            ? html`<button class="step" aria-label="Raise" @click=${(e: Event) => this._step(1, e)}>
+            ? html`<button class="step" aria-label=${t('Raise')} @click=${(e: Event) => this._step(1, e)}>
                 ${chevron(true)}
               </button>`
             : html`<span class="spacer"></span>`}

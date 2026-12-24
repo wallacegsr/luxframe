@@ -2,12 +2,13 @@ import { LitElement, css, html, nothing, type PropertyValues } from 'lit';
 import {
   conditionIcon,
   conditionLabel,
-  CONDITIONS,
+  conditionName,
   firstWeather,
   subscribeForecast,
   type Forecast,
 } from '../data';
 import { define } from '../define';
+import { locale, t } from '../i18n';
 import { glass, pageStyles } from '../theme';
 import type { HomeAssistant, WeatherPageConfig } from '../types';
 
@@ -67,16 +68,16 @@ export class LuxFrameWeatherPage extends LitElement {
     const highs = days.map((d) => d.temperature ?? 0);
     const min = Math.min(...lows);
     const span = Math.max(1, Math.max(...highs) - min);
-    const lang = this.hass?.locale?.language;
+    const lang = locale(this.hass);
     return html`
       <ol class="days glass">
         ${days.map((d, i) => {
           const low = d.templow ?? d.temperature;
           const high = d.temperature;
-          const name = i === 0 ? 'Today' : new Date(d.datetime).toLocaleDateString(lang, { weekday: 'short' });
+          const name = i === 0 ? t('Today|short') : new Date(d.datetime).toLocaleDateString(lang, { weekday: 'short' });
           return html`<li>
             <span class="day">${name}</span>
-            <span class="cond" title=${CONDITIONS[d.condition ?? '']?.label ?? ''}>${conditionIcon(d.condition, 24)}</span>
+            <span class="cond" title=${conditionName(d.condition) ?? ''}>${conditionIcon(d.condition, 24)}</span>
             <span class="rain muted">${d.precipitation_probability ? `${Math.round(d.precipitation_probability)}%` : ''}</span>
             <span class="muted num">${low !== undefined ? Math.round(low) : '–'}°</span>
             <span class="range"><span style="left: ${(((low ?? min) - min) / span) * 100}%; right: ${100 - (((high ?? min) - min) / span) * 100}%"></span></span>
@@ -95,8 +96,8 @@ export class LuxFrameWeatherPage extends LitElement {
         ${hours.map(
           (h, i) => html`<li>
             <span class="muted">${i === 0
-              ? 'Now'
-              : new Date(h.datetime).toLocaleTimeString(this.hass?.locale?.language, { hour: 'numeric' })}</span>
+              ? t('Now')
+              : new Date(h.datetime).toLocaleTimeString(locale(this.hass), { hour: 'numeric' })}</span>
             ${conditionIcon(h.condition, 24)}
             <span class="num">${h.temperature !== undefined ? Math.round(h.temperature) : '–'}°</span>
           </li>`,
@@ -107,14 +108,14 @@ export class LuxFrameWeatherPage extends LitElement {
 
   protected render() {
     const s = firstWeather(this.hass, this.config?.entity);
-    if (!s) return html`<div class="missing muted">No weather</div>`;
+    if (!s) return html`<div class="missing muted">${t('No weather')}</div>`;
     const a = s.attributes;
     const today = this._daily?.[0];
     const details = [
-      today?.temperature !== undefined ? `H ${Math.round(today.temperature)}°` : undefined,
-      today?.templow !== undefined ? `L ${Math.round(today.templow)}°` : undefined,
-      typeof a.humidity === 'number' ? `Humidity ${Math.round(a.humidity)}%` : undefined,
-      typeof a.wind_speed === 'number' ? `Wind ${Math.round(a.wind_speed)} ${a.wind_speed_unit ?? ''}`.trim() : undefined,
+      today?.temperature !== undefined ? t('H {n}°', { n: Math.round(today.temperature) }) : undefined,
+      today?.templow !== undefined ? t('L {n}°', { n: Math.round(today.templow) }) : undefined,
+      typeof a.humidity === 'number' ? t('Humidity {n}%', { n: Math.round(a.humidity) }) : undefined,
+      typeof a.wind_speed === 'number' ? t('Wind {speed}', { speed: `${Math.round(a.wind_speed)}\u00a0${a.wind_speed_unit ?? ''}`.trim() }) : undefined,
     ].filter(Boolean);
 
     return html`

@@ -1,3 +1,4 @@
+import { lower, msg, t } from '../i18n';
 import { cardName } from '../tiles/card';
 import { areaName, domainOf, resolve } from '../entity';
 import type { CardTileConfig, GridPageConfig, GridTileConfig, HassEntity, HomeAssistant, PageConfig } from '../types';
@@ -14,30 +15,30 @@ export function tileLabel(hass: HomeAssistant | undefined, raw: GridTileConfig |
   const tile = normalizeTile(raw);
   switch (tile.type ?? 'entity') {
     case 'clock':
-      return 'Clock';
+      return t('Clock');
     case 'analog-clock':
-      return 'Analog clock';
+      return t('Analog clock');
     case 'weather':
-      return 'entity' in tile && tile.entity ? resolve(hass, tile.entity).name : 'Weather';
+      return 'entity' in tile && tile.entity ? resolve(hass, tile.entity).name : t('Weather');
     case 'calendar':
-      return tile.type === 'calendar' && tile.view === 'month' ? 'Month' : 'Up next';
+      return tile.type === 'calendar' && tile.view === 'month' ? t('Month') : t('Up next');
     case 'now-playing':
-      return 'Now playing';
+      return t('Now playing');
     case 'photo':
-      return 'Photos';
+      return t('Photos');
     case 'sun':
-      return 'Sunrise and sunset';
+      return t('Sunrise and sunset');
     case 'room':
-      return tile.type === 'room' ? (hass?.areas?.[tile.area]?.name ?? tile.area) : 'Room';
+      return tile.type === 'room' ? (hass?.areas?.[tile.area]?.name ?? tile.area) : t('Room');
     case 'card':
       return cardName((tile as CardTileConfig).card);
     case 'people':
-      return 'People';
+      return t('People');
     case 'energy':
-      return 'Energy now';
+      return t('Energy now');
     case 'button': {
       const { entity, name, action } = tile as { entity?: string; name?: string; action?: string };
-      return name ?? (entity ? resolve(hass, entity).name : (action ?? 'Button'));
+      return name ?? (entity ? resolve(hass, entity).name : (action ?? t('Button')));
     }
     case 'camera':
     case 'todo':
@@ -51,12 +52,12 @@ export function tileLabel(hass: HomeAssistant | undefined, raw: GridTileConfig |
 
 /** What kind of page it is, as the editor names it: "Tiles", "Calendar"… */
 export function kindLabel(page: PageConfig): string {
-  return PAGE_KINDS.find((k) => k.type === page.type)?.label ?? page.type;
+  return t(PAGE_KINDS.find((k) => k.type === page.type)?.label ?? page.type);
 }
 
 export function pageLabel(page: PageConfig, index: number): string {
   if ('title' in page && page.title) return page.title;
-  return `${kindLabel(page)} · page ${index + 1}`;
+  return `${kindLabel(page)} · ${lower(t('Page {n}', { n: index + 1 }))}`;
 }
 
 /**
@@ -66,27 +67,27 @@ export function pageLabel(page: PageConfig, index: number): string {
  */
 export const TITLE_DEFAULTS: Partial<Record<PageConfig['type'], string>> = {
   grid: '',
-  home: 'Home',
-  calendar: 'Calendar',
-  cameras: 'Cameras',
-  scenes: 'Scenes',
+  home: msg('Home'),
+  calendar: msg('Calendar'),
+  cameras: msg('Cameras'),
+  scenes: msg('Scenes'),
   room: '',
   xbloom: 'xBloom',
 };
 
 /** Pages that can be added on the tablet, blank or with their defaults. */
 export const PAGE_KINDS: Array<{ type: PageConfig['type']; label: string; blank?: PageConfig }> = [
-  { type: 'grid', label: 'Tiles', blank: { type: 'grid', tiles: [] } },
-  { type: 'home', label: 'Home', blank: { type: 'home' } },
-  { type: 'weather', label: 'Weather', blank: { type: 'weather' } },
-  { type: 'calendar', label: 'Calendar', blank: { type: 'calendar' } },
-  { type: 'cameras', label: 'Cameras', blank: { type: 'cameras' } },
-  { type: 'photos', label: 'Photos', blank: { type: 'photos' } },
-  { type: 'night', label: 'Night', blank: { type: 'night' } },
+  { type: 'grid', label: msg('Tiles'), blank: { type: 'grid', tiles: [] } },
+  { type: 'home', label: msg('Home'), blank: { type: 'home' } },
+  { type: 'weather', label: msg('Weather'), blank: { type: 'weather' } },
+  { type: 'calendar', label: msg('Calendar'), blank: { type: 'calendar' } },
+  { type: 'cameras', label: msg('Cameras'), blank: { type: 'cameras' } },
+  { type: 'photos', label: msg('Photos'), blank: { type: 'photos' } },
+  { type: 'night', label: msg('Night'), blank: { type: 'night' } },
   { type: 'xbloom', label: 'xBloom', blank: { type: 'xbloom' } },
-  { type: 'clock', label: 'Clock', blank: { type: 'clock' } },
-  { type: 'room', label: 'Room' },
-  { type: 'scenes', label: 'Scenes' },
+  { type: 'clock', label: msg('Clock'), blank: { type: 'clock' } },
+  { type: 'room', label: msg('Room') },
+  { type: 'scenes', label: msg('Scenes') },
 ];
 
 /** The tile an entity gets when it's picked: a thermostat for climate, and so on. */

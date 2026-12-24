@@ -1,6 +1,7 @@
 import { LitElement, css, html, nothing, type PropertyValues } from 'lit';
 import { act } from '../act';
 import { define } from '../define';
+import { msg, t } from '../i18n';
 import { icon } from '../icons';
 import { MEDIA, favoriteButton, formatTime, isMusicAssistant, massUpNext, mediaPosition, supports } from '../media';
 import { Pending, near } from '../pending';
@@ -15,9 +16,9 @@ type Tab = 'speakers' | 'library';
 
 const REPEAT_NEXT: Record<string, string> = { off: 'all', all: 'one', one: 'off' };
 const REPEAT_LABEL: Record<string, string> = {
-  off: 'Repeat is off',
-  all: 'Repeating everything',
-  one: 'Repeating this song',
+  off: msg('Repeat is off'),
+  all: msg('Repeating everything'),
+  one: msg('Repeating this song'),
 };
 /** How long a seek shows before the speaker reports it. */
 const SEEK_HOLD_MS = 4000;
@@ -173,7 +174,7 @@ export class LuxFrameMediaDetail extends LitElement {
         class="bar ${seekable ? 'seekable' : ''}"
         role="slider"
         tabindex=${seekable ? 0 : -1}
-        aria-label="Position in the song"
+        aria-label=${t('Position in the song')}
         aria-valuemin="0"
         aria-valuemax=${Math.round(duration ?? 0)}
         aria-valuenow=${Math.round(position ?? 0)}
@@ -210,7 +211,7 @@ export class LuxFrameMediaDetail extends LitElement {
     if (!supports(s, MEDIA.VOLUME_SET) && !supports(s, MEDIA.VOLUME_MUTE)) return nothing;
     return html`<div class="volume">
       ${supports(s, MEDIA.VOLUME_MUTE)
-        ? html`<button class="round small plain" aria-label=${muted ? 'Unmute' : 'Mute'} aria-pressed=${muted}
+        ? html`<button class="round small plain" aria-label=${muted ? t('Unmute') : t('Mute')} aria-pressed=${muted}
             ?disabled=${unavailable} @click=${() => this._call('volume_mute', { is_volume_muted: !muted })}>
             ${icon(muted ? 'mute' : 'speaker', 24)}
           </button>`
@@ -218,7 +219,7 @@ export class LuxFrameMediaDetail extends LitElement {
       ${supports(s, MEDIA.VOLUME_SET)
         ? html`<luxframe-slider
             filled
-            label="Volume"
+            label=${t('Volume')}
             .value=${volume}
             .valueText=${`${volume}%`}
             ?disabled=${unavailable}
@@ -241,12 +242,12 @@ export class LuxFrameMediaDetail extends LitElement {
     const off = s.state === 'off';
     const unavailable = s.state === 'unavailable';
     const title = active
-      ? (a.media_title ?? 'Playing')
+      ? (a.media_title ?? t('Playing'))
       : unavailable
-        ? 'Unavailable'
+        ? t('Unavailable')
         : off
-          ? 'Off'
-          : 'Nothing playing';
+          ? t('Off')
+          : t('Nothing playing');
     const artist = active ? [a.media_artist, a.media_album_name].filter(Boolean).join(' · ') : '';
     const art = active && a.entity_picture ? (a.entity_picture as string) : undefined;
     const duration = typeof a.media_duration === 'number' && a.media_duration > 0 ? a.media_duration : undefined;
@@ -264,7 +265,7 @@ export class LuxFrameMediaDetail extends LitElement {
     const heartButton = heart
       ? html`<button
           class="round small plain heart ${faved ? 'faved' : ''}"
-          aria-label=${faved ? 'Added to favorites' : 'Add to favorites'}
+          aria-label=${faved ? t('Added to favorites') : t('Add to favorites')}
           aria-pressed=${faved}
           ?disabled=${!active || faved}
           @click=${() => {
@@ -278,7 +279,7 @@ export class LuxFrameMediaDetail extends LitElement {
 
     return html`
       <div class="layout">
-        <section class="now ${tape ? 'deck' : ''}" aria-label="Now playing">
+        <section class="now ${tape ? 'deck' : ''}" aria-label=${t('Now playing')}>
           <div class="cover">
             ${tape
               ? html`<luxframe-cassette
@@ -312,21 +313,21 @@ export class LuxFrameMediaDetail extends LitElement {
             ${tape ? nothing : heartButton}
           </div>
           ${active && (duration || reported !== undefined) ? this._renderProgress(position, duration) : nothing}
-          <div class="transport" role="group" aria-label="Playback">
+          <div class="transport" role="group" aria-label=${t('Playback')}>
             ${supports(s, MEDIA.SHUFFLE_SET)
-              ? html`<button class="round small plain ${shuffle ? 'lit' : ''}" aria-label="Shuffle" aria-pressed=${shuffle}
+              ? html`<button class="round small plain ${shuffle ? 'lit' : ''}" aria-label=${t('Shuffle')} aria-pressed=${shuffle}
                   ?disabled=${unavailable || off} @click=${() => this._call('shuffle_set', { shuffle: !shuffle })}>
                   ${icon('shuffle', 24)}
                 </button>`
               : nothing}
-            <button class="round" aria-label="Previous" ?disabled=${!active || !supports(s, MEDIA.PREVIOUS)}
+            <button class="round" aria-label=${t('Previous')} ?disabled=${!active || !supports(s, MEDIA.PREVIOUS)}
               @click=${() => this._call('media_previous_track')}>${icon('previous', 28)}</button>
-            <button class="round big" aria-label=${playing ? 'Pause' : 'Play'} ?disabled=${unavailable || off || !canPlayPause}
+            <button class="round big" aria-label=${playing ? t('Pause') : t('Play')} ?disabled=${unavailable || off || !canPlayPause}
               @click=${() => this._call('media_play_pause')}>${icon(playing ? 'pause' : 'play', 36)}</button>
-            <button class="round" aria-label="Next" ?disabled=${!active || !supports(s, MEDIA.NEXT)}
+            <button class="round" aria-label=${t('Next')} ?disabled=${!active || !supports(s, MEDIA.NEXT)}
               @click=${() => this._call('media_next_track')}>${icon('next', 28)}</button>
             ${supports(s, MEDIA.REPEAT_SET)
-              ? html`<button class="round small plain ${repeat !== 'off' ? 'lit' : ''}" aria-label=${REPEAT_LABEL[repeat] ?? 'Repeat'}
+              ? html`<button class="round small plain ${repeat !== 'off' ? 'lit' : ''}" aria-label=${t(REPEAT_LABEL[repeat] ?? REPEAT_LABEL.off)}
                   aria-pressed=${repeat !== 'off'} ?disabled=${unavailable || off}
                   @click=${() => this._call('repeat_set', { repeat: REPEAT_NEXT[repeat] ?? 'off' })}>
                   ${icon(repeat === 'one' ? 'repeat-one' : 'repeat', 24)}
@@ -334,20 +335,20 @@ export class LuxFrameMediaDetail extends LitElement {
               : nothing}
           </div>
           ${off && supports(s, MEDIA.TURN_ON)
-            ? html`<button class="pill" @click=${() => this._call('turn_on')}>Turn on</button>`
+            ? html`<button class="pill" @click=${() => this._call('turn_on')}>${t('Turn on')}</button>`
             : this._renderVolume(s)}
-          ${this._upNext ? html`<div class="next muted">Up next · ${this._upNext}</div>` : nothing}
+          ${this._upNext ? html`<div class="next muted">${`${t('Up next')} · ${this._upNext}`}</div>` : nothing}
         </section>
 
         <section class="more">
           ${mass
-            ? html`<div class="tabs" role="tablist" aria-label="Speakers and library">
+            ? html`<div class="tabs" role="tablist" aria-label=${t('Speakers and library')}>
                 <button role="tab" class="chip tab ${tab === 'speakers' ? 'on' : ''}" aria-selected=${tab === 'speakers'}
-                  @click=${() => this._showTab('speakers')}>Speakers</button>
+                  @click=${() => this._showTab('speakers')}>${t('Speakers')}</button>
                 <button role="tab" class="chip tab ${tab === 'library' ? 'on' : ''}" aria-selected=${tab === 'library'}
-                  @click=${() => this._showTab('library')}>Library</button>
+                  @click=${() => this._showTab('library')}>${t('Library')}</button>
               </div>`
-            : html`<h3>Speakers</h3>`}
+            : html`<h3>${t('Speakers')}</h3>`}
           <div class="pane" data-no-swipe>
             <luxframe-media-speakers ?hidden=${tab !== 'speakers'} .hass=${hass} .player=${s.entity_id}>
             </luxframe-media-speakers>

@@ -1,4 +1,5 @@
 import { css, html } from 'lit';
+import { t } from '../i18n';
 
 // Editing a page that lists its tiles, as a room page lists its devices and
 // the scenes page its scenes: while editing, the tiles wiggle as a grid's do,
@@ -19,8 +20,8 @@ function fire(host: HTMLElement, name: string, detail: unknown): void {
 
 /** Over a tile while editing: a tap opens its settings, − removes it. */
 export function itemControls(host: HTMLElement, list: ItemList, index: number, label: string) {
-  return html`<button class="shield" aria-label="Edit ${label}" @click=${() => fire(host, 'luxframe-item-edit', { list, index })}></button>
-    <button class="remove" aria-label="Remove ${label}" @click=${() => fire(host, 'luxframe-item-remove', { list, index })}>
+  return html`<button class="shield" aria-label=${t('Edit {label}', { label })} @click=${() => fire(host, 'luxframe-item-edit', { list, index })}></button>
+    <button class="remove" aria-label=${t('Remove {label}', { label })} @click=${() => fire(host, 'luxframe-item-remove', { list, index })}>
       <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
         <path d="M6 12h12" stroke="currentColor" stroke-width="3" stroke-linecap="round" />
       </svg>

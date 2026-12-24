@@ -1,3 +1,4 @@
+import { NAMES, known } from '../i18n';
 import type { LuxFrameConfig } from '../types';
 import { PIN_MAX, PIN_MIN, isPin, pinOf } from './pin';
 
@@ -15,6 +16,10 @@ export function checkConfig(config: LuxFrameConfig): void {
   });
   if (config.theme && !['auto', 'light', 'dark', 'ha'].includes(config.theme)) {
     throw new Error(`Unknown theme "${config.theme}". Use auto, light, dark or ha.`);
+  }
+  const { language } = config;
+  if (language !== undefined && language !== null && language !== 'auto' && !(typeof language === 'string' && known(language))) {
+    throw new Error(`Unknown language "${language}". Use auto, or one of ${Object.keys(NAMES).join(', ')}.`);
   }
   if (config.style && !['auto', 'glass', 'flat'].includes(config.style)) {
     throw new Error(`Unknown style "${config.style}". Use auto, glass or flat.`);

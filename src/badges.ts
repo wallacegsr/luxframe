@@ -6,6 +6,7 @@ import { findArea } from './data';
 import { define } from './define';
 import { domainOf, isActive, isGuardedCover, openDetail, openView, resolve, stateLabel, tapAction } from './entity';
 import { Hold } from './gesture';
+import { locale, lower, t } from './i18n';
 import { isIconFile, ownIcon, stateIcon } from './icon';
 import { icon } from './icons';
 import { isLoading } from './skeleton';
@@ -94,7 +95,7 @@ export function relativeTime(hass: HomeAssistant | undefined, iso: string | unde
               ? [seconds / (30 * 86400), 'month']
               : [seconds / (365 * 86400), 'year'];
   try {
-    return new Intl.RelativeTimeFormat(hass?.locale?.language, { numeric: 'auto' }).format(Math.round(value), unit);
+    return new Intl.RelativeTimeFormat(locale(hass), { numeric: 'auto' }).format(Math.round(value), unit);
   } catch {
     return new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' }).format(Math.round(value), unit);
   }
@@ -142,7 +143,7 @@ export function shortState(hass: HomeAssistant | undefined, stateObj: HassEntity
   const n = Number(stateObj.state);
   if (unit && stateObj.state.trim() !== '' && Number.isFinite(n)) {
     const rounded = Math.abs(n) >= 10 ? Math.round(n) : Math.round(n * 10) / 10;
-    const text = rounded.toLocaleString(hass?.locale?.language);
+    const text = rounded.toLocaleString(locale(hass));
     if (unit === '°C' || unit === '°F') return `${text}°`;
     if (unit === '%') return `${text}%`;
     return `${text} ${unit}`;
@@ -241,8 +242,8 @@ export class LuxFrameBadges extends LitElement {
 
     if (isCountKind(badge.count)) {
       const area = badge.area ? (findArea(hass, badge.area)?.name ?? badge.area) : undefined;
-      const title = COUNTS[badge.count].title;
-      openView(this, { title: area ? `${title} in ${area}` : title, count: { count: badge.count, area: badge.area } });
+      const title = t(COUNTS[badge.count].title);
+      openView(this, { title: area ? t('{title} in {area}', { title, area }) : title, count: { count: badge.count, area: badge.area } });
       return;
     }
 
@@ -322,12 +323,12 @@ export class LuxFrameBadges extends LitElement {
     const name = badge.name ?? (badge.entity ? resolve(hass, badge.entity).name : badge.action ?? '');
     const done = this._done?.scope === item.scope && this._done.index === item.index;
     const state = done
-      ? 'Done'
+      ? t('Done')
       : runs
         ? undefined
         : stateObj
           ? badgeState(hass, stateObj, badge.state_content)
-          : 'Not found';
+          : t('Not found');
     // What shows, as Home Assistant's badges choose it. Unset, a badge shows
     // its own name before the state, or the state alone.
     const showState = !runs && badge.show_state !== false;
@@ -347,7 +348,7 @@ export class LuxFrameBadges extends LitElement {
         : stateIcon(hass, stateObj, badge.icon, name || '?');
     const text =
       runs && done
-        ? html`<span class="label">Done</span>`
+        ? html`<span class="label">${t('Done')}</span>`
         : stacked
           ? html`<span class="label stack"><span class="name">${name}</span><span>${state}</span></span>`
           : label
@@ -357,7 +358,7 @@ export class LuxFrameBadges extends LitElement {
       item,
       `${active ? 'on' : ''} ${runs ? 'runs' : ''} ${done ? 'done' : ''} ${shows ? '' : 'unmet'}
         ${text === nothing ? 'bare' : ''} ${showIcon ? '' : 'no-icon'}`,
-      runs ? `${name}${done ? ', done' : ''}` : `${name}: ${state}`,
+      runs ? `${name}${done ? `, ${lower(t('Done'))}` : ''}` : `${name}: ${state}`,
       html`${showIcon ? html`<span class="icon">${iconHtml}</span>` : nothing} ${text}`,
     );
   }
@@ -371,7 +372,7 @@ export class LuxFrameBadges extends LitElement {
     return html`
       ${shown.map(({ item, shows }) => this._renderBadge(item, shows))}
       ${this.editing
-        ? html`<button class="badge add" @click=${() => this._fire('luxframe-badge-add')}>+ Badge</button>`
+        ? html`<button class="badge add" @click=${() => this._fire('luxframe-badge-add')}>+ ${t('Badge')}</button>`
         : nothing}
     `;
   }

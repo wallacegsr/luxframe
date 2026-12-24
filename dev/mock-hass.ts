@@ -479,8 +479,9 @@ export function createMockHass(onChange: (hass: HomeAssistant) => void): HomeAss
     entities,
     areas,
     devices: {},
-    locale: { language: navigator.language, time_format: 'language' },
-    language: 'en',
+    // ?lang=de runs as if Home Assistant were in German.
+    locale: { language: new URLSearchParams(location.search).get('lang') ?? navigator.language, time_format: 'language' },
+    language: new URLSearchParams(location.search).get('lang') ?? 'en',
     themes: { darkMode: new URLSearchParams(location.search).has('dark') },
     config: { unit_system: { temperature: '°C' } },
     async callService(domain, service, data) {

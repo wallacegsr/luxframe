@@ -1,4 +1,5 @@
 import { DEFAULT_PHOTOS } from '../data';
+import { t } from '../i18n';
 import type { HomeAssistant } from '../types';
 
 // Pictures uploaded from the tablet go into Home Assistant's media folder, as
@@ -112,10 +113,10 @@ async function freeName(hass: HomeAssistant, folder: string, name: string): Prom
  * Throws with a sentence to show when it can't.
  */
 export async function uploadPicture(hass: HomeAssistant, file: File, folder: string = UPLOADS, longest = LONGEST): Promise<string> {
-  if (!hass.fetchWithAuth || !hass.callWS) throw new Error('Pictures can only be uploaded inside Home Assistant.');
-  if (!file.type.startsWith('image/')) throw new Error('That isn’t a picture.');
+  if (!hass.fetchWithAuth || !hass.callWS) throw new Error(t('Pictures can only be uploaded inside Home Assistant.'));
+  if (!file.type.startsWith('image/')) throw new Error(t('That isn’t a picture.'));
   const ready = await shrink(file, longest);
-  if (ready.size > MAX_BYTES) throw new Error('It’s too large: Home Assistant takes pictures up to 20 MB.');
+  if (ready.size > MAX_BYTES) throw new Error(t('It’s too large: Home Assistant takes pictures up to 20 MB.'));
   const name = await freeName(hass, folder, safeName(ready.name));
   const form = new FormData();
   form.append('media_content_id', folder);
@@ -124,12 +125,12 @@ export async function uploadPicture(hass: HomeAssistant, file: File, folder: str
   try {
     response = await hass.fetchWithAuth('/api/media_source/local_source/upload', { method: 'POST', body: form });
   } catch {
-    throw new Error('It couldn’t reach Home Assistant.');
+    throw new Error(t('It couldn’t reach Home Assistant.'));
   }
-  if (response.status === 401 || response.status === 403) throw new Error('Only an administrator can upload pictures.');
-  if (response.status === 413) throw new Error('It’s too large: Home Assistant takes pictures up to 20 MB.');
-  if (!response.ok) throw new Error(`Home Assistant didn’t take it (error ${response.status}).`);
+  if (response.status === 401 || response.status === 403) throw new Error(t('Only an administrator can upload pictures.'));
+  if (response.status === 413) throw new Error(t('It’s too large: Home Assistant takes pictures up to 20 MB.'));
+  if (!response.ok) throw new Error(t('Home Assistant didn’t take it (error {status}).', { status: response.status }));
   const { media_content_id: id } = (await response.json()) as { media_content_id?: string };
-  if (!id) throw new Error('Home Assistant didn’t say where it put it.');
+  if (!id) throw new Error(t('Home Assistant didn’t say where it put it.'));
   return id;
 }

@@ -5,6 +5,7 @@ import { tileShows } from '../conditions';
 import { define } from '../define';
 import { normalizeTile, tileLabel } from '../editor/layout';
 import { Hold, strayed } from '../gesture';
+import { t } from '../i18n';
 import { pageStyles } from '../theme';
 import { renderTile } from '../tiles/render';
 import {
@@ -440,7 +441,7 @@ export class LuxFrameGrid extends LitElement {
         class="shield"
         role="button"
         tabindex="0"
-        aria-label="Edit ${label}. Drag to move."
+        aria-label=${t('Edit {label}. Drag to move.', { label })}
         @pointerdown=${(e: PointerEvent) => this._dragDown(index, e)}
         @pointermove=${this._dragMove}
         @pointerup=${this._dragUp}
@@ -450,7 +451,7 @@ export class LuxFrameGrid extends LitElement {
       ></div>
       <button
         class="remove ${off ? 'restore' : ''}"
-        aria-label="${off ? `Show ${label} on the phone` : phone ? `Hide ${label} on the phone` : `Remove ${label}`}"
+        aria-label="${off ? t('Show {label} on the phone', { label }) : phone ? t('Hide {label} on the phone', { label }) : t('Remove {label}', { label })}"
         @pointerdown=${(e: Event) => e.stopPropagation()}
         @click=${(e: Event) => this._remove(index, e)}
       >
@@ -461,7 +462,7 @@ export class LuxFrameGrid extends LitElement {
       <div
         class="resize"
         role="presentation"
-        title="Drag to resize"
+        title=${t('Drag to resize')}
         @pointerdown=${(e: PointerEvent) => this._resizeDown(index, e)}
         @pointermove=${this._resizeMove}
         @pointerup=${this._resizeUp}
@@ -533,7 +534,7 @@ export class LuxFrameGrid extends LitElement {
           },
         )}
         ${this.editing && this.addable
-          ? html`<button class="cell add" aria-label="Add a tile"
+          ? html`<button class="cell add" aria-label=${t('Add a tile')}
               @click=${() => this._emit('luxframe-add-tile', {})}>
               <svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true">
                 <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" />

@@ -1,6 +1,7 @@
 import { LitElement, css, html, nothing } from 'lit';
 import { define } from '../define';
 import { domainOf, resolve, type DetailView } from '../entity';
+import { t } from '../i18n';
 import { controls } from '../theme';
 import type { HassEntity, HomeAssistant, MediaStyle } from '../types';
 import { renderWidgetView } from './views';
@@ -20,7 +21,7 @@ export function renderEntityView(
   stateObj: HassEntity | undefined,
   mediaStyle?: MediaStyle,
 ) {
-  if (!stateObj) return html`<div class="missing">This device isn't in Home Assistant anymore.</div>`;
+  if (!stateObj) return html`<div class="missing">${t('This device isn’t in Home Assistant anymore.')}</div>`;
   switch (domainOf(stateObj.entity_id)) {
     case 'light':
       return html`<luxframe-light-detail .hass=${hass} .stateObj=${stateObj}></luxframe-light-detail>`;
@@ -190,7 +191,7 @@ export class LuxFrameDetail extends LitElement {
       >
         <div class="grabber" aria-hidden="true"></div>
         <header>
-          <button class="round small glass close" aria-label="Close" @click=${this.close}>
+          <button class="round small glass close" aria-label=${t('Close')} @click=${this.close}>
             <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
               <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4"
                 stroke-linecap="round" />
@@ -203,7 +204,7 @@ export class LuxFrameDetail extends LitElement {
           ${this.entityId
             ? html`<button
                 class="round small glass more"
-                aria-label="More settings in Home Assistant"
+                aria-label=${t('More settings in Home Assistant')}
                 @click=${() =>
                   this.dispatchEvent(new CustomEvent('more', { detail: { entityId: this.entityId } }))}
               >

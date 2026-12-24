@@ -13,6 +13,7 @@ import '../editor/sheet';
 import '../editor/tile-editor';
 import { resolve } from '../entity';
 import { WORKED } from '../guard';
+import { lower, t } from '../i18n';
 import type { ItemDetail, ItemList } from '../pages/editable';
 import { dockOf, normalizeDock, toDockItem } from '../quick/dock';
 import { gridColumns, placeTiles, type Screen } from '../screens';
@@ -306,32 +307,32 @@ export class FrameEditor {
     const listed: ItemList | undefined =
       current?.page.type === 'room' ? 'entities' : current?.page.type === 'scenes' ? 'scenes' : undefined;
     return html`
-      <div class="editbar" role="toolbar" aria-label="Editing">
+      <div class="editbar" role="toolbar" aria-label=${t('Editing')}>
         <div class="group">
           ${onGrid
             ? html`<button class="chip glass bar-btn" @click=${() => (this.sheet = { kind: 'add', page: current!.i })}>
-                + Add tile
+                + ${t('Add tile')}
               </button>`
             : listed
               ? html`<button class="chip glass bar-btn" @click=${() => (this.sheet = { kind: 'item-add', page: current!.i, list: listed })}>
-                  ${listed === 'scenes' ? '+ Add scene' : '+ Add tile'}
+                  + ${listed === 'scenes' ? t('Add scene') : t('Add tile')}
                 </button>`
               : nothing}
           ${onGrid
-            ? html`<div class="screens glass" role="group" aria-label="Layout to edit">
+            ? html`<div class="screens glass" role="group" aria-label=${t('Layout to edit')}>
                 ${(['tablet', 'phone'] as const).map(
                   (screen) => html`<button class="screen ${this.screen === screen ? 'on' : ''}"
                     aria-pressed=${this.screen === screen ? 'true' : 'false'}
-                    @click=${() => (this.screen = screen)}>${screen === 'tablet' ? 'Tablet' : 'Phone'}</button>`,
+                    @click=${() => (this.screen = screen)}>${screen === 'tablet' ? t('Tablet') : t('Phone')}</button>`,
                 )}
               </div>`
             : nothing}
-          <button class="chip glass bar-btn" @click=${() => (this.sheet = { kind: 'customize' })}>Customize</button>
+          <button class="chip glass bar-btn" @click=${() => (this.sheet = { kind: 'customize' })}>${t('Customize')}</button>
         </div>
         <div class="group">
-          <button class="chip glass bar-btn" ?disabled=${this.saving} @click=${() => this._host.cancelEditing()}>Cancel</button>
+          <button class="chip glass bar-btn" ?disabled=${this.saving} @click=${() => this._host.cancelEditing()}>${t('Cancel')}</button>
           <button class="chip on bar-btn" ?disabled=${this.saving} @click=${() => this._host.finishEditing()}>
-            ${this.saving ? 'Saving…' : 'Done'}
+            ${this.saving ? t('Saving…') : t('Done')}
           </button>
         </div>
       </div>
@@ -346,7 +347,7 @@ export class FrameEditor {
     const close = () => (this.sheet = undefined);
 
     if (sheet.kind === 'customize') {
-      return html`<luxframe-sheet heading="Customize" wide @close=${close}>
+      return html`<luxframe-sheet heading=${t('Customize')} wide @close=${close}>
         <luxframe-customize
           .hass=${this._host.hass}
           .config=${draft}
@@ -377,7 +378,7 @@ export class FrameEditor {
         : nothing}`;
     }
     if (sheet.kind === 'dock-add') {
-      return html`<luxframe-sheet heading="Add to the quick panel" back
+      return html`<luxframe-sheet heading=${t('Add to the quick panel')} back
         @close=${() => (this.sheet = { kind: 'customize', section: 'quick' })}>
         <luxframe-picker .hass=${this._host.hass} @pick=${(e: CustomEvent) => this._picked(e.detail.tile)}>
         </luxframe-picker>
@@ -388,7 +389,7 @@ export class FrameEditor {
       const raw = dock[sheet.index];
       if (raw === undefined) return nothing;
       const on = (e: CustomEvent) => this._dockEvent(sheet.index, e);
-      return html`<luxframe-sheet heading="Quick panel" back
+      return html`<luxframe-sheet heading=${t('Quick panel')} back
         @close=${() => (this.sheet = { kind: 'customize', section: 'quick' })}>
         <luxframe-dock-editor
           .hass=${this._host.hass}
@@ -402,21 +403,21 @@ export class FrameEditor {
       </luxframe-sheet>`;
     }
     if (sheet.kind === 'pin') {
-      return html`<luxframe-sheet heading="Pin to the quick panel" back
+      return html`<luxframe-sheet heading=${t('Pin to the quick panel')} back
         @close=${() => (this.sheet = { kind: 'customize', section: 'quick' })}>
         <luxframe-picker .hass=${this._host.hass} entities-only
           @pick=${(e: CustomEvent) => this._picked(e.detail.tile)}></luxframe-picker>
       </luxframe-sheet>`;
     }
     if (sheet.kind === 'asks-add') {
-      return html`<luxframe-sheet heading="Ask for the PIN before using" back
+      return html`<luxframe-sheet heading=${t('Ask for the PIN before using')} back
         @close=${() => (this.sheet = { kind: 'customize', section: 'locks' })}>
         <luxframe-picker .hass=${this._host.hass} entities-only .domains=${WORKED}
           @pick=${(e: CustomEvent) => this._picked(e.detail.tile)}></luxframe-picker>
       </luxframe-sheet>`;
     }
     if (sheet.kind === 'alert-add') {
-      return html`<luxframe-sheet heading="Alert me about" back
+      return html`<luxframe-sheet heading=${t('Alert me about')} back
         @close=${() => (this.sheet = { kind: 'customize', section: 'alerts' })}>
         <luxframe-picker .hass=${this._host.hass} entities-only
           @pick=${(e: CustomEvent) => this._picked(e.detail.tile)}></luxframe-picker>
@@ -442,7 +443,7 @@ export class FrameEditor {
       </luxframe-sheet>`;
     }
     if (sheet.kind === 'badge-add') {
-      return html`<luxframe-sheet heading="Add a badge" @close=${close}>
+      return html`<luxframe-sheet heading=${t('Add a badge')} @close=${close}>
         <luxframe-count-picker @pick=${(e: CustomEvent<CountKind>) => this._addBadge(sheet.page, { count: e.detail })}>
         </luxframe-count-picker>
         <luxframe-picker .hass=${this._host.hass} entities-only
@@ -456,8 +457,8 @@ export class FrameEditor {
       const badge = normalizeBadge(raw);
       const on = (e: CustomEvent) => this._badgeEvent(sheet, e);
       const heading = isCountKind(badge.count)
-        ? `Count: ${COUNTS[badge.count].title.toLowerCase()}`
-        : (badge.name ?? (badge.entity ? resolve(this._host.hass, badge.entity).name : (badge.action ?? 'Badge')));
+        ? t('Count: {what}', { what: lower(t(COUNTS[badge.count].title)) })
+        : (badge.name ?? (badge.entity ? resolve(this._host.hass, badge.entity).name : (badge.action ?? t('Badge'))));
       return html`<luxframe-sheet heading=${heading} @close=${close}>
         <luxframe-badge-editor
           .hass=${this._host.hass}
@@ -477,7 +478,7 @@ export class FrameEditor {
       const adding = sheet.kind === 'item-add';
       const back = adding ? close : () => (this.sheet = { ...sheet, kind: 'item' });
       return html`<luxframe-sheet
-        heading=${adding ? (scenes ? 'Add a scene' : 'Add a tile') : 'Show on this tile'}
+        heading=${adding ? (scenes ? t('Add a scene') : t('Add a tile')) : t('Show on this tile')}
         ?back=${!adding}
         @close=${back}
       >
@@ -514,7 +515,7 @@ export class FrameEditor {
     }
     if (sheet.kind === 'add' || sheet.kind === 'replace') {
       const back = sheet.kind === 'add' ? close : () => (this.sheet = { ...sheet, kind: 'tile' });
-      return html`<luxframe-sheet heading=${sheet.kind === 'add' ? 'Add a tile' : 'Show on this tile'}
+      return html`<luxframe-sheet heading=${sheet.kind === 'add' ? t('Add a tile') : t('Show on this tile')}
         ?back=${sheet.kind === 'replace'} @close=${back}>
         <luxframe-picker .hass=${this._host.hass} @pick=${(e: CustomEvent) => this._picked(e.detail.tile, e.detail.edit)}>
         </luxframe-picker>

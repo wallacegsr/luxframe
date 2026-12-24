@@ -3,18 +3,14 @@ import { alertWhen, isMoment } from '../alerts';
 import { define } from '../define';
 import { resolve } from '../entity';
 import { CALL_SECONDS } from '../frame/calls';
+import { t } from '../i18n';
+import { longTime } from '../time';
 import type { AlertConfig, HomeAssistant } from '../types';
 import { entityRow, rowStyles, selectRow, switchRow } from './rows';
 import { editorStyles } from './sheet';
 
-const LENGTHS = [
-  { value: '15', label: '15 seconds' },
-  { value: '30', label: '30 seconds' },
-  { value: '60', label: '1 minute' },
-  { value: '120', label: '2 minutes' },
-  { value: '300', label: '5 minutes' },
-  { value: '0', label: 'Until it’s closed' },
-];
+/** In seconds; 0 stays up until it's closed. */
+const LENGTHS = [15, 30, 60, 120, 300, 0];
 
 /**
  * One alert's settings: the camera it shows, for how long, and whether that
@@ -52,34 +48,35 @@ export class LuxFrameAlertEditor extends LitElement {
     const { alert } = this;
     if (!alert) return nothing;
     const seconds = alert.seconds ?? CALL_SECONDS;
-    const lengths = LENGTHS.some((l) => l.value === String(seconds))
-      ? LENGTHS
-      : [{ value: String(seconds), label: `${seconds} seconds` }, ...LENGTHS];
+    const lengths = (LENGTHS.includes(seconds) ? LENGTHS : [seconds, ...LENGTHS]).map((s) => ({
+      value: String(s),
+      label: s ? longTime(s) : t('Until it’s closed'),
+    }));
     const length = (label: string) =>
       selectRow(label, lengths, String(seconds), (v) =>
         this._set({ seconds: Number(v) === CALL_SECONDS ? undefined : Number(v) }));
     return html`
       <p class="muted when">${alertWhen(this.hass, alert)}</p>
-      <h3>Camera</h3>
+      <h3>${t('Camera')}</h3>
       <div class="group">
-        ${entityRow(this.hass, 'Show a camera', alert.camera, ['camera'], 'None', (camera) =>
+        ${entityRow(this.hass, t('Show a camera'), alert.camera, ['camera'], t('None'), (camera) =>
           // Without a camera, how long and waking the tablet are about nothing.
           this._set(camera || isMoment(alert.entity) ? { camera, ...(!camera && { wake: undefined }) } : { camera, seconds: undefined, wake: undefined }),
-          'Live, over whatever page is up')}
+          t('Live, over whatever page is up'))}
         ${alert.camera
-          ? html`${length('It stays up for')}
-              ${switchRow('Wake the tablet', alert.wake !== false, (on) => this._set({ wake: on ? undefined : false }),
-                'Turns the screen on, in Kiosk Satellite')}`
+          ? html`${length(t('It stays up for'))}
+              ${switchRow(t('Wake the tablet'), alert.wake !== false, (on) => this._set({ wake: on ? undefined : false }),
+                t('Turns the screen on, in Kiosk Satellite'))}`
           : nothing}
       </div>
       ${!alert.camera && isMoment(alert.entity)
-        ? html`<h3>Banner</h3><div class="group">${length('It stays up for')}</div>`
+        ? html`<h3>${t('Banner')}</h3><div class="group">${length(t('It stays up for'))}</div>`
         : nothing}
       <div class="row end">
-        <button class="chip" ?disabled=${this.first} @click=${() => this._fire('move', -1)}>Move earlier</button>
-        <button class="chip" ?disabled=${this.last} @click=${() => this._fire('move', 1)}>Move later</button>
-        <button class="chip danger" aria-label="Remove the alert for ${resolve(this.hass, alert.entity).name}"
-          @click=${() => this._fire('remove')}>Remove</button>
+        <button class="chip" ?disabled=${this.first} @click=${() => this._fire('move', -1)}>${t('Move earlier')}</button>
+        <button class="chip" ?disabled=${this.last} @click=${() => this._fire('move', 1)}>${t('Move later')}</button>
+        <button class="chip danger" aria-label=${t('Remove the alert for {name}', { name: resolve(this.hass, alert.entity).name })}
+          @click=${() => this._fire('remove')}>${t('Remove')}</button>
       </div>
     `;
   }

@@ -1,7 +1,8 @@
 import { LitElement, css, html, nothing } from 'lit';
 import { act } from '../act';
-import { ACTION_LABELS, HVAC_LABELS, TempSetter, formatTemp, modeLabel } from '../climate';
+import { TempSetter, actionLabel, formatTemp, hvacLabel, modeLabel } from '../climate';
 import { define } from '../define';
+import { lower, t } from '../i18n';
 import { chevron } from '../tiles/thermostat';
 import type { HassEntity, HomeAssistant } from '../types';
 import { detailStyles } from './styles';
@@ -39,12 +40,12 @@ export class LuxFrameClimateDetail extends LitElement {
     const disabled = s.state === 'unavailable' || value === undefined;
     return html`
       <div class="stepper ${size}" role="group" aria-label=${label}>
-        <button class="round glass ${size === 'large' ? 'big' : ''}" aria-label="Lower ${label}" ?disabled=${disabled}
+        <button class="round glass ${size === 'large' ? 'big' : ''}" aria-label=${t('Lower {what}', { what: lower(label) })} ?disabled=${disabled}
           @click=${() => setter.step(this.hass, s, reported, -1)}>
           ${chevron(false, 30)}
         </button>
         <div class="value" aria-live="polite">${value !== undefined ? formatTemp(value) : '–'}°</div>
-        <button class="round glass ${size === 'large' ? 'big' : ''}" aria-label="Raise ${label}" ?disabled=${disabled}
+        <button class="round glass ${size === 'large' ? 'big' : ''}" aria-label=${t('Raise {what}', { what: lower(label) })} ?disabled=${disabled}
           @click=${() => setter.step(this.hass, s, reported, 1)}>
           ${chevron(true, 30)}
         </button>
@@ -66,7 +67,7 @@ export class LuxFrameClimateDetail extends LitElement {
             ?disabled=${s.state === 'unavailable'}
             @click=${() => act(this.hass, 'climate', service, { entity_id: s.entity_id, [field]: option })}
           >
-            ${modeLabel(option)}
+            ${modeLabel(option, this.hass, s, field)}
           </button>`,
         )}
       </div>
@@ -79,27 +80,27 @@ export class LuxFrameClimateDetail extends LitElement {
     const a = s.attributes;
     const modes: string[] = a.hvac_modes ?? [];
     const range = a.temperature == null && (a.target_temp_low != null || a.target_temp_high != null);
-    const action = a.hvac_action ? (ACTION_LABELS[a.hvac_action] ?? a.hvac_action) : undefined;
-    const now = typeof a.current_temperature === 'number' ? `Now ${formatTemp(a.current_temperature)}°` : undefined;
+    const action = a.hvac_action ? actionLabel(a.hvac_action) : undefined;
+    const now = typeof a.current_temperature === 'number' ? t('Now {temp}°', { temp: formatTemp(a.current_temperature) }) : undefined;
 
     return html`
       <div class="status">
         ${s.state === 'unavailable'
-          ? 'Unavailable'
-          : html`${action ?? HVAC_LABELS[s.state] ?? s.state}${now
+          ? t('Unavailable')
+          : html`${action ?? hvacLabel(s.state)}${now
               ? html` <span class="muted">· ${now}</span>`
               : nothing}`}
       </div>
       ${range
         ? html`<div class="row range">
-            <div class="labelled"><h4>Low</h4>
-              ${this._stepper('low', this._low, a.target_temp_low, 'small')}</div>
-            <div class="labelled"><h4>High</h4>
-              ${this._stepper('high', this._high, a.target_temp_high, 'small')}</div>
+            <div class="labelled"><h4>${t('Low')}</h4>
+              ${this._stepper(t('Low'), this._low, a.target_temp_low, 'small')}</div>
+            <div class="labelled"><h4>${t('High')}</h4>
+              ${this._stepper(t('High'), this._high, a.target_temp_high, 'small')}</div>
           </div>`
-        : this._stepper('target', this._target, a.temperature, 'large')}
+        : this._stepper(t('Target temperature'), this._target, a.temperature, 'large')}
       ${modes.length
-        ? html`<div class="row" role="group" aria-label="Mode">
+        ? html`<div class="row" role="group" aria-label=${t('Mode')}>
             ${modes.map(
               (mode) => html`<button
                 class="chip ${s.state === mode ? 'on' : 'glass'}"
@@ -110,14 +111,14 @@ export class LuxFrameClimateDetail extends LitElement {
                     hvac_mode: mode,
                   })}
               >
-                ${HVAC_LABELS[mode] ?? mode}
+                ${hvacLabel(mode)}
               </button>`,
             )}
           </div>`
         : nothing}
-      ${this._choices('Fan', a.fan_modes, a.fan_mode, 'set_fan_mode', 'fan_mode')}
-      ${this._choices('Preset', a.preset_modes, a.preset_mode, 'set_preset_mode', 'preset_mode')}
-      ${this._choices('Swing', a.swing_modes, a.swing_mode, 'set_swing_mode', 'swing_mode')}
+      ${this._choices(t('Fan|mode'), a.fan_modes, a.fan_mode, 'set_fan_mode', 'fan_mode')}
+      ${this._choices(t('Preset'), a.preset_modes, a.preset_mode, 'set_preset_mode', 'preset_mode')}
+      ${this._choices(t('Swing'), a.swing_modes, a.swing_mode, 'set_swing_mode', 'swing_mode')}
     `;
   }
 

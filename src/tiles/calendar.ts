@@ -12,6 +12,7 @@ import {
 } from '../data';
 import { define } from '../define';
 import { openView } from '../entity';
+import { locale, t } from '../i18n';
 import { icon } from '../icons';
 import { boneLineStyles, boneLines } from '../skeleton';
 import { glass, tileBase } from '../theme';
@@ -87,11 +88,11 @@ export class LuxFrameCalendarTile extends LitElement {
     if (!events.length) {
       return html`<div class="quiet">
         ${icon('calendar', 30)}
-        <div class="muted">${this._events ? 'Nothing coming up' : ''}</div>
+        <div class="muted">${this._events ? t('Nothing coming up') : ''}</div>
       </div>`;
     }
     return html`
-      ${this.size === 'm' || this.size === 'l' ? html`<div class="head muted">Up next</div>` : nothing}
+      ${this.size === 'm' || this.size === 'l' ? html`<div class="head muted">${t('Up next')}</div>` : nothing}
       <ul>
         ${events.map(
           (e) => html`<li>
@@ -111,7 +112,7 @@ export class LuxFrameCalendarTile extends LitElement {
     const first = new Date(now.getFullYear(), now.getMonth(), 1);
     const days = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
     // Weeks start on Monday, unless the locale says otherwise.
-    const weekStart = (new Intl.Locale(this.hass?.locale?.language ?? navigator.language) as any).weekInfo?.firstDay ?? 1;
+    const weekStart = (new Intl.Locale(locale(this.hass) ?? navigator.language) as any).weekInfo?.firstDay ?? 1;
     const offset = (first.getDay() - (weekStart % 7) + 7) % 7;
     const busy = new Set(
       (this._events ?? []).flatMap((e) => {
@@ -124,12 +125,12 @@ export class LuxFrameCalendarTile extends LitElement {
       }),
     );
     const names = Array.from({ length: 7 }, (_, i) =>
-      new Date(2024, 0, 1 + ((weekStart - 1 + i + 7) % 7)).toLocaleDateString(this.hass?.locale?.language, {
+      new Date(2024, 0, 1 + ((weekStart - 1 + i + 7) % 7)).toLocaleDateString(locale(this.hass), {
         weekday: 'narrow',
       }),
     );
     return html`
-      <div class="head">${now.toLocaleDateString(this.hass?.locale?.language, { month: 'long', year: 'numeric' })}</div>
+      <div class="head">${now.toLocaleDateString(locale(this.hass), { month: 'long', year: 'numeric' })}</div>
       <div class="month" role="grid">
         ${names.map((n) => html`<span class="muted wd">${n}</span>`)}
         ${Array.from({ length: offset }, () => html`<span></span>`)}
@@ -144,10 +145,10 @@ export class LuxFrameCalendarTile extends LitElement {
   }
 
   protected render() {
-    if (!this._calendars.length) return html`<div class="tile glass quiet muted">No calendar</div>`;
+    if (!this._calendars.length) return html`<div class="tile glass quiet muted">${t('No calendar')}</div>`;
     return html`
       <div class="tile glass ${this._month ? 'is-month' : ''}" role="button" tabindex="0"
-        @click=${() => goTo(this, { type: 'calendar' }) || openView(this, { title: 'Calendar', tile: this.config ?? { type: 'calendar' } })}>
+        @click=${() => goTo(this, { type: 'calendar' }) || openView(this, { title: t('Calendar'), tile: this.config ?? { type: 'calendar' } })}>
         ${this._month ? this._renderMonth() : this._renderUpcoming()}
       </div>
     `;

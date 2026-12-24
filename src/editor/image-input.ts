@@ -1,6 +1,7 @@
 import { LitElement, css, html, nothing, type PropertyValues } from 'lit';
 import { DEFAULT_PHOTOS } from '../data';
 import { define } from '../define';
+import { t } from '../i18n';
 import { icon } from '../icons';
 import { isAddress, pictureUrl } from '../picture';
 import type { HomeAssistant } from '../types';
@@ -66,7 +67,7 @@ export class LuxFrameImageInput extends LitElement {
 
   constructor() {
     super();
-    this.label = 'Picture';
+    this.label = t('Picture');
     this.placeholder = '';
     this._browsing = false;
     this._folders = [];
@@ -102,7 +103,7 @@ export class LuxFrameImageInput extends LitElement {
     this._failed = undefined;
     try {
       const id = await uploadPicture(this.hass, file, into?.media_content_id ?? UPLOADS);
-      this._uploaded = { id, where: into ? into.title : 'the luxframe folder' };
+      this._uploaded = { id, where: into ? into.title : t('the luxframe folder') };
       this._commit(id);
       if (into) this._open(into, true);
     } catch (err) {
@@ -114,14 +115,14 @@ export class LuxFrameImageInput extends LitElement {
 
   private _browse(): void {
     this._browsing = !this._browsing;
-    if (this._browsing && !this._folders.length) this._open({ title: 'Media', media_content_id: DEFAULT_PHOTOS, can_expand: true });
+    if (this._browsing && !this._folders.length) this._open({ title: t('Media'), media_content_id: DEFAULT_PHOTOS, can_expand: true });
   }
 
   private async _open(folder: MediaItem, back = false): Promise<void> {
     this._folders = back ? this._folders.slice(0, this._folders.indexOf(folder) + 1) : [...this._folders, folder];
     this._items = undefined;
     try {
-      if (!this.hass?.callWS) throw new Error('No connection');
+      if (!this.hass?.callWS) throw new Error(t('No connection'));
       const found = await this.hass.callWS<MediaItem>({
         type: 'media_source/browse_media',
         media_content_id: folder.media_content_id,
@@ -141,17 +142,17 @@ export class LuxFrameImageInput extends LitElement {
     return html`<div class="browser">
       <div class="where">
         ${folders.length > 1
-          ? html`<button class="chip up" aria-label="Back to ${folders[folders.length - 2].title}"
+          ? html`<button class="chip up" aria-label=${t('Back to {title}', { title: folders[folders.length - 2].title })}
               @click=${() => this._open(folders[folders.length - 2], true)}>${icon('back', 18)}</button>`
           : nothing}
-        <span class="here">${here?.title ?? 'Media'}</span>
+        <span class="here">${here?.title ?? t('Media')}</span>
       </div>
       ${items === undefined
-        ? html`<p class="note">Loading…</p>`
+        ? html`<p class="note">${t('Loading…')}</p>`
         : items === 'error'
-          ? html`<p class="note warn">Home Assistant's media couldn't be opened.</p>`
+          ? html`<p class="note warn">${t('Home Assistant’s media couldn’t be opened.')}</p>`
           : !items.length
-            ? html`<p class="note">No pictures or folders here.</p>`
+            ? html`<p class="note">${t('No pictures or folders here.')}</p>`
             : html`<ul class="found">
                 ${items.map((item) =>
                   item.can_expand
@@ -211,25 +212,24 @@ export class LuxFrameImageInput extends LitElement {
       </div>
       ${broken
         ? html`<p class="note warn" role="status">
-            This picture didn't load. A file in Home Assistant's www folder is at /local/ and its name, such as
-            /local/rooms/kitchen.jpg.
+            ${t('This picture didn’t load. A file in Home Assistant’s www folder is at /local/ and its name, such as /local/rooms/kitchen.jpg.')}
           </p>`
         : nothing}
       <div class="row actions">
         <button class="chip" aria-expanded=${this._browsing} @click=${this._browse}>
-          ${this._browsing ? 'Close media' : 'Choose from media…'}
+          ${this._browsing ? t('Close media') : t('Choose from media…')}
         </button>
         ${canUpload(this.hass)
           ? html`<button class="chip" ?disabled=${this._uploading} @click=${this._chooseFile}>
-                ${this._uploading ? 'Uploading…' : 'Upload…'}
+                ${this._uploading ? t('Uploading…') : t('Upload…')}
               </button>
               <input type="file" accept="image/*" hidden @change=${this._upload} />`
           : nothing}
-        ${this.value ? html`<button class="chip" @click=${() => this._commit('')}>Remove</button>` : nothing}
+        ${this.value ? html`<button class="chip" @click=${() => this._commit('')}>${t('Remove')}</button>` : nothing}
       </div>
       ${this._failed ? html`<p class="note warn" role="status">${this._failed}</p>` : nothing}
       ${this._uploaded && this._uploaded.id === this.value && !this._failed
-        ? html`<p class="note" role="status">Uploaded to ${this._uploaded.where} in Home Assistant’s media.</p>`
+        ? html`<p class="note" role="status">${t('Uploaded to {where} in Home Assistant’s media.', { where: this._uploaded.where })}</p>`
         : nothing}
       ${this._browsing ? this._renderBrowser() : nothing}
     `;

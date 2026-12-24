@@ -3,6 +3,7 @@ import { conditionsMet, tileConditions } from '../conditions';
 import { define } from '../define';
 import { tileLabel } from '../editor/layout';
 import { resolve } from '../entity';
+import { t } from '../i18n';
 import { ownIcon, stateIcon } from '../icon';
 import { icon, type IconName } from '../icons';
 import { cardHelpers, cardName, haThemed, type CardElement } from '../tiles/card';
@@ -77,7 +78,7 @@ export function dockLabel(hass: HomeAssistant | undefined, item: QuickDockConfig
   if (item.name) return item.name;
   switch (dockKind(item)) {
     case 'media':
-      return 'Media';
+      return t('Media');
     case 'entity':
       return resolve(hass, item.entity!).name;
     case 'card': {
@@ -86,12 +87,12 @@ export function dockLabel(hass: HomeAssistant | undefined, item: QuickDockConfig
         if (typeof card[key] === 'string' && card[key]) return card[key] as string;
       }
       if (typeof card.entity === 'string') return resolve(hass, card.entity).name;
-      return typeof card.type === 'string' ? cardName(card).replace(/ card$/i, '') : 'Card';
+      return typeof card.type === 'string' ? cardName(card, true) : t('Card');
     }
     case 'tile':
       return tileLabel(hass, item.tile!);
     default:
-      return 'Item';
+      return t('Item');
   }
 }
 
@@ -186,13 +187,13 @@ export class LuxFrameStageCard extends LitElement {
     this._built = key;
     if (!card || typeof card.type !== 'string') {
       this._element = undefined;
-      this._problem = 'No card yet';
+      this._problem = t('No card yet');
       return;
     }
     const loading = cardHelpers();
     if (!loading) {
       this._element = undefined;
-      this._problem = 'Home Assistant cards show inside Home Assistant';
+      this._problem = t('Home Assistant cards show inside Home Assistant');
       return;
     }
     const element = (await loading).createCardElement(card);
