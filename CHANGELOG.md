@@ -6,6 +6,8 @@ All notable changes to LuxFrame are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.29.0] - 2026-12-23
+
 ### Added
 
 - A PIN, under **Customize → Locks**: the frame asks for it before anyone
@@ -1091,7 +1093,8 @@ All notable changes to LuxFrame are recorded here. The format follows
 - The editor adds the new tiles (Widgets and Rooms) and pages (Weather,
   Calendar, Cameras, Photos, Night, Clock).
 
-[Unreleased]: https://github.com/wallacegsr/luxframe/compare/v0.28.0...HEAD
+[Unreleased]: https://github.com/wallacegsr/luxframe/compare/v0.29.0...HEAD
+[0.29.0]: https://github.com/wallacegsr/luxframe/compare/v0.28.0...v0.29.0
 [0.28.0]: https://github.com/wallacegsr/luxframe/compare/v0.27.0...v0.28.0
 [0.27.0]: https://github.com/wallacegsr/luxframe/compare/v0.26.0...v0.27.0
 [0.26.0]: https://github.com/wallacegsr/luxframe/compare/v0.25.0...v0.26.0
