@@ -67,6 +67,50 @@ export interface HomeAssistant {
   };
 }
 
+/**
+ * Something a hold or a double tap does, in Home Assistant's own format, so
+ * one copied from a dashboard card works. LuxFrame adds `page`.
+ */
+export interface TileAction {
+  action:
+    | 'more-info'
+    | 'toggle'
+    | 'perform-action'
+    /** What Home Assistant called `perform-action` before 2024.8. */
+    | 'call-service'
+    | 'page'
+    | 'navigate'
+    | 'url'
+    | 'assist'
+    | 'fire-dom-event'
+    | 'none';
+  /** With `more-info`, whose details open; default the tile's own entity. */
+  entity?: string;
+  /** With `perform-action`, what's called, such as `light.turn_on`; `service` in older configs. */
+  perform_action?: string;
+  service?: string;
+  target?: Record<string, unknown>;
+  data?: Record<string, unknown>;
+  service_data?: Record<string, unknown>;
+  /** With `page`: a page of this frame, by its title, its name in the page bar, its kind, or its number. */
+  page?: string | number;
+  /** With `navigate`: a path in Home Assistant, such as `/lovelace/cameras`. */
+  navigation_path?: string;
+  navigation_replace?: boolean;
+  /** With `url`: an address. */
+  url_path?: string;
+  /** Asks first: `true`, or an object with the `text` to ask with. */
+  confirmation?: boolean | { text?: string };
+}
+
+/** What a tile does when it's held or tapped twice, in place of what it does on its own. */
+export interface TileActions {
+  /** Default: a hold starts editing on a grid page, and opens the controls on a room or scenes page. */
+  hold_action?: TileAction;
+  /** Default: two taps are two taps. With one, a single tap waits a moment to be sure it's alone. */
+  double_tap_action?: TileAction;
+}
+
 export type EntityRef =
   | string
   | ({
@@ -77,7 +121,8 @@ export type EntityRef =
       /** The icon while it's off, as `image_off` is the picture. */
       icon_off?: string;
     } & TilePictures &
-      SceneTracking);
+      SceneTracking &
+      TileActions);
 
 /**
  * A picture shown while its conditions are met. In a list, the first whose
@@ -202,7 +247,8 @@ export interface PhoneTileLayout {
   hidden?: boolean;
 }
 
-interface GridTileBase {
+/** A `card` tile leaves its hold and double tap to the card, which has its own. */
+interface GridTileBase extends TileActions {
   /** A preset, or any columns × rows such as "3x2". */
   size?: TileSize | TileSpan;
   /** Its own size, place or absence on a phone. */

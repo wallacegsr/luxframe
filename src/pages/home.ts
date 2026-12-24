@@ -6,6 +6,7 @@ import { domainOf, resolve, runScene, trackedOn } from '../entity';
 import { icon, type IconName } from '../icons';
 import { pickPicture, pictureUrl } from '../picture';
 import { controls, pageStyles, sectionLabel } from '../theme';
+import { gestures } from '../tiles/gestures';
 import '../tiles/home';
 import type { EntityRef, HassEntity, HomePageConfig, HomeAssistant } from '../types';
 
@@ -206,6 +207,10 @@ export class LuxFrameHomePage extends LitElement {
                   style="--i: ${index}"
                   aria-label=${this.editing ? `Edit ${name}` : nothing}
                   aria-pressed=${on === undefined || this.editing ? nothing : on}
+                  ${gestures(this.editing ? undefined : own, this.hass, {
+                    entity: id,
+                    toggle: () => this.hass && runScene(this.hass, id, own),
+                  })}
                   @click=${() =>
                     this.editing
                       ? this._fire('luxframe-item-edit', { list: 'scenes', index })

@@ -211,7 +211,7 @@ views:
 | `home`   | The [whole home at a glance](#home-page). `title` (default "Home"; empty for none), `areas` (default: every area), `scenes` (default: the first eight; `[]` for none; ids, or objects with `name`, `image` and [`active` and `scene_off`](#scenes-that-stay-on)) |
 | `clock`  | `weather` (a `weather.*` entity), `greeting` (default `true`)                |
 | `room`   | `title`, `entities` (ids or `{entity, name, icon}`, with [pictures](#pictures-on-tiles) if you like), `sensors` (shown as badges beside the title), and the [picture across the top](#a-room-pages-picture): `area`, `image`, `image_off`, `images`, `banner` |
-| `scenes` | `title` (default "Scenes"), `scenes` (scene or script ids, or objects with `name`, `icon`, [pictures](#pictures-on-tiles), and [`active` and `scene_off`](#scenes-that-stay-on)) |
+| `scenes` | `title` (default "Scenes"), `scenes` (scene or script ids, or objects with `name`, `icon`, [pictures](#pictures-on-tiles), [`active` and `scene_off`](#scenes-that-stay-on), and [a hold and double tap](#hold-and-double-tap)) |
 | `weather` | `entity` (default: your first weather entity). Now, the next 12 hours and the week. |
 | `calendar` | `entities` (default: every calendar), `days` (default 7), `title`. An agenda by day. |
 | `cameras` | `entities` (default: every camera), `title`, `live` (default `false`; `true` [plays them on the page](#live-video)). Stills every 10 s while the page shows; tap one to stream it. |
@@ -658,6 +658,53 @@ Under **Add tile → Widgets**, the ones that show one device (a light switch,
 action button, camera, sensor, alarm panel, timer, vacuum, number or choice)
 ask which next; **People** and **Energy now** find theirs.
 
+#### Hold and double tap
+
+A tile can do something of its own when it's held for half a second, or tapped
+twice: hold a lamp for its full details, or double-tap a room to say good
+night. Set them in a tile's settings under **Hold and double tap**, or in YAML,
+in the format Home Assistant's own cards use:
+
+```yaml
+- entity: light.living_room
+  hold_action:
+    action: more-info
+  double_tap_action:
+    action: perform-action
+    perform_action: light.turn_on
+    target:
+      entity_id: light.living_room
+    data:
+      brightness_pct: 20
+```
+
+| `action`         | What it does |
+| ---------------- | ------------ |
+| `more-info`      | Opens the tile's [details](#detail-pages) in full, or another `entity`'s. |
+| `toggle`         | Turns it on and off. Locks, garage doors and gates open their details instead. |
+| `perform-action` | Calls `perform_action`, such as `script.turn_on`, with its `target` and `data`. The older `call-service` works too. |
+| `page`           | Goes to a page of this dashboard: `page` is its title, its name in the page bar, its kind (`weather`), or its number, counting from 1. LuxFrame's own. |
+| `navigate`       | Goes to `navigation_path`, another dashboard or view in Home Assistant. |
+| `url`            | Opens `url_path`. |
+| `assist`         | Opens [Ask Home Assistant](#quick-panel-and-assist). |
+| `fire-dom-event` | Passes the action on to add-ons that listen for it, such as browser_mod. |
+| `none`           | Nothing, so a hold doesn't start editing either. |
+
+`confirmation: true` asks before it goes ahead (**Ask first** in the tile's
+settings); `confirmation: { text: Everyone in bed? }` asks in your own words.
+A device behind the [PIN](#a-pin) still asks for it. Unlike `toggle`,
+`perform-action` will unlock a door or open the garage if that's what it says,
+so ask first there.
+
+- They work on every kind of tile on grid, room and scenes pages, on the home
+  page's scenes, and on a tile in the quick panel's dock. A `card` tile leaves
+  them to its card, which has its own. Badges don't have them.
+- With a `double_tap_action`, a single tap waits a quarter of a second, in case
+  there's a second. Buttons on a tile, such as a thermostat's ▲ and ▼, don't
+  wait, and two taps on one are two taps.
+- A tile with a `hold_action` can't be held to start editing. Hold the page's
+  title, the space around the tiles, or another tile.
+
 #### Live video
 
 A camera shows a new picture every ten seconds. To have it play on the page
@@ -1045,6 +1092,8 @@ spins faster the higher its speed.
 - **Hold** for a second to start [editing](#editing-on-the-tablet) on a grid
   page. On room and scenes pages, holding a tile opens its details; holding the
   page around the tiles starts editing. Two fingers never count as a hold.
+- **Hold or double-tap** for [an action of its own](#hold-and-double-tap), on a
+  tile that has one.
 - Locks, and garage, door and gate covers, never act on one tap. The icon opens
   their details instead.
 - On the thermostat, **▼ / ▲** change the target. Several quick taps go to
@@ -1101,18 +1150,19 @@ dialog for history, settings and attributes.
 
 ### Editing on the tablet
 
-Hold any tile on a grid page for a second. The tiles wiggle, and a bar appears
-at the top. On every other page (clock, weather, calendar, cameras, photos,
-night), hold anywhere for a second; there the bar has Customize, Cancel and
-Done. On room and scenes pages and the home page, hold the page around the
-tiles.
+Hold any tile on a grid page for a second, or the page's title, or the space
+around the tiles. The tiles wiggle, and a bar appears at the top. On every other
+page (clock, weather, calendar, cameras, photos, night), hold anywhere for a
+second; there the bar has Customize, Cancel and Done. On room and scenes pages
+and the home page, hold the page around the tiles.
 
 - **Drag** a tile to move it. The others make room.
 - **Drag the corner handle** (bottom right) to resize a tile a whole column or
   row at a time. Its size shows in the middle while you drag.
 - **Tap** a tile to set its size (Small, Wide, Medium, Large, or any width and
-  height), rename it, change what it shows, move it earlier or later, or
-  remove it.
+  height), rename it, change what it shows, choose what
+  [holding or double-tapping it](#hold-and-double-tap) does, move it earlier or
+  later, or remove it.
 - **−** on a tile's corner removes it. **+ Add tile**, or the dashed tile at
   the end, adds one: a card from one of your dashboards, a widget such as a
   clock, a room, or any entity, searchable by name or room. Thermostats and

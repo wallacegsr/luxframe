@@ -6,6 +6,18 @@ All notable changes to LuxFrame are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Hold and double-tap actions for tiles: open the details, turn it on and off,
+  run a scene or script, go to a page, ask Home Assistant, or do nothing. Set
+  them in a tile's settings under **Hold and double tap**, or in YAML as
+  `hold_action` and `double_tap_action`, in Home Assistant's own format.
+
+### Changed
+
+- Holding a page's title, or the space around its tiles, now starts editing on
+  grid pages too.
+
 ## [0.30.0] - 2026-12-23
 
 ### Added

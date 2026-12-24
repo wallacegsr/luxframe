@@ -1,5 +1,6 @@
-/** What a tile can ask the frame to show: the first page of a type, or with a title. */
+/** What a tile can ask the frame to show: the first page of a type, or with a title; or the `page` someone named. */
 export interface GotoTarget {
+  page?: string | number;
   type?: string;
   title?: string;
 }

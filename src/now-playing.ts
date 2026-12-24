@@ -153,7 +153,7 @@ export class LuxFrameNowPlaying extends LitElement {
       const duration = typeof a.media_duration === 'number' && a.media_duration > 0 ? a.media_duration : undefined;
       const position = active ? mediaPosition(player) : undefined;
       return html`
-        <button class="tape" data-swipe aria-label="${name}: ${title}" @click=${() => openDetail(this, id)}>
+        <button class="tape" data-swipe data-face aria-label="${name}: ${title}" @click=${() => openDetail(this, id)}>
           <luxframe-cassette
             .art=${art}
             .song=${title}
@@ -179,7 +179,7 @@ export class LuxFrameNowPlaying extends LitElement {
     }
 
     return html`
-      <button class="now" data-swipe @click=${() => openDetail(this, id)}>
+      <button class="now" data-swipe data-face @click=${() => openDetail(this, id)}>
         <div class="art" style=${art ? `background-image: ${cssUrl(art)}` : ''}>
           ${art ? nothing : html`${icon('speaker', 30)}<span class="fallback"></span>`}
         </div>

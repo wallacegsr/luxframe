@@ -16,11 +16,14 @@ import type {
   GridTileConfig,
   HomeAssistant,
   NowPlayingTileConfig,
+  PageConfig,
   PhotoTileConfig,
   RoomTileConfig,
   SwitchTileConfig,
+  TileActions,
   TileSize,
 } from '../types';
+import { actionRows } from './action-rows';
 import { normalizeTile, tileLabel } from './layout';
 import './card-visual';
 import './icon-input';
@@ -77,10 +80,13 @@ export class LuxFrameTileEditor extends LitElement {
     phone: { type: Boolean },
     listed: { type: Boolean },
     asks: { attribute: false },
+    pages: { attribute: false },
+    holdEdits: { type: Boolean },
     _yaml: { state: true },
     _error: { state: true },
     _mode: { state: true },
     _noVisual: { state: true },
+    _choosing: { state: true },
   };
 
   declare hass?: HomeAssistant;
@@ -95,6 +101,10 @@ export class LuxFrameTileEditor extends LitElement {
   declare asks?: boolean;
   /** One of a room or scenes page's tiles, which have no size of their own. */
   declare listed: boolean;
+  /** The frame's pages, for a hold or a double tap that goes to one. */
+  declare pages: PageConfig[];
+  /** Holding it starts editing, as on a grid; else it opens its controls. */
+  declare holdEdits: boolean;
   /** A card tile's YAML while it's being edited, before Apply. */
   declare _yaml?: string;
   declare _error?: string;
@@ -102,6 +112,8 @@ export class LuxFrameTileEditor extends LitElement {
   declare _mode: 'visual' | 'yaml';
   /** Why the card's visual editor can't be used, once it's known. */
   declare _noVisual?: string;
+  /** What a hold or a double tap is to run, or go to, while that's still being chosen. */
+  declare _choosing: Partial<Record<keyof TileActions, 'run' | 'page'>>;
   /** The card type `_noVisual` is about. */
   private _cardType?: string;
 
@@ -112,6 +124,9 @@ export class LuxFrameTileEditor extends LitElement {
     this.columns = 4;
     this.phone = false;
     this.listed = false;
+    this.pages = [];
+    this.holdEdits = false;
+    this._choosing = {};
     this._mode = 'visual';
   }
 
@@ -457,6 +472,37 @@ export class LuxFrameTileEditor extends LitElement {
     `;
   }
 
+  /** What holding it and tapping it twice do, in place of what it does on its own. */
+  private _renderGestures(tile: TileActions, entity: string | undefined) {
+    const rows = (key: keyof TileActions, label: string, usual: string, none: boolean) =>
+      actionRows({
+        hass: this.hass,
+        label,
+        action: tile[key],
+        entity,
+        pages: this.pages,
+        usual,
+        none,
+        choosing: this._choosing[key],
+        choose: (kind) => (this._choosing = { ...this._choosing, [key]: kind }),
+        set: (action) => this._set({ [key]: action }),
+      });
+    return html`
+      <h3>Hold and double tap</h3>
+      <div class="group">
+        ${rows('hold_action', 'Hold', this.holdEdits ? 'Starts editing' : 'Opens its controls', true)}
+        ${rows('double_tap_action', 'Double tap', 'Nothing special', false)}
+      </div>
+      ${(tile.hold_action && this.holdEdits) || tile.double_tap_action
+        ? html`<p class="muted hint">
+            ${tile.hold_action && this.holdEdits ? 'To start editing, hold the page’s title or the space around the tiles. ' : nothing}${tile.double_tap_action
+              ? 'A single tap now waits a quarter of a second, in case there’s a second.'
+              : nothing}
+          </p>`
+        : nothing}
+    `;
+  }
+
   private _fire(name: string, detail?: unknown): void {
     this.dispatchEvent(new CustomEvent(name, { detail }));
   }
@@ -528,6 +574,8 @@ export class LuxFrameTileEditor extends LitElement {
     const named = NAMED.has(kind);
     const entity = 'entity' in tile ? tile.entity : undefined;
     const switchable = !this.listed && (kind === 'entity' || kind === 'switch') && !!entity && SWITCHABLE.has(domainOf(entity));
+    // Ones with a choice of what a tap does have the rest beside it.
+    const tapped = kind === 'entity' || kind === 'switch' || kind === 'button';
     const fallbackName = entity ? resolve(this.hass, entity).name : tileLabel(this.hass, tile);
 
     return html`
@@ -561,6 +609,10 @@ export class LuxFrameTileEditor extends LitElement {
             </p>`
         : nothing}
 
+      ${kind === 'button' ? this._renderButton(tile as ButtonTileConfig) : nothing}
+
+      ${tapped ? this._renderGestures(tile, entity) : nothing}
+
       ${kind === 'entity' && entity && (domainOf(entity) === 'scene' || domainOf(entity) === 'script')
         ? this._renderTracking(tile as EntityTileConfig)
         : nothing}
@@ -584,8 +636,6 @@ export class LuxFrameTileEditor extends LitElement {
 
       ${kind === 'card' ? this._renderCard(tile as CardTileConfig) : nothing}
 
-      ${kind === 'button' ? this._renderButton(tile as ButtonTileConfig) : nothing}
-
       ${kind === 'energy' ? this._renderEnergy(tile as EnergyTileConfig) : nothing}
 
       ${kind === 'camera'
@@ -602,6 +652,8 @@ export class LuxFrameTileEditor extends LitElement {
             @change=${(e: CustomEvent<PhotoSettings>) => this._set({ ...e.detail })}
           ></luxframe-photo-settings>`
         : nothing}
+
+      ${tapped || kind === 'card' ? nothing : this._renderGestures(tile, entity)}
 
       <h3>Shows</h3>
       <div class="row">

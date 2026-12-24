@@ -498,6 +498,8 @@ export class FrameEditor {
         <luxframe-tile-editor
           listed
           .hass=${this._host.hass}
+          .pages=${draft.pages}
+          ?holdEdits=${draft.pages[sheet.page]?.type === 'home'}
           .tile=${ref as GridTileConfig | string}
           .asks=${this._asks(ref)}
           @asks=${this._onAsks}
@@ -528,6 +530,8 @@ export class FrameEditor {
     return html`<luxframe-sheet heading=${tileLabel(this._host.hass, tile)} @close=${close}>
       <luxframe-tile-editor
         .hass=${this._host.hass}
+        .pages=${draft.pages}
+        holdEdits
         .tile=${tile}
         .asks=${this._asks(tile)}
         @asks=${this._onAsks}

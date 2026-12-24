@@ -1,4 +1,5 @@
 import { LitElement, css, html, nothing } from 'lit';
+import { pulse, runAction } from './actions';
 import { define } from './define';
 import {
   asIf,
@@ -16,14 +17,14 @@ import {
   togglesAtOnce,
   trackedOn,
 } from './entity';
-import { Hold, strayed } from './gesture';
+import { ACT_MS, Hold, Taps, endPress, strayed } from './gesture';
 import { stateIcon } from './icon';
 import { LevelSetter } from './live';
 import { Pending } from './pending';
 import { pickPicture, pictureStyles, renderPictures } from './picture';
 import { isLoading } from './skeleton';
 import { glass, tileBase } from './theme';
-import type { EntityRef, HassEntity, HomeAssistant, TileSize } from './types';
+import type { EntityRef, HassEntity, HomeAssistant, TileAction, TileSize } from './types';
 
 /** A tap shows as pressed for at least this long, however quick it was. */
 const PRESS_MS = 120;
@@ -36,6 +37,7 @@ type Region = 'icon' | 'body';
  *   - tap anywhere else: open its detail view
  *   - drag up or down on a light, shade or fan: set its level; a light dims as it goes
  *   - hold: fires `luxframe-hold`; a grid page starts editing, otherwise details
+ *   - its own `hold_action` and `double_tap_action` come before those
  * A sideways swipe is left to the frame, which turns the page.
  *
  * With `toggles` it's a light switch: a tap anywhere turns it on or off, and
@@ -78,10 +80,16 @@ export class LuxFrameTile extends LitElement {
   private _hold = new Hold(() => {
     this._press = undefined;
     this._pressed = false;
+    const own = this._own?.hold_action;
+    if (own) {
+      endPress();
+      return this._act(own);
+    }
     // A grid page claims the hold to start editing; elsewhere it opens details.
     const hold = new CustomEvent('luxframe-hold', { bubbles: true, composed: true, cancelable: true });
     if (this.dispatchEvent(hold)) this._detail();
   });
+  private _taps = new Taps();
   /** The level being dragged to, then held until the device reports it. */
   private _level = new LevelSetter(this, () => this.hass);
   /** On or off as just tapped, until the device says so. */
@@ -99,6 +107,7 @@ export class LuxFrameTile extends LitElement {
   disconnectedCallback(): void {
     super.disconnectedCallback();
     this._cancel();
+    this._taps.cancel();
   }
 
   private get _stateObj(): HassEntity | undefined {
@@ -107,7 +116,8 @@ export class LuxFrameTile extends LitElement {
 
   private _down(e: PointerEvent): void {
     if (e.button !== 0 || this._press?.dragging) return;
-    if (!this._hold.down(e)) return this._cancel();
+    if (!this._hold.down(e, this._own?.hold_action ? ACT_MS : undefined)) return this._cancel();
+    this._taps.press();
     const icon = this.renderRoot.querySelector('.icon');
     const tile = e.currentTarget as HTMLElement;
     this._pressed = true;
@@ -159,7 +169,14 @@ export class LuxFrameTile extends LitElement {
     }
     // A quick tap still shows it was felt.
     window.setTimeout(() => (this._pressed = !!this._press), Math.max(0, PRESS_MS - (e.timeStamp - press.at)));
-    this._tap(press.region);
+    const twice = this._own?.double_tap_action;
+    this._taps.tap(() => this._tap(press.region), twice && (() => this._act(twice)));
+  }
+
+  /** Does what the tile's own hold or double tap says. */
+  private _act(action: TileAction): void {
+    pulse(this);
+    void runAction(this, this.hass, action, { entity: this._own?.entity, toggle: () => this._switch() });
   }
 
   /** The press came to nothing: the finger moved off to swipe, or another joined it. */
@@ -188,9 +205,14 @@ export class LuxFrameTile extends LitElement {
   }
 
   private _tap(region: Region): void {
+    if (region === 'body' && !isMomentary(this._stateObj) && !this.toggles) this._detail();
+    else this._switch();
+  }
+
+  /** Turns it on or off, or runs it; one that does neither opens its controls. */
+  private _switch(): void {
     const { hass } = this;
     const stateObj = this._stateObj;
-    if (region === 'body' && !isMomentary(stateObj) && !this.toggles) return this._detail();
     const tracking = this._tracking(stateObj);
     if (hass && stateObj && tracking) {
       runScene(hass, stateObj.entity_id, tracking);

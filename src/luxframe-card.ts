@@ -23,7 +23,7 @@ import { permit } from './guard';
 import { icon } from './icons';
 import { holdScreen, kiosk, onKiosk, wakeScreen, type KioskTheme } from './kiosk';
 import { artworkUrl, pickPlayer } from './media';
-import { hasPageBar, pageBarText, pageIcon, pageName } from './nav';
+import { findPage, hasPageBar, pageBarText, pageIcon, pageName } from './nav';
 import type { ItemDetail } from './pages/editable';
 import { restVideo } from './live-video';
 import { SwipeTimer, detectFlat } from './perf';
@@ -38,6 +38,12 @@ import { averageColor, backgroundUrl } from './tint';
 import type { HomeAssistant, LuxFrameConfig, PageConfig, XBloomPageConfig } from './types';
 import { newerInstalled } from './update';
 import { zoomOf } from './zoom';
+
+/** What's asked before an action goes ahead, and who's waiting to know. */
+interface Question {
+  text: string;
+  answer(yes: boolean): void;
+}
 
 /**
  * What a press on a page shouldn't start editing from: things with a hold or
@@ -95,6 +101,7 @@ export class LuxFrameCard extends LitElement implements EditorHost {
     _quick: { state: true },
     _pull: { state: true },
     _assist: { state: true },
+    _question: { state: true },
     _brightness: { state: true },
     _slow: { state: true },
     _dismissed: { state: true },
@@ -130,6 +137,8 @@ export class LuxFrameCard extends LitElement implements EditorHost {
   declare _quick: boolean;
   declare _pull: number;
   declare _assist: boolean;
+  /** Something to say yes or no to before a tile's action goes ahead. */
+  declare _question?: Question;
   /** Screen brightness 10–100. */
   declare _brightness: number;
   /** This device can't blur, or blurs too slowly: `style: auto` goes flat. */
@@ -251,6 +260,9 @@ export class LuxFrameCard extends LitElement implements EditorHost {
     this.addEventListener('luxframe-edit-start', this._startEditing);
     this.addEventListener('hass-more-info', this._onMoreInfo);
     this.addEventListener('luxframe-goto', this._onGoto);
+    this.addEventListener('luxframe-confirm', this._onConfirm);
+    this.addEventListener('luxframe-toast', this._onToast);
+    this.addEventListener('luxframe-assist', this._onAssist);
     this.addEventListener('luxframe-badge-edit', this._onBadgeEdit);
     this.addEventListener('luxframe-badge-add', this._onBadgeAdd);
     window.addEventListener('resize', this._onWindowResize);
@@ -274,6 +286,10 @@ export class LuxFrameCard extends LitElement implements EditorHost {
     this.removeEventListener('luxframe-edit-start', this._startEditing);
     this.removeEventListener('hass-more-info', this._onMoreInfo);
     this.removeEventListener('luxframe-goto', this._onGoto);
+    this.removeEventListener('luxframe-confirm', this._onConfirm);
+    this.removeEventListener('luxframe-toast', this._onToast);
+    this.removeEventListener('luxframe-assist', this._onAssist);
+    this._answer(false);
     this.removeEventListener('luxframe-badge-edit', this._onBadgeEdit);
     this.removeEventListener('luxframe-badge-add', this._onBadgeAdd);
     window.removeEventListener('resize', this._onWindowResize);
@@ -519,6 +535,7 @@ export class LuxFrameCard extends LitElement implements EditorHost {
     this._popover = undefined;
     this._quick = false;
     this._assist = false;
+    this._answer(false);
     this._pin.shutNow();
     this.goTo(this._homeIndex, smooth);
   }
@@ -555,19 +572,45 @@ export class LuxFrameCard extends LitElement implements EditorHost {
     return { x: (r.left - f.left) / zoom, y: (r.top - f.top) / zoom, width: r.width / zoom, height: r.height / zoom };
   }
 
-  /** A tile asking for a page: the first visible one of that type or title. */
+  /** A tile asking for a page: the first visible one of that type or title, or the one its action names. */
   private _onGoto = (e: Event): void => {
     if (this._editing) return;
-    const { type, title } = (e as CustomEvent<GotoTarget>).detail;
-    const index = this._visible.findIndex(
-      ({ page }) =>
-        (!type || page.type === type) &&
-        (!title || ('title' in page && page.title?.toLowerCase() === title.toLowerCase())),
-    );
+    const { type, title, page: named } = (e as CustomEvent<GotoTarget>).detail;
+    const index =
+      named !== undefined
+        ? findPage(this._visible, named)
+        : this._visible.findIndex(
+            ({ page }) =>
+              (!type || page.type === type) &&
+              (!title || ('title' in page && page.title?.toLowerCase() === title.toLowerCase())),
+          );
     if (index < 0) return;
     e.preventDefault();
     this._quick = false;
     this.goTo(index);
+  };
+
+  /** A tile's action asks before it goes ahead. */
+  private _onConfirm = (e: Event): void => {
+    e.preventDefault(); // claimed: it waits for the answer
+    e.stopPropagation();
+    const { detail } = e as CustomEvent<Question>;
+    if (this._editing) return detail.answer(false);
+    this._answer(false);
+    this._question = detail;
+  };
+
+  private _answer(yes: boolean): void {
+    const question = this._question;
+    this._question = undefined;
+    question?.answer(yes);
+  }
+
+  private _onToast = (e: Event): void => this._showToast((e as CustomEvent<string>).detail);
+
+  private _onAssist = (): void => {
+    if (this._assistEnabled) this._openAssist();
+    else this._showToast('Asking Home Assistant is turned off on this dashboard');
   };
 
   private _onMore(e: CustomEvent<{ entityId: string }>): void {
@@ -588,7 +631,7 @@ export class LuxFrameCard extends LitElement implements EditorHost {
   };
 
   private _onKey = (e: KeyboardEvent): void => {
-    if (this._pin.asking) return;
+    if (this._pin.asking || this._question) return;
     if (this._detail || this._popover || this._editor.sheet || this._quick || this._assist || this._camera) return;
     if (e.composedPath()[0] instanceof HTMLInputElement) return;
     if (e.key === 'ArrowRight') this.goTo(this._index + 1);
@@ -711,6 +754,7 @@ export class LuxFrameCard extends LitElement implements EditorHost {
     if (this._editing || !this._config) return;
     this._detail = undefined;
     this._popover = undefined;
+    this._answer(false);
     this._holdPage();
     this._editor.draft = structuredClone(this._config);
     this._editor.screen = deviceScreen();
@@ -1115,6 +1159,15 @@ export class LuxFrameCard extends LitElement implements EditorHost {
             ></luxframe-camera-popup>`
           : nothing}
         ${this._editing ? this._editor.renderBar() : nothing} ${this._editor.renderSheet()}
+        ${this._question
+          ? html`<luxframe-sheet heading="Are you sure?" @close=${() => this._answer(false)}>
+              <p class="question">${this._question.text}</p>
+              <div class="answers">
+                <button class="pill glass" @click=${() => this._answer(false)}>Cancel</button>
+                <button class="pill on" @click=${() => this._answer(true)}>Yes</button>
+              </div>
+            </luxframe-sheet>`
+          : nothing}
         ${this._pin.asking
           ? html`<luxframe-keypad
               .lock=${this._pin}

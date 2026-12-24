@@ -366,6 +366,24 @@ export const frameStyles = css`
     }
   }
 
+  /* Before an action goes ahead: what it is, and yes or no. */
+  .question {
+    margin: 0 0 24px;
+    font-size: 19px;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+  }
+
+  .answers {
+    display: flex;
+    gap: 12px;
+  }
+
+  .answers .pill {
+    flex: 1;
+    min-width: 0;
+  }
+
   .toast {
     position: absolute;
     left: 50%;

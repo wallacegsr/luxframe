@@ -101,6 +101,33 @@ export function pageName(page: PageConfig): string {
   return pageBarText(page) || kindLabel(page);
 }
 
+/** A page of the frame, with its place in the config's `pages`. */
+interface PagePlace {
+  page: PageConfig;
+  i: number;
+}
+
+/**
+ * Where a page is among `pages`, by what someone calls it: its title or its
+ * name in the page bar, else its kind, or its number in the config, counting
+ * from 1. -1 when none of them is it.
+ */
+export function findPage(pages: PagePlace[], wanted: string | number): number {
+  if (typeof wanted === 'number') return pages.findIndex(({ i }) => i === wanted - 1);
+  const name = wanted.trim().toLowerCase();
+  if (!name) return -1;
+  const called = pages.findIndex(({ page }) =>
+    [pageBarText(page), (page as { title?: string }).title].some((text) => text?.trim().toLowerCase() === name),
+  );
+  return called >= 0 ? called : pages.findIndex(({ page }) => page.type === name);
+}
+
+/** What to call the page at `at` so `findPage` finds it: its name, else its kind, else its number. */
+export function pageRef(pages: PagePlace[], at: number): string | number {
+  const { page, i } = pages[at];
+  return [pageBarText(page), page.type].find((name) => findPage(pages, name) === at) ?? i + 1;
+}
+
 /** A page's icon in the page bar. */
 export function pageIcon(page: PageConfig, hass: HomeAssistant | undefined) {
   if (isIconFile(page.icon)) return iconFile(hass, page.icon);

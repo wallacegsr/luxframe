@@ -62,7 +62,8 @@ interface Resize {
  * is the same height, so a page of tiles fills the tablet edge to edge; tiles
  * beyond the last row scroll.
  *
- * Holding anywhere on the grid for a second fires `luxframe-edit-start`.
+ * Holding a tile, the title or the space around them for a second fires
+ * `luxframe-edit-start`, unless the tile has a `hold_action` of its own.
  * While `editing`, tiles wiggle and stop working: drag one to move it, drag
  * its corner handle to resize it a whole column or row at a time, tap it to
  * edit it (`luxframe-tile-edit`), or tap − to remove it. Changes go out as
@@ -132,6 +133,14 @@ export class LuxFrameGrid extends LitElement {
     phoneQuery.addEventListener('change', this._onRotate);
     // A tile's own long press belongs to editing here, not to its details.
     this.addEventListener('luxframe-hold', this._claimHold);
+    // The whole page, not the tiles alone: they may all have a hold of their own.
+    this.addEventListener('pointerdown', this._holdDown);
+    this.addEventListener('pointermove', this._holdMove);
+    this.addEventListener('pointerup', this._cancelHold);
+    this.addEventListener('pointercancel', this._cancelHold);
+    // A card opened something itself.
+    this.addEventListener('hass-more-info', this._cancelHold);
+    this.addEventListener('hass-action', this._cancelHold);
   }
 
   disconnectedCallback(): void {
@@ -139,6 +148,12 @@ export class LuxFrameGrid extends LitElement {
     this._portrait.removeEventListener('change', this._onRotate);
     phoneQuery.removeEventListener('change', this._onRotate);
     this.removeEventListener('luxframe-hold', this._claimHold);
+    this.removeEventListener('pointerdown', this._holdDown);
+    this.removeEventListener('pointermove', this._holdMove);
+    this.removeEventListener('pointerup', this._cancelHold);
+    this.removeEventListener('pointercancel', this._cancelHold);
+    this.removeEventListener('hass-more-info', this._cancelHold);
+    this.removeEventListener('hass-action', this._cancelHold);
     this._cancelHold();
     this._sizer.disconnect();
   }
@@ -175,17 +190,13 @@ export class LuxFrameGrid extends LitElement {
 
   // ---- Holding to start editing -------------------------------------------
 
-  private _holdDown(e: PointerEvent): void {
+  private _holdDown = (e: PointerEvent): void => {
     if (!this.editing && e.button === 0) this._hold.down(e);
-  }
+  };
 
-  private _holdMove(e: PointerEvent): void {
-    this._hold.move(e);
-  }
+  private _holdMove = (e: PointerEvent): void => this._hold.move(e);
 
-  private _cancelHold(): void {
-    this._hold.cancel();
-  }
+  private _cancelHold = (): void => this._hold.cancel();
 
   // ---- Moving tiles while editing -----------------------------------------
 
@@ -498,12 +509,6 @@ export class LuxFrameGrid extends LitElement {
       <div
         class="cells"
         style="--columns: ${columns}; --rows: ${rows}"
-        @pointerdown=${this._holdDown}
-        @pointermove=${this._holdMove}
-        @pointerup=${this._cancelHold}
-        @pointercancel=${this._cancelHold}
-        @hass-more-info=${this._cancelHold}
-        @hass-action=${this._cancelHold}
       >
         ${repeat(
           items,

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { HOLD_MS, Hold, strayed } from '../src/gesture';
+import { ACT_MS, DOUBLE_MS, HOLD_MS, Hold, Taps, endPress, strayed } from '../src/gesture';
 
 const at = (clientX: number, clientY = 0, pointerId = 1) => ({ clientX, clientY, pointerId }) as PointerEvent;
 
@@ -50,4 +50,69 @@ test("another finger moving doesn't end it", () => {
 test('straying is measured from where the press began', () => {
   expect(strayed({ x: 0, y: 0 }, { clientX: 6, clientY: 8 })).toBe(false);
   expect(strayed({ x: 0, y: 0 }, { clientX: 8, clientY: 8 })).toBe(true);
+});
+
+test("a tile's own hold comes sooner, and ends the page's under it", () => {
+  const page = vi.fn();
+  const under = new Hold(page);
+  const held = vi.fn(() => endPress());
+  const own = new Hold(held);
+  own.down(at(0), ACT_MS);
+  under.down(at(0));
+  vi.advanceTimersByTime(ACT_MS);
+  expect(held).toHaveBeenCalledOnce();
+  expect(under.waiting).toBe(false);
+  vi.advanceTimersByTime(HOLD_MS);
+  expect(page).not.toHaveBeenCalled();
+});
+
+test('the finger lifting after a hold taps nothing, wherever it is by then', () => {
+  const tapped = vi.fn();
+  document.body.addEventListener('click', tapped);
+  const click = (detail = 1) => document.body.dispatchEvent(new MouseEvent('click', { detail, bubbles: true }));
+  endPress();
+  click();
+  expect(tapped).not.toHaveBeenCalled();
+  click();
+  expect(tapped).toHaveBeenCalledOnce();
+  // Lifted with no click made of it: the next press is one like any other.
+  endPress();
+  document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+  click();
+  expect(tapped).toHaveBeenCalledTimes(2);
+  // The keyboard's are never the finger's.
+  endPress();
+  click(0);
+  expect(tapped).toHaveBeenCalledTimes(3);
+  document.body.removeEventListener('click', tapped);
+});
+
+test('one tap waits only when two would do something', () => {
+  const [once, twice] = [vi.fn(), vi.fn()];
+  const taps = new Taps();
+  taps.tap(once);
+  expect(once).toHaveBeenCalledOnce();
+  taps.tap(once, twice);
+  expect(once).toHaveBeenCalledOnce();
+  vi.advanceTimersByTime(DOUBLE_MS);
+  expect(once).toHaveBeenCalledTimes(2);
+  expect(twice).not.toHaveBeenCalled();
+});
+
+test('a second tap in time is a double, and nothing more', () => {
+  const [once, twice] = [vi.fn(), vi.fn()];
+  const taps = new Taps();
+  taps.tap(once, twice);
+  vi.advanceTimersByTime(DOUBLE_MS - 10);
+  // Down in time, and up a little late: still two taps.
+  taps.press();
+  vi.advanceTimersByTime(DOUBLE_MS - 10);
+  taps.tap(once, twice);
+  vi.advanceTimersByTime(DOUBLE_MS * 4);
+  expect(twice).toHaveBeenCalledOnce();
+  expect(once).not.toHaveBeenCalled();
+  // A third starts over.
+  taps.tap(once, twice);
+  vi.advanceTimersByTime(DOUBLE_MS);
+  expect(once).toHaveBeenCalledOnce();
 });

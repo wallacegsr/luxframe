@@ -1,5 +1,6 @@
 import { css, html, nothing, type PropertyValues } from 'lit';
 import { act } from '../act';
+import { runService } from '../actions';
 import '../chart';
 import { alarmLook } from '../detail/alarm';
 import { numberRange, optionLabel, selectOption, setNumber } from '../detail/helpers';
@@ -248,16 +249,8 @@ export class LuxFrameButtonTile extends SizedTile {
       const [domain, service] = c.action.split('.', 2);
       sent = act(this.hass, domain, service, { ...target, ...c.data });
     } else if (c.entity) {
-      const domain = domainOf(c.entity);
-      const service =
-        domain === 'button' || domain === 'input_button'
-          ? 'press'
-          : domain === 'automation'
-            ? 'trigger'
-            : domain === 'scene' || domain === 'script'
-              ? 'turn_on'
-              : undefined;
-      sent = service ? act(this.hass, domain, service, target) : act(this.hass, 'homeassistant', 'toggle', target);
+      const service = runService(c.entity);
+      sent = service ? act(this.hass, domainOf(c.entity), service, target) : act(this.hass, 'homeassistant', 'toggle', target);
     } else {
       return;
     }
@@ -661,7 +654,7 @@ export class LuxFramePeopleTile extends SizedTile {
     return html`
       <div class="tile glass people">
         ${people.map(
-          (p) => html`<button class="person" @click=${() => openDetail(this, p.entity_id)}>
+          (p) => html`<button class="person" data-face @click=${() => openDetail(this, p.entity_id)}>
             ${avatar(p, size)}
             <span class="first">${(p.attributes.friendly_name ?? p.entity_id).split(' ')[0]}</span>
             <span class="muted where">${whereLabel(this.hass, p)}</span>
