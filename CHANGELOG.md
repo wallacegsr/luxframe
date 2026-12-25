@@ -6,6 +6,8 @@ All notable changes to LuxFrame are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.34.0] - 2026-12-25
+
 ### Added
 
 - Reindeer lead Santa's sleigh on its way round the world: two pairs galloping,
@@ -1178,7 +1180,8 @@ All notable changes to LuxFrame are recorded here. The format follows
 - The editor adds the new tiles (Widgets and Rooms) and pages (Weather,
   Calendar, Cameras, Photos, Night, Clock).
 
-[Unreleased]: https://github.com/wallacegsr/luxframe/compare/v0.33.1...HEAD
+[Unreleased]: https://github.com/wallacegsr/luxframe/compare/v0.34.0...HEAD
+[0.34.0]: https://github.com/wallacegsr/luxframe/compare/v0.33.1...v0.34.0
 [0.33.1]: https://github.com/wallacegsr/luxframe/compare/v0.33.0...v0.33.1
 [0.33.0]: https://github.com/wallacegsr/luxframe/compare/v0.32.0...v0.33.0
 [0.32.0]: https://github.com/wallacegsr/luxframe/compare/v0.31.0...v0.32.0
