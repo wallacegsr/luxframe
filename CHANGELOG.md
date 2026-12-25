@@ -6,6 +6,24 @@ All notable changes to LuxFrame are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- While Santa's home, before his flight or after, a tap on his page goes between
+  his village and the North Pole, as it goes between following him and the whole
+  world while he flies.
+
+### Changed
+
+- At the North Pole the reindeer potter about: a few steps across the ice, a look
+  at you, a nose in the snow. Santa bobs up and down in his sleigh again.
+- A tap to the whole world is forgotten once he lands, so the next flight starts
+  with the map following him.
+
+### Fixed
+
+- On a phone, the button for the whole world covered when he gets to his next
+  stop. It's only its icon there now.
+
 ## [0.34.0] - 2026-12-25
 
 ### Added

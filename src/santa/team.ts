@@ -4,10 +4,10 @@ import type { Art } from './art';
 import type { Box, Point } from './map';
 
 // Santa's reindeer: two pairs with Rudolph in front, galloping ahead of the
-// sleigh whichever way it faces, and standing round him once he's home.
+// sleigh whichever way it faces. At home they're in herd.ts.
 //
-// Each drawing is a strip of five: four of a gallop, then one standing.
-// They're drawn going right, and mirrored to go left.
+// Each drawing is a strip of four, a gallop. They're drawn going right, and
+// mirrored to go left.
 
 /** Where things are is in ems from the middle of the sleigh, so all of it grows with him. */
 export interface Deer extends Point {
@@ -84,18 +84,6 @@ export function reachOf(deer: Deer[], em: number): Box {
   };
 }
 
-/** Round the sleigh at the North Pole, a pair to each side of it, with Rudolph in front. */
-export function atHome(pairs: number): Deer[] {
-  const side = (left: boolean): Deer[] => {
-    const flip = left ? 1 : -1;
-    return [
-      { x: 5.9 * flip, y: -0.4, picture: 'reindeer/reindeer-se.svg', left },
-      { x: 9.3 * flip, y: 0.6, picture: 'reindeer/reindeer-e.svg', left },
-    ].slice(0, pairs);
-  };
-  return [...side(false), ...side(true), { x: 3.4, y: 1.7, picture: 'reindeer/rudolph-s.svg', left: false }];
-}
-
 export const renderDeer = (art: Art, deer: Deer[]) =>
   deer.map(
     ({ x, y, picture, left }) => html`<div class="deer ${left ? 'left' : ''}" style=${styleMap({ left: `calc(50% + ${x.toFixed(2)}em)`, top: `calc(50% + ${y.toFixed(2)}em)` })}>
@@ -125,7 +113,7 @@ export const teamStyles = css`
   .gait {
     position: absolute;
     inset: 0 auto 0 0;
-    width: 500%;
+    width: 400%;
     background: 0 0 / 100% 100% no-repeat;
     will-change: transform;
     animation: gallop 640ms infinite steps(4);
@@ -162,20 +150,8 @@ export const teamStyles = css`
     stroke-linejoin: round;
   }
 
-  /* Home: on their feet, breathing. */
-  .home .deer {
-    transform-origin: 50% 92%;
-    animation-name: breathe;
-    animation-duration: 3.6s;
-  }
-
-  .home .gait {
-    animation: none;
-    transform: translateX(-80%);
-  }
-
   @keyframes gallop {
-    to { transform: translateX(-80%); }
+    to { transform: translateX(-100%); }
   }
 
   @keyframes deer-bob {
@@ -185,11 +161,6 @@ export const teamStyles = css`
     50% { transform: translateY(-4px); }
     70% { transform: translateY(4px); }
     85% { transform: translateY(-2px); }
-  }
-
-  @keyframes breathe {
-    0%, 100% { transform: scaleY(1); }
-    50% { transform: scaleY(1.025); }
   }
 
   @media (prefers-reduced-motion: reduce) {

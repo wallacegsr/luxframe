@@ -8,6 +8,7 @@ import { icon } from '../icons';
 import { OnScreen } from '../on-screen';
 import type { HomeAssistant, SantaOptions } from '../types';
 import { loadArt, type Art } from './art';
+import { herdStyles, renderHerd } from './herd';
 import {
   WORLD,
   clearOf,
@@ -27,7 +28,7 @@ import {
   type Point,
 } from './map';
 import { NORTH_POLE, distanceKm, nearestStop, santaAt, type LatLng, type Santa, type Stop } from './route';
-import { atHome, hitched, reachOf, renderDeer, renderReins, teamStyles, type Team } from './team';
+import { hitched, reachOf, renderDeer, renderReins, teamStyles, type Team } from './team';
 import { tracker, type Clock } from './tracker';
 
 // The scene follows Google Santa Tracker's own, Copyright Google LLC, by way of
@@ -148,7 +149,8 @@ interface Zoom {
  * then his sleigh over the map, wherever it is, with the stops he has made
  * behind him, until he's back at the North Pole.
  *
- * As a `page`, a tap goes between following him and the whole world. With
+ * As a `page`, a tap goes between following him and the whole world, or while
+ * he's home between the North Pole and his village. With
  * `small`, for a small tile, a line along the bottom says where he's going.
  */
 export class LuxFrameSanta extends LitElement {
@@ -176,7 +178,7 @@ export class LuxFrameSanta extends LitElement {
   declare _art?: Art;
   /** luxframe-santa.js isn't there. */
   declare _missing: boolean;
-  /** Tapped to the other view: the whole world, or following him. */
+  /** Tapped to the other view: the whole world or following him, and while he's home the North Pole or his village. */
   declare _turned: boolean;
   declare _size?: { w: number; h: number };
   /** The panel's edges, which the sleigh keeps clear of. */
@@ -242,9 +244,17 @@ export class LuxFrameSanta extends LitElement {
   // ---- Time -------------------------------------------------------------------
 
   private _look(): void {
+    const was = this._chapter;
     this._clock = tracker.clock(!!this.config?.preview);
     const { stops } = tracker;
     this._santa = stops && santaAt(stops, this._clock.t);
+    // What was tapped for doesn't outlast it: he takes off with the map following him, and tomorrow is the village.
+    if (this._chapter !== was) this._turned = false;
+  }
+
+  /** Before his flight, on it, or after. */
+  private get _chapter(): string | undefined {
+    return this._out ? 'out' : this._santa?.status;
   }
 
   /** On his way round, rather than at the North Pole. */
@@ -253,7 +263,14 @@ export class LuxFrameSanta extends LitElement {
   }
 
   private get _village(): boolean {
-    return !this._santa || this._santa.status === 'before' || this.config?.view === 'village';
+    if (!this._santa) return true;
+    const usual = this._santa.status === 'before' || this.config?.view === 'village';
+    return this._out ? usual : usual !== this._turned;
+  }
+
+  /** Whether there's another view to tap to: always, but for a flight that's only to be his village. */
+  private get _turns(): boolean {
+    return this.page && !!this._santa && !(this._out && this._village);
   }
 
   private get _follows(): boolean {
@@ -427,7 +444,7 @@ export class LuxFrameSanta extends LitElement {
   }
 
   private _turn = (): void => {
-    if (this.page && this._out && !this._village) this._turned = !this._turned;
+    if (this._turns) this._turned = !this._turned;
   };
 
   // ---- Drawing ------------------------------------------------------------------
@@ -529,15 +546,19 @@ export class LuxFrameSanta extends LitElement {
     const { status, to } = this._santa!;
     const image = (path: string) => styleMap({ backgroundImage: `url("${art.url(`sleigh/${path}`)}")` });
     if (status === 'stopped') return html`<div class="santa"><div class="chimney" style=${image(`chimney${to % 2}.gif`)}></div></div>`;
-    const home = status === 'landed';
-    const { way, deer, reins, over } = home ? { way: 's', deer: atHome(this._size!.w < 260 ? 1 : 2), reins: '', over: true } : this._team;
+    const team = this._out ? this._team : undefined;
+    const way = team?.way ?? 's';
     const sleigh = html`<div class="sleigh ${status}" style=${styleMap({ '--effects': `url("${art.url('sleigh/effects.svg')}")` })}>
       <div class="back" style=${image(`sleigh-${way}-back.svg`)}></div>
       <div class="rider" style=${image(`sleigh-${way}-santa.svg`)}></div>
       <div class="front" style=${image(`sleigh-${way}-front.svg`)}></div>
     </div>`;
-    const team = html`${renderReins(reins)}${renderDeer(art, deer)}`;
-    return html`<div class="santa"><div class="ride ${home ? 'home' : ''}">${over ? nothing : team}${sleigh}${over ? team : nothing}</div></div>`;
+    if (!team) {
+      const herd = (near: boolean) => renderHerd(art, near, this._size!.w < 260);
+      return html`<div class="santa"><div class="ride home">${herd(false)}${sleigh}${herd(true)}</div></div>`;
+    }
+    const pulling = html`${renderReins(team.reins)}${renderDeer(art, team.deer)}`;
+    return html`<div class="santa"><div class="ride">${team.over ? nothing : pulling}${sleigh}${team.over ? pulling : nothing}</div></div>`;
   }
 
   private _renderMap(art: Art, size: { w: number; h: number }) {
@@ -561,6 +582,14 @@ export class LuxFrameSanta extends LitElement {
     </div>`;
   }
 
+  /** Where a tap goes. */
+  private _renderTurn() {
+    const [picture, name] = this._out
+      ? this._follows ? ['globe', t('Whole world')] as const : ['target', t('Follow Santa')] as const
+      : this._village ? ['snow', t('North Pole')] as const : ['tree', t('Santa’s Village')] as const;
+    return html`<button class="turn" aria-label=${name}>${icon(picture, 22)}<span>${name}</span></button>`;
+  }
+
   protected render() {
     const { _art: art, _size: size } = this;
     if (this._missing) {
@@ -573,13 +602,11 @@ export class LuxFrameSanta extends LitElement {
     return html`<div class="root ${map ? 'map' : ''} ${map && !this._follows ? 'far' : ''}" @click=${this._turn}>
       ${map ? this._renderMap(art, size) : this._renderVillage(art, size)}
       ${this._renderPanel()}
-      ${this.page && map && this._out
-        ? html`<button class="turn">${icon(this._follows ? 'globe' : 'target', 22)} ${this._follows ? t('Whole world') : t('Follow Santa')}</button>`
-        : nothing}
+      ${this._turns ? this._renderTurn() : nothing}
     </div>`;
   }
 
-  static styles = [teamStyles, css`
+  static styles = [teamStyles, herdStyles, css`
     :host {
       display: block;
       position: relative;
@@ -615,6 +642,13 @@ export class LuxFrameSanta extends LitElement {
       color: #333;
       font-size: 17px;
       text-align: center;
+    }
+
+    /* From the village to the map and back, not all at once. */
+    .stage,
+    .world,
+    .santa {
+      animation: appear 350ms ease-out;
     }
 
     /* ---- The map ---- */
@@ -785,15 +819,6 @@ export class LuxFrameSanta extends LitElement {
       animation-name: sleigh-bob;
     }
 
-    /* On the ground, only he moves. */
-    .sleigh.landed :is(.back, .front) {
-      animation: none;
-    }
-
-    .sleigh.landed .rider {
-      animation-name: santa-sway;
-    }
-
     .sleigh.flying .rider::after {
       content: '';
       position: absolute;
@@ -820,6 +845,10 @@ export class LuxFrameSanta extends LitElement {
       }
     }
 
+    @keyframes appear {
+      from { opacity: 0; }
+    }
+
     @keyframes sleigh-bob {
       0%, 100% { transform: translateY(0); }
       10% { transform: translateY(-3px); }
@@ -830,11 +859,6 @@ export class LuxFrameSanta extends LitElement {
       65% { transform: translateY(7px); }
       80% { transform: translateY(-3px); }
       90% { transform: translateY(3px); }
-    }
-
-    @keyframes santa-sway {
-      0%, 100% { transform: rotate(-2deg); }
-      50% { transform: rotate(2deg); }
     }
 
     @keyframes santa-bob {
@@ -956,6 +980,17 @@ export class LuxFrameSanta extends LitElement {
       -webkit-tap-highlight-color: transparent;
     }
 
+    /* Its name would be over the panel on a phone. */
+    @container (max-width: 560px) {
+      .turn {
+        padding: 0 13px;
+      }
+
+      .turn span {
+        display: none;
+      }
+    }
+
     .turn:active {
       transform: scale(0.96);
     }
@@ -966,7 +1001,10 @@ export class LuxFrameSanta extends LitElement {
     }
 
     @media (prefers-reduced-motion: reduce) {
-      .sleigh div {
+      .sleigh div,
+      .stage,
+      .world,
+      .santa {
         animation: none;
       }
     }

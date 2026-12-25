@@ -3,6 +3,7 @@ import { pack, pictures } from '../build/santa-art';
 import { checkConfig } from '../src/frame/check';
 import { useLanguage } from '../src/i18n';
 import { unpack, type Art } from '../src/santa/art';
+import { HERD, herdStyles, potter } from '../src/santa/herd';
 import { WORLD, clearOf, facing, followCamera, legPath, mixCameras, placeLabels, project, roomFor, toScreen, turnedClear, worldCamera, type Label } from '../src/santa/map';
 import {
   NORTH_POLE,
@@ -21,7 +22,7 @@ import {
   type Stop,
 } from '../src/santa/route';
 import { countdown, distanceText, factsOf, inAbout, type LuxFrameSanta } from '../src/santa/scene';
-import { atHome, hitched, reachOf } from '../src/santa/team';
+import { hitched, reachOf } from '../src/santa/team';
 import { SantaTracker, tracker } from '../src/santa/tracker';
 import '../src/tiles/santa';
 import type { LuxFrameConfig, SantaOptions, TileSize } from '../src/types';
@@ -264,8 +265,56 @@ describe('his reindeer', () => {
 
   test('are fewer where there’s no room', () => {
     expect(hitched('e', 1).deer).toHaveLength(3);
-    expect(atHome(1)).toHaveLength(3);
-    expect(atHome(2)).toHaveLength(5);
+  });
+
+  test('potter about at the North Pole, and end where they began', () => {
+    for (const one of HERD) {
+      const { length, places, drawings } = potter(one);
+      expect(places.at(-1)).toEqual({ ...places[0], at: length });
+      expect(length).toBeGreaterThan(20);
+      // They walk, look at us and have their noses in the snow, and they're on their feet doing nothing much for most of it.
+      expect(new Set(drawings.map((d) => d.drawing))).toEqual(new Set(Array.from({ length: 13 }, (_, i) => i)));
+      const walking = drawings.filter((d) => d.drawing < 8).length * 0.13;
+      expect(walking / length).toBeGreaterThan(0.15);
+      expect(walking / length).toBeLessThan(0.5);
+      // Never backwards, nor sliding along as they stand.
+      for (const [i, to] of places.slice(1).entries()) {
+        const from = places[i];
+        if (to.x === from.x) continue;
+        expect(to.x < from.x).toBe(to.left);
+        expect(Math.hypot(to.x - from.x, to.y - from.y) / (to.at - from.at)).toBeCloseTo(2, 0);
+      }
+    }
+    // Each in its own time, so it's never the same scene twice.
+    expect(new Set(HERD.map((one) => potter(one).length.toFixed(1))).size).toBe(HERD.length);
+  });
+
+  test('stay on the ice, the nearer ones in front', () => {
+    // The floe's edge, in ems from the middle of the sleigh.
+    const edge = pictures()['floe.svg'].match(/<path d="M([\d ]+)z" fill="#fff"/)![1].trim().split(' ').map(Number);
+    const ice = Array.from({ length: edge.length / 2 }, (_, i) => [(edge[2 * i] - 150) / 10, (edge[2 * i + 1] - 78) / 10]);
+    const onIce = (x: number, y: number) =>
+      ice.reduce((inside, [ax, ay], i) => {
+        const [bx, by] = ice[(i + 1) % ice.length];
+        return ay > y !== by > y && x < ((bx - ax) * (y - ay)) / (by - ay) + ax ? !inside : inside;
+      }, false);
+    const rows = HERD.map((one) => potter(one).places);
+    for (const { x, y } of rows.flat()) for (const foot of [-1.4, 1.4]) expect(onIce(x + foot, y + 2.4), `${x}, ${y}`).toBe(true);
+    // Those on the same side never pass through each other.
+    const among = (side: typeof rows) => side.map((places) => places.map((place) => place.y));
+    for (const [farther, nearer] of [among([rows[0], rows[2]]), among([rows[1], rows[3]]), among([rows[2], rows[4]]), among([rows[3], rows[4]])]) {
+      expect(Math.max(...farther)).toBeLessThan(Math.min(...nearer));
+    }
+  });
+
+  test('are animated in order, start to finish', () => {
+    const frames = [...herdStyles.cssText.matchAll(/@keyframes (?:wander|pose)-\d \{(.*)\}/g)].map((m) => [...m[1].matchAll(/([\d.]+)% \{/g)].map((n) => Number(n[1])));
+    expect(frames).toHaveLength(2 * HERD.length);
+    for (const at of frames) {
+      expect(at[0]).toBe(0);
+      expect(at.at(-1)).toBeLessThanOrEqual(100);
+      for (let i = 1; i < at.length; i++) expect(at[i]).toBeGreaterThan(at[i - 1]);
+    }
   });
 });
 
@@ -455,8 +504,43 @@ describe('the scene', () => {
     const { $, said } = await sceneAt(TAKEOFF - HOUR);
     expect($('.stage')).toBeTruthy();
     expect($('.world')).toBeNull();
-    expect($('.turn')).toBeNull();
     expect(said()).toContain('Takeoff in');
+  });
+
+  test('goes between his village and the North Pole while he’s home', async () => {
+    const { el, $, $$, said } = await sceneAt(TAKEOFF - HOUR);
+    expect($('.turn')?.textContent).toContain('North Pole');
+    $('.turn')!.click();
+    await el.updateComplete;
+    expect($('.stage')).toBeNull();
+    expect($('.ride.home')).toBeTruthy();
+    expect($$('.potterer')).toHaveLength(HERD.length);
+    expect(said()).toContain('Takeoff in');
+    expect($('.turn')?.getAttribute('aria-label')).toBe('Santa’s Village');
+    $('.root')!.click();
+    await el.updateComplete;
+    expect($('.stage')).toBeTruthy();
+    // On a tile, a tap opens the page instead.
+    const tile = await sceneAt(TAKEOFF - HOUR, {}, { page: false });
+    expect(tile.$('.turn')).toBeNull();
+    tile.$('.root')!.click();
+    await tile.el.updateComplete;
+    expect(tile.$('.stage')).toBeTruthy();
+  });
+
+  test('forgets a tap once he takes off or lands', async () => {
+    const { el, $ } = await sceneAt(TAKEOFF - 1500);
+    $('.turn')!.click();
+    await el.updateComplete;
+    expect($('.ride.home')).toBeTruthy();
+    await vi.advanceTimersByTimeAsync(2500);
+    expect($('.turn')?.textContent).toContain('Whole world');
+    $('.turn')!.click();
+    await el.updateComplete;
+    expect($('.turn')?.textContent).toContain('Follow Santa');
+    vi.setSystemTime(LANDING + MINUTE);
+    await vi.advanceTimersByTimeAsync(1000);
+    expect($('.ride.home')).toBeTruthy();
   });
 
   test('has his reindeer pulling the sleigh, but not on a roof', async () => {
@@ -509,12 +593,16 @@ describe('the scene', () => {
   });
 
   test('is him parked at the North Pole afterwards', async () => {
-    const { $, $$, said } = await sceneAt(TAKEOFF + DURATION + HOUR);
+    const { el, $, $$, said } = await sceneAt(TAKEOFF + DURATION + HOUR);
     expect($('.sleigh.landed')).toBeTruthy();
-    expect($$('.stop, .trail, .turn')).toHaveLength(0);
+    expect($$('.stop, .trail')).toHaveLength(0);
     expect(said()).toContain('See you next year!');
-    // With his reindeer round him, on ice of their own.
-    expect($$('.ride.home > .deer')).toHaveLength(5);
+    // With his reindeer round him, on ice of their own, and fewer where there's no room.
+    expect($$('.ride.home > .potterer')).toHaveLength(5);
+    expect($('.ride.home > :last-child .strip')?.style.backgroundImage).toContain('rudolph');
+    el._size = { w: 200, h: 170 };
+    await el.updateComplete;
+    expect($$('.ride.home > .potterer')).toHaveLength(3);
     expect($('.floe')).toBeTruthy();
     expect($('.cloud')).toBeNull();
   });
@@ -522,8 +610,12 @@ describe('the scene', () => {
   test('is the village again the day after, by itself', async () => {
     const kept = { url: '', at: 0, takeoff: TAKEOFF, duration: DURATION, stops: stops.map((s) => [s.city, s.region, ...s.at, s.arrival, s.departure, s.presents]) };
     localStorage.setItem('luxframe:santa', JSON.stringify(kept));
-    const { $, said } = await sceneAt(overAt(LANDING) - 1500);
+    const { el, $, said } = await sceneAt(overAt(LANDING) - 1500);
     expect(said()).toContain('See you next year!');
+    // Whichever of the two was up.
+    $('.turn')!.click();
+    await el.updateComplete;
+    expect($('.stage')).toBeTruthy();
     await vi.advanceTimersByTimeAsync(2500);
     expect($('.stage')).toBeTruthy();
     expect($('.world')).toBeNull();
@@ -540,6 +632,10 @@ describe('the scene', () => {
     const village = await sceneAt(flying, { view: 'village' });
     expect(village.$('.stage')).toBeTruthy();
     expect(village.said()).toContain('London');
+    expect(village.$('.turn')).toBeNull();
+    const home = await sceneAt(LANDING + HOUR, { view: 'village' });
+    expect(home.$('.stage')).toBeTruthy();
+    expect(home.$('.turn')?.textContent).toContain('North Pole');
   });
 
   test('says what to do when its pictures aren’t there', async () => {
@@ -555,7 +651,7 @@ describe('the scene', () => {
       ...['back', 'santa', 'front'].map((part) => `sleigh/sleigh-${way}-${part}.svg`),
       ...hitched(way, 2).deer.map((d) => d.picture),
     ]);
-    const names = [...asked, ...sides, 'sleigh/chimney0.gif', 'sleigh/chimney1.gif'];
+    const names = [...asked, ...sides, ...HERD.map((one) => one.picture), 'sleigh/chimney0.gif', 'sleigh/chimney1.gif'];
     expect(asked.size).toBeGreaterThan(20);
     expect(names.filter((name) => !(name in have))).toEqual([]);
   });

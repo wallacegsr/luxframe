@@ -494,12 +494,18 @@ reindeer over the map, by the route on [Google Santa
 Tracker](https://santatracker.google.com): his next stop and when he gets there,
 the gifts delivered so far, how far he is from your home, and about when he'll
 be near you. That last one goes ten minutes before he's due, so there's time to
-be asleep. Once he's back, he and his reindeer are at the North Pole for the
-rest of the day. At midnight it's his village again, counting down to next year.
-Where he lands after nine in the evening, that's midnight the day after.
+be asleep. Once he's back, he's in his sleigh at the North Pole for the rest of
+the day, his reindeer pottering about round him. At midnight it's his village
+again, counting down to next year. Where he lands after nine in the evening,
+that's midnight the day after.
 
-Tap the page for the whole world: a dot for every stop, green once he has been,
-and a red pin on your home. Tap again to go back to following him.
+Tap the page, or the button in its corner, for another view, and again to go
+back:
+
+- While he flies, the whole world: a dot for every stop, green once he has been,
+  and a red pin on your home.
+- While he's home, before his flight or after, the North Pole or his village,
+  whichever isn't up.
 
 ```yaml
 pages:

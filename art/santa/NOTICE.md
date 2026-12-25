@@ -14,8 +14,9 @@ International](https://creativecommons.org/licenses/by/4.0/). Not modified.
 
 `reindeer/` and `floe.svg` were drawn for LuxFrame, adapted from the same
 project's: the reindeer from its Rudolph, in his colors and with new poses to
-gallop in eight directions, and the ice from its `northpole.png`, made wider.
-They're under the same license, and aren't Google's own drawings.
+gallop in eight directions and potter about at home, and the ice from its
+`northpole.png`, made wider. They're under the same license, and aren't Google's
+own drawings.
 
 ## Code
 
