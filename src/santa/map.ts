@@ -90,6 +90,12 @@ export interface Edges {
   top: number;
 }
 
+/** Part of the screen, in pixels. */
+export interface Box extends Edges {
+  left: number;
+  bottom: number;
+}
+
 /**
  * How far from the middle of the screen to keep Santa so the panel in the
  * bottom left corner doesn't cover him: beside it if the sleigh fits there,
@@ -100,6 +106,23 @@ export function clearOf(panel: Edges | undefined, w: number, h: number, half: Po
   const x = Math.min((panel.right + w) / 2, w - half.x);
   if (x - half.x >= panel.right || panel.top < 2 * half.y) return { x: Math.max(0, x - w / 2), y: 0 };
   return { x: 0, y: panel.top / 2 - h / 2 };
+}
+
+/** Where to stand between `lo` and `hi` to have room `before` and `after`, as near to `at` as can be. Short of room, the longer side is cut. */
+function fit(at: number, before: number, after: number, lo: number, hi: number): number {
+  const [min, max] = [lo - before, hi - after];
+  if (min > max) return -before > after ? max : min;
+  return Math.min(max, Math.max(min, at));
+}
+
+/** `clearOf`'s offset, moved as far as it takes for what `reaches` out round Santa to be on the screen and clear of the panel too. */
+export function roomFor(offset: Point, reaches: Box, panel: Edges | undefined, w: number, h: number): Point {
+  const left = offset.x > 0 && panel ? panel.right : 0;
+  const bottom = offset.y < 0 && panel ? panel.top : h;
+  return {
+    x: fit(w / 2 + offset.x, reaches.left, reaches.right, left, w) - w / 2,
+    y: fit(h / 2 + offset.y, reaches.top, reaches.bottom, 0, bottom) - h / 2,
+  };
 }
 
 // ---- Names -------------------------------------------------------------------
@@ -122,8 +145,8 @@ const ROOM = 4;
 /** Oceans are named on anything bigger than a small tile. */
 const OCEAN_ZOOM = 0.7;
 
-/** The names that fit on a screen of `w` by `h`, the bigger places first. */
-export function placeLabels(labels: Label[], cam: Camera, w: number, h: number): PlacedLabel[] {
+/** The names that fit on a screen of `w` by `h`, the bigger places first, and none in what's `taken`. */
+export function placeLabels(labels: Label[], cam: Camera, w: number, h: number, taken?: Box): PlacedLabel[] {
   const zoom = Math.log2((WORLD * cam.scale) / 256);
   const placed: Array<PlacedLabel & { half: number }> = [];
   for (const label of labels) {
@@ -131,6 +154,7 @@ export function placeLabels(labels: Label[], cam: Camera, w: number, h: number):
     const { x, y } = toScreen(project([label.lat, label.lng]), cam, w, h);
     const half = (label.name.length * LETTER[label.kind]) / 2 + ROOM;
     if (x + half < 0 || x - half > w || y + LINE < 0 || y - LINE > h) continue;
+    if (taken && x + half > taken.left && x - half < taken.right && y + LINE / 2 > taken.top && y - LINE / 2 < taken.bottom) continue;
     if (placed.some((p) => Math.abs(p.x - x) < p.half + half && Math.abs(p.y - y) < LINE)) continue;
     placed.push({ ...label, x, y, half });
   }

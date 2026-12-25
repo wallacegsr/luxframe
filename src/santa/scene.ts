@@ -18,6 +18,7 @@ import {
   nearestTurn,
   placeLabels,
   project,
+  roomFor,
   toScreen,
   turnedClear,
   worldCamera,
@@ -26,6 +27,7 @@ import {
   type Point,
 } from './map';
 import { NORTH_POLE, distanceKm, nearestStop, santaAt, type LatLng, type Santa, type Stop } from './route';
+import { atHome, hitched, reachOf, renderDeer, renderReins, teamStyles, type Team } from './team';
 import { tracker, type Clock } from './tracker';
 
 // The scene follows Google Santa Tracker's own, Copyright Google LLC, by way of
@@ -42,9 +44,10 @@ const ZOOM_MS = 1200;
 const FLY_MS = 100;
 /** Stops behind him with a marker, and legs of the line. */
 const TRAIL = 20;
-/** The sleigh stands this far above the middle of the North Pole's cloud, which is kept this far from the top. */
-const PARKED = 22;
-const CLOUD_TOP = 64;
+/** Home, the middle of his sleigh is this far from the top, in ems: enough for the North Pole beside him. */
+const HOME_TOP = 9;
+/** And there's this much more sea above the map, so they don't stand on Alaska. */
+const HOME_SEA = 6;
 /** Home's stop stops being promised this long before he's there: he only comes to those asleep. */
 const HUSH_MS = 10 * 60_000;
 /** The village is drawn on a stage this size, and this is the part to keep in sight. */
@@ -239,8 +242,8 @@ export class LuxFrameSanta extends LitElement {
   // ---- Time -------------------------------------------------------------------
 
   private _look(): void {
-    const { stops } = tracker;
     this._clock = tracker.clock(!!this.config?.preview);
+    const { stops } = tracker;
     this._santa = stops && santaAt(stops, this._clock.t);
   }
 
@@ -289,25 +292,51 @@ export class LuxFrameSanta extends LitElement {
     return homeOf(this.hass)?.[1] ?? 0;
   }
 
+  /** How big he's drawn, as the font size his ems go by. */
+  private get _em(): number {
+    return this._size!.w >= 768 ? 12 : 8;
+  }
+
   /** Half of what the sleigh takes up. */
   private get _half(): Point {
-    return this._size!.w >= 768 ? { x: 72, y: 63 } : { x: 48, y: 42 };
+    return { x: 6 * this._em, y: 5.25 * this._em };
+  }
+
+  /** The way he's flying, as drawn, and his reindeer ahead of him: two pairs and Rudolph, or one where there's no room. */
+  private get _team(): Team & { way: string } {
+    const { w, h } = this._size!;
+    const way = facing(this._santa!.heading);
+    const upright = way === 'n' || way === 's';
+    return { way, ...hitched(way, w < 260 || (upright && h < 200) ? 1 : 2) };
   }
 
   /** The whole world, with Santa in sight. */
   private _world(): Camera {
     const { w, h } = this._size!;
-    if (!this._out) return worldCamera(w, h, this._middle);
+    if (!this._out) {
+      // Home, the North Pole is in the middle, wherever that leaves us.
+      const cam = worldCamera(w, h, NORTH_POLE[1]);
+      const above = HOME_TOP * this._em - toScreen(project(NORTH_POLE), cam, w, h).y;
+      return { ...cam, y: cam.y - Math.min(Math.max(0, above), HOME_SEA * this._em) / cam.scale };
+    }
     const { at } = this._santa!;
     if (this.small) return worldCamera(w, h, this._middle, at, this._panel?.top);
     return turnedClear(worldCamera(w, h, this._middle, at), at, this._panel, w, h, this._half);
   }
 
+  /** How far from the middle to keep him: clear of the panel, and with his reindeer in sight. */
+  private _offset(): Point {
+    const { w, h } = this._size!;
+    const offset = clearOf(this._panel, w, h, this._half);
+    if (this._santa!.status !== 'flying') return offset;
+    return roomFor(offset, reachOf(this._team.deer, this._em), this._panel, w, h);
+  }
+
   /** Points the camera, part of the way through a zoom when there is one. */
   private _aim(): void {
-    const { w, h } = this._size!;
+    const { w } = this._size!;
     const follows = this._follows;
-    const goal = follows ? followCamera(w, this._santa!.at, clearOf(this._panel, w, h, this._half)) : this._world();
+    const goal = follows ? followCamera(w, this._santa!.at, this._offset()) : this._world();
     if (this._camera && this._following !== undefined && this._following !== follows && !still()) {
       this._zoom = { from: this._camera, start: performance.now() };
     }
@@ -350,25 +379,27 @@ export class LuxFrameSanta extends LitElement {
     root.querySelector('.root')?.classList.toggle('zooming', !!this._zoom);
     const santa = this._santa!;
     const at = this._out ? toScreen(project(santa.at), this._camera!, w, h) : this._pole(this._camera!, w, h);
-    sleigh.style.transform = `translate(${at.x.toFixed(2)}px, ${(this._out ? at.y : at.y - PARKED).toFixed(2)}px)`;
+    sleigh.style.transform = `translate(${at.x.toFixed(2)}px, ${at.y.toFixed(2)}px)`;
     if (this._out) {
       const behind = tracker.stops![santa.status === 'stopped' ? santa.to : santa.from].at;
       root.querySelector('.leg path')?.setAttribute('d', legPath(santa.at, behind, this._camera!, w, h));
-      // The next stop's name goes once he's over it, rather than showing either side of him.
+      // The next stop's name goes once he or a reindeer is over it, rather than showing either side of them.
       const name = root.querySelector<HTMLElement>('.next');
       if (name) {
         const stop = toScreen(project(tracker.stops![santa.to].at), this._camera!, w, h);
-        const over = Math.abs(stop.x - at.x) < this._half.x * 0.6 + 45 && Math.abs(stop.y - 22 - at.y) < this._half.y * 0.5 + 10;
-        name.classList.toggle('under', over);
+        const em = this._em;
+        const covers = (x: number, y: number, half: number) =>
+          Math.abs(stop.x - at.x - x * em) < half * em + 45 && Math.abs(stop.y - 22 - at.y - y * em) < 2.6 * em + 10;
+        name.classList.toggle('under', covers(0, 0, 3.6) || this._team.deer.some(({ x, y }) => covers(x, y, 2)));
       }
     }
     return true;
   }
 
-  /** The middle of the North Pole's cloud: off the top of the whole world, so kept in sight while he's home. */
+  /** The North Pole: off the top of the whole world, so kept in sight while he's home. */
   private _pole(cam: Camera, w: number, h: number): Point {
     const { x, y } = toScreen(project(NORTH_POLE), cam, w, h);
-    return { x, y: this._out ? y : Math.max(y, CLOUD_TOP) };
+    return { x, y: this._out ? y : Math.max(y, HOME_TOP * this._em) };
   }
 
   protected willUpdate(): void {
@@ -434,6 +465,9 @@ export class LuxFrameSanta extends LitElement {
     const reach = w / 2 / cam.scale;
     const worlds = [-WORLD, 0, WORLD].filter((x) => x < cam.x + reach && x + WORLD > cam.x - reach);
     const home = homeOf(this.hass);
+    const pole = this._cloud(cam, w, h);
+    const em = this._em;
+    const taken = this._out ? undefined : { left: pole.x - 15 * em, right: pole.x + 15 * em, top: pole.y - 8 * em, bottom: pole.y + 9 * em };
     return html`<svg width=${w} height=${h} viewBox="0 0 ${w} ${h}" aria-hidden="true">
         <defs><path id="land" d=${art.land}></path></defs>
         <g class="land" transform="translate(${w / 2} ${h / 2}) scale(${cam.scale}) translate(${-cam.x} ${-cam.y})">
@@ -442,14 +476,14 @@ export class LuxFrameSanta extends LitElement {
         </g>
         ${this._out ? this._renderRoute(cam, w, h) : nothing}
       </svg>
-      ${placeLabels(art.labels, cam, w, h).map((l) => html`<span class="label ${l.kind}" style=${place(l)}>${l.name}</span>`)}
+      ${placeLabels(art.labels, cam, w, h, taken).map((l) => html`<span class="label ${l.kind}" style=${place(l)}>${l.name}</span>`)}
       ${this._out ? this._renderStops(art, at) : nothing}
-      <img class="cloud" src=${art.url('northpole.png')} style=${place(this._cloud(cam, w, h))} alt="" />
       ${home
         ? html`<svg class="pin" width="20" height="26" viewBox="0 0 8 9" style=${place(at(home))} aria-hidden="true">
             <path d=${PIN}></path>
           </svg>`
-        : nothing}`;
+        : nothing}
+      <img class=${this._out ? 'cloud' : 'floe'} src=${art.url(this._out ? 'northpole.png' : 'floe.svg')} style=${place(pole)} alt="" />`;
   }
 
   /** The North Pole's cloud on the layer, whose edges are past the screen's. */
@@ -492,17 +526,18 @@ export class LuxFrameSanta extends LitElement {
   }
 
   private _renderSanta(art: Art) {
-    const { status, heading, to } = this._santa!;
+    const { status, to } = this._santa!;
     const image = (path: string) => styleMap({ backgroundImage: `url("${art.url(`sleigh/${path}`)}")` });
     if (status === 'stopped') return html`<div class="santa"><div class="chimney" style=${image(`chimney${to % 2}.gif`)}></div></div>`;
-    const way = status === 'flying' ? facing(heading) : 's';
-    return html`<div class="santa">
-      <div class="sleigh ${status}" style=${styleMap({ '--effects': `url("${art.url('sleigh/effects.svg')}")` })}>
-        <div class="back" style=${image(`sleigh-${way}-back.svg`)}></div>
-        <div class="rider" style=${image(`sleigh-${way}-santa.svg`)}></div>
-        <div class="front" style=${image(`sleigh-${way}-front.svg`)}></div>
-      </div>
+    const home = status === 'landed';
+    const { way, deer, reins, over } = home ? { way: 's', deer: atHome(this._size!.w < 260 ? 1 : 2), reins: '', over: true } : this._team;
+    const sleigh = html`<div class="sleigh ${status}" style=${styleMap({ '--effects': `url("${art.url('sleigh/effects.svg')}")` })}>
+      <div class="back" style=${image(`sleigh-${way}-back.svg`)}></div>
+      <div class="rider" style=${image(`sleigh-${way}-santa.svg`)}></div>
+      <div class="front" style=${image(`sleigh-${way}-front.svg`)}></div>
     </div>`;
+    const team = html`${renderReins(reins)}${renderDeer(art, deer)}`;
+    return html`<div class="santa"><div class="ride ${home ? 'home' : ''}">${over ? nothing : team}${sleigh}${over ? team : nothing}</div></div>`;
   }
 
   private _renderMap(art: Art, size: { w: number; h: number }) {
@@ -544,7 +579,7 @@ export class LuxFrameSanta extends LitElement {
     </div>`;
   }
 
-  static styles = css`
+  static styles = [teamStyles, css`
     :host {
       display: block;
       position: relative;
@@ -658,6 +693,13 @@ export class LuxFrameSanta extends LitElement {
       translate: -50% -50%;
     }
 
+    /* Room on it for all of them, with the middle of the sleigh 78 down its 168. */
+    .floe {
+      width: 30em;
+      translate: -50% -46.4%;
+      font-size: 8px;
+    }
+
     .pin {
       translate: -50% -100%;
       fill: #db4437;
@@ -702,13 +744,14 @@ export class LuxFrameSanta extends LitElement {
       translate: -50% -50%;
       display: grid;
       place-items: center;
-      width: 68px;
-      height: 84px;
+      width: 8.5em;
+      height: 10.5em;
+      font-size: 8px;
       pointer-events: none;
     }
 
     /* Over the whole world he'd cover half a continent. Not on .santa itself, whose place it would scale too. */
-    .far .santa > div {
+    .far .santa > div:not(.home) {
       scale: 0.75;
     }
 
@@ -719,9 +762,13 @@ export class LuxFrameSanta extends LitElement {
       filter: drop-shadow(0 1px 1px rgb(0 0 0 / 25%));
     }
 
+    .ride,
     .sleigh {
       position: absolute;
       inset: 0;
+    }
+
+    .sleigh {
       filter: drop-shadow(2px 4px 1px rgb(0 0 0 / 25%));
     }
 
@@ -738,6 +785,15 @@ export class LuxFrameSanta extends LitElement {
       animation-name: sleigh-bob;
     }
 
+    /* On the ground, only he moves. */
+    .sleigh.landed :is(.back, .front) {
+      animation: none;
+    }
+
+    .sleigh.landed .rider {
+      animation-name: santa-sway;
+    }
+
     .sleigh.flying .rider::after {
       content: '';
       position: absolute;
@@ -749,9 +805,9 @@ export class LuxFrameSanta extends LitElement {
     }
 
     @container (min-width: 768px) {
-      .santa {
-        width: 102px;
-        height: 126px;
+      .santa,
+      .floe {
+        font-size: 12px;
       }
 
       .chimney {
@@ -774,6 +830,11 @@ export class LuxFrameSanta extends LitElement {
       65% { transform: translateY(7px); }
       80% { transform: translateY(-3px); }
       90% { transform: translateY(3px); }
+    }
+
+    @keyframes santa-sway {
+      0%, 100% { transform: rotate(-2deg); }
+      50% { transform: rotate(2deg); }
     }
 
     @keyframes santa-bob {
@@ -909,7 +970,7 @@ export class LuxFrameSanta extends LitElement {
         animation: none;
       }
     }
-  `;
+  `];
 }
 
 define('luxframe-santa', LuxFrameSanta);

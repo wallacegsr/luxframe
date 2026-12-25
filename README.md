@@ -489,12 +489,14 @@ says what it needs.
 ### Santa
 
 `type: santa`, as a page or a tile, shows where Santa is. Until he takes off on
-Christmas Eve it's his village, with a countdown. Then it follows his sleigh
-over the map, by the route on [Google Santa Tracker](https://santatracker.google.com):
-his next stop and when he gets there, the gifts delivered so far, how far he is
-from your home, and about when he'll be near you. That last one goes ten minutes
-before he's due, so there's time to be asleep. Once he's back, the sleigh is
-parked at the North Pole.
+Christmas Eve it's his village, with a countdown. Then it follows his sleigh and
+reindeer over the map, by the route on [Google Santa
+Tracker](https://santatracker.google.com): his next stop and when he gets there,
+the gifts delivered so far, how far he is from your home, and about when he'll
+be near you. That last one goes ten minutes before he's due, so there's time to
+be asleep. Once he's back, he and his reindeer are at the North Pole for the
+rest of the day. At midnight it's his village again, counting down to next year.
+Where he lands after nine in the evening, that's midnight the day after.
 
 Tap the page for the whole world: a dot for every stop, green once he has been,
 and a red pin on your home. Tap again to go back to following him.
@@ -523,16 +525,17 @@ kept there, so he flies on if the connection drops.
 His artwork is in a file of its own, `luxframe-santa.js`, loaded only when
 there's a Santa to show. HACS downloads it with the rest.
 
-The sleigh, the village and the markers are from
-[Google Santa Tracker](https://github.com/google/santa-tracker-web), Copyright
-Google LLC, under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The
-page is modeled on [Santa Tracker for Home
+The sleigh, the village and the markers are from [Google Santa
+Tracker](https://github.com/google/santa-tracker-web), Copyright Google LLC,
+under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The reindeer,
+and the ice they stand on at the North Pole, were drawn for LuxFrame after
+Google's, under the same license. The page is modeled on [Santa Tracker for Home
 Assistant](https://github.com/tinyjettyapps/santa-tracker-home-assistant) by
 Shaun Lim, and parts of its code, and Google's, are adapted here under the
 [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0). The map is
-[Natural Earth](https://www.naturalearthdata.com/)'s. See
-[the notices](art/santa/NOTICE.md). LuxFrame isn't affiliated with or endorsed
-by Google.
+[Natural Earth](https://www.naturalearthdata.com/)'s. See [the
+notices](art/santa/NOTICE.md). LuxFrame isn't affiliated with or endorsed by
+Google.
 
 ### Badges
 

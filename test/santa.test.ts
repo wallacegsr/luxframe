@@ -3,7 +3,7 @@ import { pack, pictures } from '../build/santa-art';
 import { checkConfig } from '../src/frame/check';
 import { useLanguage } from '../src/i18n';
 import { unpack, type Art } from '../src/santa/art';
-import { WORLD, clearOf, facing, followCamera, legPath, mixCameras, placeLabels, project, toScreen, turnedClear, worldCamera, type Label } from '../src/santa/map';
+import { WORLD, clearOf, facing, followCamera, legPath, mixCameras, placeLabels, project, roomFor, toScreen, turnedClear, worldCamera, type Label } from '../src/santa/map';
 import {
   NORTH_POLE,
   PREVIEW_SPEED,
@@ -11,6 +11,7 @@ import {
   distanceKm,
   headingTo,
   nearestStop,
+  overAt,
   previewTime,
   readRoute,
   retime,
@@ -20,6 +21,7 @@ import {
   type Stop,
 } from '../src/santa/route';
 import { countdown, distanceText, factsOf, inAbout, type LuxFrameSanta } from '../src/santa/scene';
+import { atHome, hitched, reachOf } from '../src/santa/team';
 import { SantaTracker, tracker } from '../src/santa/tracker';
 import '../src/tiles/santa';
 import type { LuxFrameConfig, SantaOptions, TileSize } from '../src/types';
@@ -50,6 +52,10 @@ const published = (at = Date.UTC(2019, 11, 24, 10)) => ({
 });
 const DURATION = 4 * HOUR - 15 * MINUTE;
 const stops: Stop[] = retime(readRoute(published()), TAKEOFF, DURATION);
+
+const WAYS = ['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw'];
+const LANDING = TAKEOFF + DURATION;
+const NEXT_TAKEOFF = Date.UTC(2027, 11, 24, 10);
 
 const home = (latitude: number, longitude: number) => hassWith(entity('zone.home', '0', { latitude, longitude })).hass;
 
@@ -84,6 +90,28 @@ describe('the route', () => {
     expect(takeoffFor(TAKEOFF + 1485, now)).toBe(TAKEOFF + 1485);
     expect(takeoffFor(Date.UTC(2025, 11, 24, 9), now)).toBe(TAKEOFF);
     expect(takeoffFor(undefined, now)).toBe(TAKEOFF);
+  });
+
+  test('is over at midnight, but never before he’s been seen home', () => {
+    const at = (...time: [number, number, number, number?]) => new Date(2026, 11, ...time).getTime();
+    // Home before dawn in America, after lunch in Europe, and late in the evening in Asia.
+    expect(overAt(at(25, 3, 0))).toBe(at(26, 0, 0));
+    expect(overAt(at(25, 12, 0))).toBe(at(26, 0, 0));
+    expect(overAt(at(25, 20, 59))).toBe(at(26, 0, 0));
+    expect(overAt(at(25, 21, 0))).toBe(at(27, 0, 0));
+    expect(overAt(at(26, 0, 59))).toBe(at(27, 0, 0));
+  });
+
+  test('is next year’s once this year’s is over', () => {
+    const over = overAt(LANDING);
+    const google = TAKEOFF + 1485;
+    expect(takeoffFor(google, over - 1, DURATION)).toBe(google);
+    expect(takeoffFor(google, over, DURATION)).toBe(NEXT_TAKEOFF);
+    expect(takeoffFor(undefined, over, DURATION)).toBe(NEXT_TAKEOFF);
+    // Google's own as soon as it has one, before the new year or in it.
+    const [soon, january] = [NEXT_TAKEOFF - 1485, new Date(2027, 0, 1).getTime()];
+    expect([takeoffFor(soon, over, DURATION), takeoffFor(soon, january, DURATION)]).toEqual([soon, soon]);
+    expect(takeoffFor(google, january, DURATION)).toBe(NEXT_TAKEOFF);
   });
 
   test('has him at each of its moments, to the millisecond', () => {
@@ -183,11 +211,61 @@ describe('the map', () => {
   test('names no two places in the same spot', () => {
     const label = (name: string, lat: number, lng: number, min = 0): Label => ({ name, lat, lng, min, kind: 'country' });
     const labels = [label('France', 46, 2), label('Andorra', 45.9, 2.5), label('Chile', -30, -71), label('Malta', 36, 14, 9)];
-    expect(placeLabels(labels, worldCamera(w, h, 0), w, h).map((l) => l.name)).toEqual(['France', 'Chile']);
+    const named = (taken?: Parameters<typeof placeLabels>[4]) => placeLabels(labels, worldCamera(w, h, 0), w, h, taken).map((l) => l.name);
+    expect(named()).toEqual(['France', 'Chile']);
+    // Nor in one that's taken.
+    expect(named({ left: 0, right: w, top: 0, bottom: h / 2 })).toEqual(['Chile']);
+  });
+
+  test('makes room for the reindeer, clear of the panel too', () => {
+    const panel = { right: 360, top: 500 };
+    for (const way of WAYS) {
+      const reaches = reachOf(hitched(way, 2).deer, 12);
+      const { x, y } = roomFor(clearOf(panel, w, h, { x: 72, y: 63 }), reaches, panel, w, h);
+      const [left, right, top, bottom] = [w / 2 + x + reaches.left, w / 2 + x + reaches.right, h / 2 + y + reaches.top, h / 2 + y + reaches.bottom];
+      expect(Math.min(left, w - right, top, h - bottom), way).toBeGreaterThanOrEqual(0);
+      expect(left >= panel.right || bottom <= panel.top, way).toBe(true);
+    }
+    // He stays where he is when there's room for them already, and with none it's the last reindeer that's cut off, not him.
+    expect(roomFor({ x: 0, y: 0 }, { left: -40, right: 40, top: -40, bottom: 40 }, undefined, w, h)).toEqual({ x: 0, y: 0 });
+    const tight = roomFor({ x: 0, y: 0 }, { left: -30, right: 200, top: -30, bottom: 30 }, undefined, 160, 100);
+    expect(80 + tight.x - 30).toBe(0);
   });
 
   test('turns the sleigh to one of its eight sides', () => {
     expect([0, 44, 90, 200, 337, 338, 359, -90].map(facing)).toEqual(['n', 'ne', 'e', 's', 'nw', 'n', 'n', 'w']);
+  });
+});
+
+describe('his reindeer', () => {
+  test('are ahead of him whichever way he flies, Rudolph first', () => {
+    const ahead: Record<string, [number, number]> = { n: [0, -1], ne: [1, -1], e: [1, 0], se: [1, 1], s: [0, 1], sw: [-1, 1], w: [-1, 0], nw: [-1, -1] };
+    for (const way of WAYS) {
+      const { deer } = hitched(way, 2);
+      const [dx, dy] = ahead[way];
+      const lead = ({ x, y }: { x: number; y: number }) => x * dx + y * dy;
+      expect(deer, way).toHaveLength(5);
+      expect(Math.min(...deer.map(lead)), way).toBeGreaterThan(2);
+      const [first, ...others] = [...deer].sort((a, b) => lead(b) - lead(a));
+      expect(first.picture, way).toBe(`reindeer/rudolph-${way.replace('w', 'e')}.svg`);
+      expect(others.filter((d) => d.picture.includes('rudolph')), way).toEqual([]);
+      // The nearer ones are drawn over the farther.
+      expect(deer.map((d) => d.y), way).toEqual(deer.map((d) => d.y).sort((a, b) => a - b));
+    }
+  });
+
+  test('go left as they go right, the other way round', () => {
+    for (const [left, right] of [['w', 'e'], ['nw', 'ne'], ['sw', 'se']]) {
+      const [a, b] = [hitched(left, 2), hitched(right, 2)];
+      expect(a.deer).toEqual(b.deer.map((d) => ({ ...d, x: -d.x, left: true })));
+      expect(a.over).toBe(b.over);
+    }
+  });
+
+  test('are fewer where there’s no room', () => {
+    expect(hitched('e', 1).deer).toHaveLength(3);
+    expect(atHome(1)).toHaveLength(3);
+    expect(atHome(2)).toHaveLength(5);
   });
 });
 
@@ -312,6 +390,31 @@ describe('the tracker', () => {
     expect(santa.lost).toBe(false);
   });
 
+  test('goes on to next year’s flight at midnight, with the internet or without', async () => {
+    google({ info: info(NOW), route: published() });
+    const santa = new SantaTracker();
+    const off = santa.follow(() => {});
+    await soon();
+    off();
+    const over = overAt(LANDING);
+    vi.setSystemTime(over - 1000);
+    const { stops: flown } = santa;
+    expect(santaAt(flown!, santa.clock(false).t).status).toBe('landed');
+    expect(santa.stops).toBe(flown);
+    vi.setSystemTime(over + 1000);
+    const { t } = santa.clock(false);
+    expect(santa.takeoff).toBe(NEXT_TAKEOFF);
+    expect(santaAt(santa.stops!, t).status).toBe('before');
+    expect(santa.stops?.[4].arrival).toBe(NEXT_TAKEOFF + DURATION);
+    // The tablet started again, with Google out of reach.
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    google({});
+    const restarted = new SantaTracker();
+    restarted.follow(() => {});
+    await soon();
+    expect(restarted.stops).toEqual(santa.stops);
+  });
+
   test('says he’s lost with no route at all, and tries again', async () => {
     const warned = vi.spyOn(console, 'warn').mockImplementation(() => {});
     google({});
@@ -356,6 +459,19 @@ describe('the scene', () => {
     expect(said()).toContain('Takeoff in');
   });
 
+  test('has his reindeer pulling the sleigh, but not on a roof', async () => {
+    const { el, $, $$ } = await sceneAt(stops[2].departure + 20 * MINUTE);
+    expect($$('.ride:not(.home) > .deer')).toHaveLength(5);
+    expect($('.reins path')?.getAttribute('d')).toMatch(/^M.+M/);
+    el._size = { w: 200, h: 170 };
+    await el.updateComplete;
+    expect($$('.deer')).toHaveLength(3);
+    vi.setSystemTime(stops[3].arrival + MINUTE);
+    await vi.advanceTimersByTimeAsync(1000);
+    expect($('.chimney')).toBeTruthy();
+    expect($$('.deer, .reins')).toHaveLength(0);
+  });
+
   test('is the sleigh over the map while he flies, and a tap shows the whole world', async () => {
     const { el, $, $$, said } = await sceneAt(stops[2].departure + 20 * MINUTE);
     expect($('.sleigh.flying')).toBeTruthy();
@@ -397,6 +513,21 @@ describe('the scene', () => {
     expect($('.sleigh.landed')).toBeTruthy();
     expect($$('.stop, .trail, .turn')).toHaveLength(0);
     expect(said()).toContain('See you next year!');
+    // With his reindeer round him, on ice of their own.
+    expect($$('.ride.home > .deer')).toHaveLength(5);
+    expect($('.floe')).toBeTruthy();
+    expect($('.cloud')).toBeNull();
+  });
+
+  test('is the village again the day after, by itself', async () => {
+    const kept = { url: '', at: 0, takeoff: TAKEOFF, duration: DURATION, stops: stops.map((s) => [s.city, s.region, ...s.at, s.arrival, s.departure, s.presents]) };
+    localStorage.setItem('luxframe:santa', JSON.stringify(kept));
+    const { $, said } = await sceneAt(overAt(LANDING) - 1500);
+    expect(said()).toContain('See you next year!');
+    await vi.advanceTimersByTimeAsync(2500);
+    expect($('.stage')).toBeTruthy();
+    expect($('.world')).toBeNull();
+    expect(said()).toMatch(/Takeoff in ?36\dd/);
   });
 
   test('has a line of its own on a small tile, and stays as it’s set', async () => {
@@ -419,8 +550,11 @@ describe('the scene', () => {
   });
 
   test('asks only for pictures there are', async () => {
-    // Every side of the sleigh and both chimneys, beside what the scenes above drew.
-    const sides = ['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw'].flatMap((way) => ['back', 'santa', 'front'].map((part) => `sleigh/sleigh-${way}-${part}.svg`));
+    // Every side of the sleigh and the reindeer, and both chimneys, beside what the scenes above drew.
+    const sides = WAYS.flatMap((way) => [
+      ...['back', 'santa', 'front'].map((part) => `sleigh/sleigh-${way}-${part}.svg`),
+      ...hitched(way, 2).deer.map((d) => d.picture),
+    ]);
     const names = [...asked, ...sides, 'sleigh/chimney0.gif', 'sleigh/chimney1.gif'];
     expect(asked.size).toBeGreaterThan(20);
     expect(names.filter((name) => !(name in have))).toEqual([]);

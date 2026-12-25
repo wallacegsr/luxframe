@@ -13,7 +13,9 @@ export const FILE = 'luxframe-santa.js';
 const CREDITS = `/*!
  * Santa's artwork and map, for LuxFrame.
  * Artwork: Google Santa Tracker, Copyright Google LLC, CC BY 4.0
- *   (https://creativecommons.org/licenses/by/4.0/), not modified.
+ *   (https://creativecommons.org/licenses/by/4.0/), not modified, but for the
+ *   reindeer and their ice floe: drawn for LuxFrame after Google's, under the
+ *   same license.
  *   https://github.com/google/santa-tracker-web
  * The village's styles: Google Santa Tracker, Copyright Google LLC, and
  *   tinyjettyapps/santa-tracker-home-assistant, Copyright 2026 Shaun Lim,
@@ -28,7 +30,7 @@ const text = (name: string): string => readFileSync(FOLDER + name, 'utf8');
 /** Every picture by its path in the folder: an SVG as it's written, anything else in base64. */
 export function pictures(): Record<string, string> {
   const inFolder = (folder: string) => readdirSync(FOLDER + folder).map((file) => folder + file);
-  const files = [...inFolder('sleigh/'), ...inFolder('village/'), 'marker.png', 'northpole.png'];
+  const files = [...inFolder('sleigh/'), ...inFolder('reindeer/'), ...inFolder('village/'), 'marker.png', 'northpole.png', 'floe.svg'];
   return Object.fromEntries(
     files.sort().map((file) => [file, file.endsWith('.svg') ? text(file) : readFileSync(FOLDER + file, 'base64')]),
   );

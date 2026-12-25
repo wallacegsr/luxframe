@@ -1,4 +1,4 @@
-import { FLIGHT_MS, PREVIEW_SPEED, previewTime, readRoute, retime, takeoffFor, type Stop } from './route';
+import { FLIGHT_MS, PREVIEW_SPEED, overAt, previewTime, readRoute, retime, takeoffFor, type Stop } from './route';
 
 // Santa's route, from Google's public Santa Tracker API, which any browser may
 // ask. It's asked only while there's a Santa on the dashboard, and told
@@ -42,7 +42,7 @@ const number = (value: unknown): number | undefined =>
   typeof value === 'number' && Number.isFinite(value) ? value : undefined;
 
 export class SantaTracker {
-  /** His stops, timed for this year; undefined until his route is known. */
+  /** His stops, timed for this year, or the next once he's been; undefined until his route is known. */
   stops?: Stop[];
   takeoff = takeoffFor(undefined, Date.now());
   duration = FLIGHT_MS;
@@ -75,8 +75,10 @@ export class SantaTracker {
     };
   }
 
+  /** The time for Santa. Reading it also moves `stops` on to next year's flight when this one's over. */
   clock(preview: boolean): Clock {
     const now = Date.now() + this._behind;
+    if (this._kept && now >= overAt(this.takeoff + this.duration)) this._use(this._kept, now);
     return preview ? { t: previewTime(now, this.takeoff, this.duration), speed: PREVIEW_SPEED } : { t: now, speed: 1 };
   }
 
@@ -134,7 +136,7 @@ export class SantaTracker {
     const stops = kept.stops.map(
       ([city, region, lat, lng, arrival, departure, presents]): Stop => ({ city, region, at: [lat, lng], arrival, departure, presents }),
     );
-    const takeoff = takeoffFor(kept.takeoff, now);
+    const takeoff = takeoffFor(kept.takeoff, now, kept.duration);
     const timed = retime(stops, takeoff, kept.duration);
     this._kept = kept;
     this.takeoff = takeoff;

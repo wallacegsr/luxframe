@@ -102,11 +102,21 @@ export function retime(stops: Stop[], takeoff: number, duration: number): Stop[]
   return stops.map((s) => ({ ...s, arrival: moved(s.arrival), departure: moved(s.departure) }));
 }
 
-/** This year's takeoff: Google's while it's for this year, else 10:00 UTC on Christmas Eve. */
-export function takeoffFor(published: number | undefined, now: number): number {
+/** Once he's home he's seen for the rest of the day, or of the next where he lands at bedtime. */
+const SEEN_MS = 3 * 3_600_000;
+
+/** When a flight that lands at `landing` is over and done with: midnight on the tablet, and it's his village again. */
+export function overAt(landing: number): number {
+  return new Date(landing + SEEN_MS).setHours(24, 0, 0, 0);
+}
+
+/** The takeoff to show, this year's until that's over: Google's when it's for the same year, else 10:00 UTC on Christmas Eve. */
+export function takeoffFor(published: number | undefined, now: number, duration = FLIGHT_MS): number {
+  const inYear = (year: number) =>
+    published !== undefined && new Date(published).getUTCFullYear() === year ? published : Date.UTC(year, 11, 24, 10);
   const year = new Date(now).getFullYear();
-  if (published !== undefined && new Date(published).getFullYear() >= year) return published;
-  return Date.UTC(year, 11, 24, 10);
+  const takeoff = inYear(year);
+  return now < overAt(takeoff + duration) ? takeoff : inYear(year + 1);
 }
 
 /** How far `t` is from `a` to `b`, from 0 to 1. */

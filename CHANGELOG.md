@@ -6,6 +6,17 @@ All notable changes to LuxFrame are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Reindeer lead Santa's sleigh on its way round the world: two pairs galloping,
+  with Rudolph in front, or one pair on a small tile. When he's home they're
+  with him at the North Pole.
+
+### Changed
+
+- The day after Santa's flight it's his village again, with the countdown to
+  next year's. The North Pole and "See you next year!" stayed until 1 January.
+
 ## [0.33.1] - 2026-12-24
 
 ### Added

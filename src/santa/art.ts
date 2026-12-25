@@ -34,7 +34,7 @@ export function unpack({ pictures, ...rest }: Packed): Art {
   return { ...rest, url: (path) => urls.get(path) ?? '' };
 }
 
-/** Kept, so the browser keeps the sleigh's other sides ready and it doesn't blink as it turns. */
+/** Kept, so the browser keeps the other sides of the sleigh and reindeer ready and they don't blink as they turn. */
 const ready: HTMLImageElement[] = [];
 
 async function load(): Promise<Art> {
@@ -44,7 +44,7 @@ async function load(): Promise<Art> {
   const { default: packed } = (await import(/* @vite-ignore */ file)) as { default: Packed };
   const art = unpack(packed);
   for (const path of Object.keys(packed.pictures)) {
-    if (!path.startsWith('sleigh/')) continue;
+    if (!/^(sleigh|reindeer)\//.test(path)) continue;
     const img = new Image();
     img.src = art.url(path);
     ready.push(img);
