@@ -6,6 +6,18 @@ All notable changes to LuxFrame are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Any page's title can be hidden, as the xBloom page's could: turn off
+  **Title** under **Customize → This page**, or set `show_title: false`. The
+  heading goes, and the page's name in the page bar with it. A full-screen page,
+  such as Santa's or the clock, has the switch while the bar shows names.
+
+### Fixed
+
+- With an empty title (`title: ''`) and no badges, Home, Calendar, Cameras and
+  Scenes pages kept a gap where the title had been.
+
 ## [0.33.0] - 2026-12-24
 
 ### Added

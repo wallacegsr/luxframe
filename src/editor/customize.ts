@@ -13,7 +13,7 @@ import { setAsks, setPin } from '../frame/draft';
 import { UNLOCK } from '../frame/lock';
 import { pinOf } from '../frame/pin';
 import { icon, type IconName } from '../icons';
-import { hasPageBar, pageBarText } from '../nav';
+import { hasPageBar, isHeaded, pageBarText, pageHeading, pageTitle } from '../nav';
 import type {
   BackgroundRule,
   BadgeLook,
@@ -209,7 +209,7 @@ export class LuxFrameCustomize extends LitElement {
   /**
    * Changes a page. Something set to nothing, empty or off is dropped from
    * its YAML; `exact` keeps empty and off, for the settings where they mean
-   * something (an xBloom page with no title, or no glow).
+   * something (a page with its title hidden, or an xBloom page with no glow).
    */
   private _setPage(
     index: number,
@@ -219,6 +219,7 @@ export class LuxFrameCustomize extends LitElement {
         hidden?: boolean;
         home?: boolean;
         icon?: string;
+        show_title?: boolean;
         bar_name?: string;
         in_bar?: boolean;
         banner?: boolean;
@@ -327,7 +328,16 @@ export class LuxFrameCustomize extends LitElement {
       input.value = page.title;
       return;
     }
-    this._setPage(index, { title });
+    // One added is one to be seen; one that's changed stays hidden if it was.
+    const added = !!title && !(page as { title?: string }).title;
+    this._setPage(index, added ? { title, show_title: undefined } : { title });
+  }
+
+  /** Goes to a section, as a tap on its name does. */
+  private _open(section: CustomizeSection): void {
+    this._menu = undefined;
+    this.section = section;
+    this.dispatchEvent(new CustomEvent('section', { detail: { section } }));
   }
 
   private _removePage(index: number): void {
@@ -385,18 +395,43 @@ export class LuxFrameCustomize extends LitElement {
     </div>`;
   }
 
+  /**
+   * Whether a page shows its title, across its top and in the page bar. A
+   * full-screen page has no heading, so its title is only what the bar calls
+   * it, and there's nothing to turn off where the bar shows no names.
+   */
+  private _titleRow(page: PageConfig) {
+    const headed = isHeaded(page);
+    if (!headed && (this.config!.navigation !== 'bar' || page.in_bar === false)) return nothing;
+    const title = pageTitle(page);
+    if (headed && !title && !TITLE_DEFAULTS[page.type]) {
+      return html`<div class="line">
+        <span class="line-text">${t('Title')}<span class="sub">${t('None')}</span></span>
+        <button class="chip" @click=${() => {
+          this._focusTitle = this.page;
+          this._open('pages');
+        }}>${t('Add a title')}</button>
+      </div>`;
+    }
+    const shown = (headed ? pageHeading(page) : pageBarText(page)) !== '';
+    return this._switch(t('Title'), shown, (on) => this._setPage(this.page, on
+      // An empty title was the way to turn it off, and still does.
+      ? { show_title: undefined, ...(title ? {} : { title: undefined }) }
+      // A name given it in the bar would still show there.
+      : { show_title: false, ...(headed ? {} : { bar_name: undefined }) }, true), headed ? undefined : t('In the page bar'));
+  }
+
   /** The xBloom page's layout with xBloom Studio: the grid of its Brew and Manual tabs, and how big it's drawn. */
-  private _renderXBloom(page: XBloomPageConfig) {
+  private _renderXBloom(page: XBloomPageConfig, title: unknown) {
     const set = (changes: Partial<Omit<XBloomPageConfig, 'type'>>) =>
       this._setPage(this.page, changes as unknown as Partial<GridPageConfig>, true);
     const rows = page.rows ?? 2;
     // In tenths, so the stepper moves 10% at a time.
     const size = Math.round((page.scale ?? 1) * 10);
     const laidOut = page.brew !== undefined || page.manual !== undefined;
-    const titled = page.title !== '';
     return html`
       <div class="group">
-        ${this._switch(t('Title'), titled, (on) => set({ title: on ? undefined : '' }))}
+        ${title}
         ${this._switch(t('Glow when ready'), page.glow !== false, (on) => set({ glow: on ? undefined : false }))}
         ${this._entityRow(t('Beans are in'), page.beans_loaded, ['input_boolean', 'switch', 'binary_sensor'],
           t('Not tracked'), (id) => set({ beans_loaded: id }))}
@@ -573,29 +608,33 @@ export class LuxFrameCustomize extends LitElement {
     if (!page) return nothing;
     const grid = page.type === 'grid';
     const titled = hasTitleBar(page);
-    if (page.type === 'xbloom') return this._renderXBloom(page);
-    if (page.type === 'santa') return santaRows(page, (changes) => this._setPage(this.page, changes as Partial<GridPageConfig>));
+    const title = this._titleRow(page);
+    if (page.type === 'xbloom') return this._renderXBloom(page, title);
+    if (page.type === 'santa') return santaRows(page, (changes) => this._setPage(this.page, changes as Partial<GridPageConfig>), title);
     if (page.type === 'night' || page.type === 'weather') {
       const key = page.type === 'night' ? 'weather' : 'entity';
       const value = page.type === 'night' ? (page as NightPageConfig).weather : (page as WeatherPageConfig).entity;
       return html`<div class="group">
+        ${title}
         ${this._entityRow(t('Weather from'), value, ['weather'], page.type === 'night' ? t('None') : t('The first one found'),
           (id) => this._setPage(this.page, { [key]: id } as Partial<GridPageConfig>))}
       </div>
       ${page.type === 'weather' ? this._renderWallpaper(page) : nothing}`;
     }
+    const titleGroup = title === nothing ? nothing : html`<div class="group">${title}</div>`;
     if (page.type === 'photos') {
-      return html`<luxframe-photo-settings
+      return html`${titleGroup}<luxframe-photo-settings
           .hass=${this.hass}
           .value=${page}
           @change=${(e: CustomEvent<PhotoSettings>) => this._setPage(this.page, e.detail)}
         ></luxframe-photo-settings>`;
     }
-    if (!grid && !titled) return this._renderWallpaper(page);
+    if (!grid && !titled) return html`${titleGroup}${this._renderWallpaper(page)}`;
     const rows = grid ? (page.rows ?? 3) : 0;
     const look = page as BadgeLook;
     const ownLook = look.badge_align !== undefined || look.badge_style !== undefined;
     return html`
+      ${titleGroup}
       ${grid
         ? html`<h3>${t('Grid|layout')}</h3>
             <div class="group">
@@ -1113,11 +1152,7 @@ export class LuxFrameCustomize extends LitElement {
           <nav class="rail" role="tablist" aria-label=${t('Customize')}>
             ${SECTIONS.filter((s) => s.id !== 'tablet' || this.local).map(
               (s) => html`<button class="rail-item ${shown === s.id ? 'on' : ''}" role="tab" aria-selected=${shown === s.id}
-                @click=${() => {
-                  this._menu = undefined;
-                  this.section = s.id;
-                  this.dispatchEvent(new CustomEvent('section', { detail: { section: s.id } }));
-                }}>
+                @click=${() => this._open(s.id)}>
                 <span class="rail-icon">${icon(s.icon, 22)}</span>
                 <span class="rail-text"><span class="rail-name">${t(s.label)}</span>
                   <span class="rail-status">${this._status(s.id)}</span></span>
@@ -1134,6 +1169,12 @@ export class LuxFrameCustomize extends LitElement {
     editorStyles,
     rowStyles,
     css`
+      /* Its first heading has little room of its own above it. */
+      .group + luxframe-photo-settings {
+        display: block;
+        margin-top: 14px;
+      }
+
       /* The sections down the side, the one chosen beside them. */
       .shell {
         container-type: inline-size;

@@ -66,6 +66,11 @@ export const rowStyles = css`
     background: var(--lf-control-row);
   }
 
+  /* Two with no heading between them. */
+  .group + .group {
+    margin-top: 18px;
+  }
+
   .line {
     display: flex;
     align-items: center;

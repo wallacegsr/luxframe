@@ -10,6 +10,7 @@ import { controls, pageStyles, sectionLabel } from '../theme';
 import { gestures } from '../tiles/gestures';
 import '../tiles/home';
 import type { EntityRef, HassEntity, HomePageConfig, HomeAssistant } from '../types';
+import { titleBar } from './head';
 
 /** Sensors that say something is open. */
 const OPENINGS = new Set(['door', 'window', 'garage_door', 'opening']);
@@ -154,12 +155,8 @@ export class LuxFrameHomePage extends LitElement {
     const open = summaries.find((s) => s.id === this._open);
     const areas = this._areas();
     const scenes = this._scenes();
-    const title = (this.config.title ?? t('Home')).trim();
     return html`
-      <div class="head">
-        ${title ? html`<h1>${title}</h1>` : nothing}
-        ${this.editing || this.badges?.length ? html`<luxframe-badges .hass=${this.hass} .items=${this.badges ?? []} ?editing=${this.editing}></luxframe-badges>` : nothing}
-      </div>
+      ${titleBar(this)}
       ${summaries.length
         ? html`<div class="summaries" role="group" aria-label=${t('Summary')}>
             ${summaries.map(

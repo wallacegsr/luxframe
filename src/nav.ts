@@ -84,25 +84,37 @@ function suggestedMdi(page: PageConfig, hass: HomeAssistant | undefined): string
   return (PAGE_ICONS[page.type] ?? ['mdi:card-outline'])[0];
 }
 
-/**
- * The words under a page's icon in the page bar: its own name there, else
- * the heading it shows. Pages of tiles show no heading until given a
- * title, and any page can have its heading turned off, so those show their
- * icon alone; a full-screen page, which has no heading, its kind's name.
- */
-export function pageBarText(page: PageConfig): string {
-  const own = page.bar_name?.trim();
-  if (own) return own;
-  // An empty title is a page with its heading turned off, as on an xBloom page.
-  const title = (page as { title?: string }).title;
-  if (title !== undefined) return title.trim();
-  const usual = TITLE_DEFAULTS[page.type];
-  return usual === undefined ? kindLabel(page) : t(usual);
+/** Whether a page of this kind has a heading across its top. The others are full-screen. */
+export const isHeaded = (page: PageConfig): boolean => TITLE_DEFAULTS[page.type] !== undefined;
+
+/** A page's title, whether or not it shows: its own, else its kind's usual heading, else its kind's name. */
+export function pageTitle(page: PageConfig): string {
+  const own = (page as { title?: string | number | null }).title;
+  // An empty one is another way to have none, and YAML reads one such as `2` as a number.
+  if (own !== undefined && own !== null) return String(own).trim();
+  return isHeaded(page) ? t(TITLE_DEFAULTS[page.type]!) : kindLabel(page);
 }
 
-/** A page's name, for its stop's label when the bar shows no words: as `pageBarText`, else its kind's. */
+/** The heading across a page's top. Pages of tiles have none until given a title, and any page's can be turned off. */
+export function pageHeading(page: PageConfig): string {
+  return isHeaded(page) && page.show_title !== false ? pageTitle(page) : '';
+}
+
+/**
+ * The words under a page's icon in the page bar: its own name there, else
+ * its title. A page with its title turned off, or with none, shows its icon
+ * alone.
+ */
+export function pageBarText(page: PageConfig): string {
+  return page.bar_name?.trim() || (page.show_title === false ? '' : pageTitle(page));
+}
+
+/** What a page is called: its own name in the page bar, else its title, even one that's turned off. */
+const calledOf = (page: PageConfig): string => page.bar_name?.trim() || pageTitle(page);
+
+/** A page's name, for its stop's label when the bar shows no words: what it's called, else its kind's. */
 export function pageName(page: PageConfig): string {
-  return pageBarText(page) || kindLabel(page);
+  return calledOf(page) || kindLabel(page);
 }
 
 /** A page of the frame, with its place in the config's `pages`. */
@@ -130,7 +142,7 @@ export function findPage(pages: PagePlace[], wanted: string | number): number {
   const name = wanted.trim().toLowerCase();
   if (!name) return -1;
   const called = pages.findIndex(({ page }) =>
-    [pageBarText(page), ...given(page), usualName(page)].some((text) => text?.trim().toLowerCase() === name),
+    [calledOf(page), ...given(page), usualName(page)].some((text) => text?.trim().toLowerCase() === name),
   );
   return called >= 0 ? called : pages.findIndex(({ page }) => page.type === name);
 }

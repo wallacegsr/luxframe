@@ -22,6 +22,7 @@ import {
 import { MAX_ROWS, shapeOf, sizeFor, spanOf } from '../sizes';
 import type { GridPageConfig, GridTileConfig, HomeAssistant, TileSize } from '../types';
 import { zoomOf } from '../zoom';
+import { titleBar } from './head';
 
 interface Drag {
   pointerId: number;
@@ -501,12 +502,7 @@ export class LuxFrameGrid extends LitElement {
     this._rows = `${columns}×${rows} ${this.editing} ${items.map(({ tile }) => spanOf(tile, columns).join('×')).join(' ')}`;
 
     return html`
-      ${!this.bare && (this.config.title || this.badges?.length || this.editing)
-        ? html`<div class="head">
-            ${this.config.title ? html`<h1>${this.config.title}</h1>` : nothing}
-            <luxframe-badges .hass=${this.hass} .items=${this.badges ?? []} ?editing=${this.editing}></luxframe-badges>
-          </div>`
-        : nothing}
+      ${this.bare ? nothing : titleBar(this)}
       <div
         class="cells"
         style="--columns: ${columns}; --rows: ${rows}"

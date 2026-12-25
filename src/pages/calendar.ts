@@ -16,6 +16,7 @@ import { t, tn } from '../i18n';
 import { glass, pageStyles } from '../theme';
 import { formatClock } from '../time';
 import type { CalendarPageConfig, HomeAssistant } from '../types';
+import { titleBar } from './head';
 
 const REFRESH_MS = 5 * 60_000;
 
@@ -72,7 +73,6 @@ export class LuxFrameCalendarPage extends LitElement {
 
   protected render() {
     const calendars = this._calendars;
-    const title = this.config?.title ?? t('Calendar');
     if (!calendars.length) return html`<div class="missing muted">${t('No calendar')}</div>`;
 
     const now = new Date();
@@ -88,11 +88,7 @@ export class LuxFrameCalendarPage extends LitElement {
       .filter(({ events }) => events.length);
 
     return html`
-      ${this.embedded
-        ? nothing
-        : html`<div class="head"><h1>${title}</h1>
-            ${this.editing || this.badges?.length ? html`<luxframe-badges .hass=${this.hass} .items=${this.badges ?? []} ?editing=${this.editing}></luxframe-badges>` : nothing}
-          </div>`}
+      ${this.embedded ? nothing : titleBar(this)}
       ${this._events && !days.length
         ? html`<div class="muted empty">${tn('Nothing in the next day', 'Nothing in the next {n} days', this._days)}</div>`
         : nothing}

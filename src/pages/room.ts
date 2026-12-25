@@ -8,6 +8,7 @@ import { type Picked, pickRoomPicture, pictureStyles, renderPictures } from '../
 import { pageStyles } from '../theme';
 import type { HassEntity, HomeAssistant, RoomPageConfig } from '../types';
 import { addItem, editableStyles, itemControls } from './editable';
+import { titleBar } from './head';
 
 /**
  * A room: its title, its sensors and badges beside it, and a grid of tiles.
@@ -48,13 +49,8 @@ export class LuxFrameRoom extends LitElement {
   protected render() {
     if (!this.config) return nothing;
     const banner = this._banner(this.config);
-    const pictured = !!banner?.all.length;
     return html`
-      <div class="head ${pictured ? 'banner' : ''}">
-        ${pictured ? renderPictures(this.hass, this, banner!) : nothing}
-        <h1>${this.config.title}</h1>
-        ${this.editing || this.badges?.length ? html`<luxframe-badges .hass=${this.hass} .items=${this.badges ?? []} ?editing=${this.editing}></luxframe-badges>` : nothing}
-      </div>
+      ${titleBar(this, banner?.all.length ? renderPictures(this.hass, this, banner) : undefined)}
       <div class="grid">
         ${(this.config.entities ?? []).map(
           (entity, i) => html`<div class="cell" style="--i: ${i}">

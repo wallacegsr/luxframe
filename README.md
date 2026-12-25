@@ -231,6 +231,20 @@ The frame opens on the first page, and goes back to it after `home_after`
 seconds without a touch (`0` turns that off); `home: true` on another page makes
 that one the start page instead.
 
+`show_title: false` on any page hides its title: the heading across its top,
+and its name in the [page bar](#the-page-bar). The page keeps the title, so a
+room still finds its area by it and the page's icon stays the same. **Customize
+→ This page → Title** turns it off and on. A full-screen page, such as the
+clock or Santa's, has a title only in the page bar, so the switch is there while
+the bar shows names; a page of tiles without a title has **Add a title** in its
+place.
+
+```yaml
+pages:
+  - type: home
+    show_title: false
+```
+
 #### A page's wallpaper
 
 `background` on a page puts a wallpaper behind that page alone: a picture's
@@ -299,10 +313,9 @@ an area, else one its title suggests ("Kitchen", "Bedroom", "Garden",
 
 A page's name in the bar is its title, else the heading it shows: a page of
 tiles with no title, or any page with its title turned off, shows its icon
-alone, and a full-screen page, such as
-the clock, its kind's name. `bar_name` names it
-in the bar alone, so a page of tiles can be called "Lights" there and still
-show no title of its own; its icon follows that name too. `in_bar: false`
+alone, and a full-screen page, such as the clock, its kind's name. `bar_name`
+names it in the bar alone, so a page of tiles can be called "Lights" there and
+still show no title of its own; its icon follows that name too. `in_bar: false`
 leaves a page out of the bar, though it's still a swipe away.
 
 All of it is under Customize: the bar under **Pages**; a page's name, icon
@@ -1234,7 +1247,7 @@ and the home page, hold the page around the tiles.
 - **Customize** lists its sections down the side, each with a line on how
   it stands ("14 pages", "6 tabs · 3 pinned"), and shows the one you pick
   beside them. On a narrow screen the sections run across the top instead.
-  - **This page**: the page on screen: its columns and rows, its badges,
+  - **This page**: the page on screen: its title, its columns and rows, its badges,
     its wallpaper and [the ones that follow the house](#wallpapers-that-follow-the-house),
     a photo page's folder, a weather or night page's weather entity, whether a
     Cameras page plays [live video](#live-video).

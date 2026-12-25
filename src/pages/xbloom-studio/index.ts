@@ -3,6 +3,7 @@ import { act } from '../../act';
 import { define } from '../../define';
 import { msg, t } from '../../i18n';
 import { icon } from '../../icons';
+import { pageHeading } from '../../nav';
 import '../grid';
 import { controls, pageStyles, sectionLabel } from '../../theme';
 import type {
@@ -197,9 +198,9 @@ export class LuxFrameXBloomStudio extends StudioBase {
     }
   }
 
-  /** The page's heading; none when it's set empty. */
+  /** The page's heading; none when it's turned off. */
   private get _title(): string {
-    return (this.config?.title ?? 'xBloom').trim();
+    return this.config ? pageHeading(this.config) : '';
   }
 
   /** How big everything is drawn; 1 is normal. */

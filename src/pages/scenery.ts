@@ -8,6 +8,7 @@ import '../tiles/media';
 import { pageStyles } from '../theme';
 import { formatDate, formatTime, onMinute } from '../time';
 import type { CamerasPageConfig, HomeAssistant, NightPageConfig, PhotosPageConfig } from '../types';
+import { titleBar } from './head';
 
 /** Every camera (or the ones listed), as stills or playing live; a tap opens one. */
 export class LuxFrameCamerasPage extends LitElement {
@@ -27,9 +28,7 @@ export class LuxFrameCamerasPage extends LitElement {
   protected render() {
     const cameras = entitiesOr(this.hass, 'camera', this.config?.entities);
     return html`
-      <div class="head"><h1>${this.config?.title ?? t('Cameras')}</h1>
-        ${this.editing || this.badges?.length ? html`<luxframe-badges .hass=${this.hass} .items=${this.badges ?? []} ?editing=${this.editing}></luxframe-badges>` : nothing}
-      </div>
+      ${titleBar(this)}
       ${cameras.length
         ? html`<div class="cameras">
             ${cameras.map(

@@ -6,6 +6,7 @@ import { t } from '../i18n';
 import { pageStyles } from '../theme';
 import type { HomeAssistant, ScenesPageConfig } from '../types';
 import { addItem, editableStyles, itemControls } from './editable';
+import { titleBar } from './head';
 
 /** One-tap scenes and scripts. While editing, a tap on one opens its settings, and + adds one. */
 export class LuxFrameScenes extends LitElement {
@@ -25,9 +26,7 @@ export class LuxFrameScenes extends LitElement {
   protected render() {
     if (!this.config) return nothing;
     return html`
-      <div class="head"><h1>${this.config.title ?? t('Scenes')}</h1>
-        ${this.editing || this.badges?.length ? html`<luxframe-badges .hass=${this.hass} .items=${this.badges ?? []} ?editing=${this.editing}></luxframe-badges>` : nothing}
-      </div>
+      ${titleBar(this)}
       <div class="grid">
         ${(this.config.scenes ?? []).map(
           (scene, i) => html`<div class="cell" style="--i: ${i}">
