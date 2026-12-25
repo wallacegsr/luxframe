@@ -50,7 +50,7 @@ export interface HomeAssistant {
   ): Promise<unknown>;
   locale?: { language: string; time_format?: '12' | '24' | 'language' | 'system' };
   themes?: { darkMode?: boolean };
-  config?: { unit_system?: { temperature?: string } };
+  config?: { unit_system?: { temperature?: string; length?: string } };
   formatEntityState?(stateObj: HassEntity, state?: string): string;
   formatEntityAttributeValue?(stateObj: HassEntity, attribute: string, value?: unknown): string;
   /** Sends a websocket command; used to read and save the dashboard. */
@@ -446,6 +446,19 @@ export interface EnergyTileConfig extends GridTileBase {
   home?: string;
 }
 
+/** How Santa's flight shows, on his page or a tile. */
+export interface SantaOptions {
+  /** While he's flying: close up behind him (`follow`, the default), the whole `world`, or his `village` all the same. */
+  view?: 'follow' | 'world' | 'village';
+  /** Shows the whole flight in 25 minutes, over and over, to see it on any other day. */
+  preview?: boolean;
+}
+
+/** Where Santa is on Christmas Eve, and a countdown until then. */
+export interface SantaTileConfig extends GridTileBase, SantaOptions {
+  type: 'santa';
+}
+
 export type GridTileConfig =
   | EntityTileConfig
   | SwitchTileConfig
@@ -468,6 +481,7 @@ export type GridTileConfig =
   | NumberTileConfig
   | SelectTileConfig
   | EnergyTileConfig
+  | SantaTileConfig
   | CardTileConfig;
 
 export type GridTileType = NonNullable<GridTileConfig['type']>;
@@ -638,6 +652,11 @@ export interface XBloomPageConfig {
   glow?: boolean;
 }
 
+/** Santa's flight round the world on Christmas Eve, edge to edge, and his village until then. */
+export interface SantaPageConfig extends SantaOptions {
+  type: 'santa';
+}
+
 export type PageConfig = (
   | HomePageConfig
   | ClockPageConfig
@@ -650,6 +669,7 @@ export type PageConfig = (
   | PhotosPageConfig
   | NightPageConfig
   | XBloomPageConfig
+  | SantaPageConfig
 ) & {
   /** Kept in the config but left out of the frame. */
   hidden?: boolean;

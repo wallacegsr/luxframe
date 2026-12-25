@@ -402,6 +402,32 @@ customElements.define(
 if (params.has('xbloom')) {
   config.pages = [{ type: 'xbloom', beans_loaded: 'input_boolean.xbloom_beans_loaded' }, ...(config.pages ?? [])];
 }
+// ?santa puts Santa's page first, with a page of his tiles after it; ?santa=preview
+// flies the whole route in 25 minutes, and ?santa=world or village shows that.
+if (params.has('santa')) {
+  const how = params.get('santa');
+  const santa = {
+    preview: how === 'preview' || undefined,
+    view: how === 'world' || how === 'village' ? how : undefined,
+  } as const;
+  config.pages = [
+    { type: 'santa', ...santa },
+    {
+      type: 'grid',
+      title: 'Santa',
+      tiles: [
+        { type: 'santa', ...santa },
+        { type: 'santa', size: 's', ...santa },
+        { type: 'santa', size: 's', view: 'village' },
+        { type: 'santa', size: 'w', ...santa, view: 'world' },
+        'light.living_room',
+        { type: 'clock' },
+        { type: 'weather', size: 'w' },
+      ],
+    },
+    ...(config.pages ?? []),
+  ];
+}
 const card = document.createElement('luxframe-card') as LuxFrameCard;
 card.setConfig(config);
 const hass = createMockHass((next) => (card.hass = next));
@@ -683,6 +709,13 @@ hass.connection = {
     setTimeout(() => callback({ forecast } as T), 100);
     return () => undefined;
   },
+};
+
+// Home, for how far away Santa is.
+hass.states['zone.home'] = {
+  entity_id: 'zone.home',
+  state: '0',
+  attributes: { friendly_name: 'Home', latitude: 51.5, longitude: -0.12 },
 };
 
 // ?xbloom adds a pretend xBloom Studio and its page, first.

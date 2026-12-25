@@ -15,7 +15,10 @@ updating.
 LuxFrame runs inside Home Assistant's own page, signed in as whoever is signed
 in there. It has no server, account or password of its own, and sends nothing
 anywhere but your Home Assistant, apart from pictures whose addresses you put
-in its config yourself.
+in its config yourself. The one exception is [Santa](README.md#santa): while
+there's a Santa page or tile on the dashboard, the tablet asks Google's Santa
+Tracker for his route. It sends nothing about your home, though Google sees the
+address the request comes from, as any website does.
 
 So what a wall tablet can do is up to the user it's signed in as:
 

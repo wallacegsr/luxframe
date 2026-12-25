@@ -25,6 +25,7 @@ const TILE_TAGS: Partial<Record<GridTileType, StaticValue>> = {
   number: literal`luxframe-number-tile`,
   select: literal`luxframe-select-tile`,
   energy: literal`luxframe-energy-tile`,
+  santa: literal`luxframe-santa-tile`,
 };
 
 /** An entity tile's entity, name, icons, pictures, scene tracking and gestures, for the tile that draws it. */

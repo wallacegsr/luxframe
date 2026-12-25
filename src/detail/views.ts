@@ -9,6 +9,7 @@ import { flowDiagram, flowStyles, flowWord, formatPower, readFlow, SOURCES, ener
 import { fetchSeries, type Point } from '../history';
 import { decimal, lower, rich, t, tn } from '../i18n';
 import { icon } from '../icons';
+import '../santa/scene';
 import { controls, glass } from '../theme';
 import type { CalendarTileConfig, EnergyTileConfig, GridTileConfig, HomeAssistant, RoomTileConfig } from '../types';
 
@@ -22,6 +23,8 @@ export function renderWidgetView(hass: HomeAssistant | undefined, tile: GridTile
     case 'calendar':
       return html`<luxframe-calendar-page embedded .hass=${hass}
         .config=${{ type: 'calendar', entities: (tile as CalendarTileConfig).entities, days: 14 }}></luxframe-calendar-page>`;
+    case 'santa':
+      return html`<luxframe-santa page style="flex: 1; height: auto; min-height: 360px; --lf-nav-room: 0px; border-radius: var(--lf-radius)" .hass=${hass} .config=${tile}></luxframe-santa>`;
     default:
       return html`<div class="missing">${t('Nothing more to show.')}</div>`;
   }

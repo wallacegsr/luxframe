@@ -36,6 +36,8 @@ export function tileLabel(hass: HomeAssistant | undefined, raw: GridTileConfig |
       return t('People');
     case 'energy':
       return t('Energy now');
+    case 'santa':
+      return t('Santa');
     case 'button': {
       const { entity, name, action } = tile as { entity?: string; name?: string; action?: string };
       return name ?? (entity ? resolve(hass, entity).name : (action ?? t('Button')));
@@ -63,7 +65,7 @@ export function pageLabel(page: PageConfig, index: number): string {
 /**
  * The heading a page shows when it has no title of its own, for the pages
  * that show one. Tiles show none until given a title; a room always has one.
- * Weather, clock, photos and night pages are full-screen and have no heading.
+ * Weather, clock, photos, night and Santa pages are full-screen and have no heading.
  */
 export const TITLE_DEFAULTS: Partial<Record<PageConfig['type'], string>> = {
   grid: '',
@@ -85,6 +87,7 @@ export const PAGE_KINDS: Array<{ type: PageConfig['type']; label: string; blank?
   { type: 'photos', label: msg('Photos'), blank: { type: 'photos' } },
   { type: 'night', label: msg('Night'), blank: { type: 'night' } },
   { type: 'xbloom', label: 'xBloom', blank: { type: 'xbloom' } },
+  { type: 'santa', label: msg('Santa'), blank: { type: 'santa' } },
   { type: 'clock', label: msg('Clock'), blank: { type: 'clock' } },
   { type: 'room', label: msg('Room') },
   { type: 'scenes', label: msg('Scenes') },

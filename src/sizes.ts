@@ -39,6 +39,7 @@ const DEFAULT_SIZE: Record<GridTileType, TileSize> = {
   number: 'w',
   select: 'w',
   energy: 'm',
+  santa: 'm',
 };
 
 /** The tile's size as written, or its kind's default. */

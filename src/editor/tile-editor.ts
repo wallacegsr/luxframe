@@ -20,6 +20,7 @@ import type {
   PageConfig,
   PhotoTileConfig,
   RoomTileConfig,
+  SantaTileConfig,
   SwitchTileConfig,
   TileActions,
   TileSize,
@@ -38,6 +39,7 @@ const SWITCHABLE = new Set(['light', 'switch', 'fan', 'input_boolean']);
 /** Tile kinds that show one entity under a name of their own. */
 const NAMED = new Set(['entity', 'switch', 'thermostat', 'button', 'sensor', 'alarm', 'timer', 'vacuum', 'number', 'select']);
 import { LIVE_NOTE, rowStyles, switchRow } from './rows';
+import { santaRows } from './santa-rows';
 import { editorStyles } from './sheet';
 import { canUpload } from './upload';
 
@@ -636,6 +638,8 @@ export class LuxFrameTileEditor extends LitElement {
       ${kind === 'card' ? this._renderCard(tile as CardTileConfig) : nothing}
 
       ${kind === 'energy' ? this._renderEnergy(tile as EnergyTileConfig) : nothing}
+
+      ${kind === 'santa' ? html`<h3>${t('Santa')}</h3>${santaRows(tile as SantaTileConfig, (changes) => this._set({ ...changes }))}` : nothing}
 
       ${kind === 'camera'
         ? html`<h3>${t('Video')}</h3>

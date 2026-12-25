@@ -41,7 +41,8 @@ the page dots (or a [page bar](#the-page-bar)), or the arrow keys.
 **Pages you swipe between.** Grids of tiles, a big clock with a greeting,
 the weather for the next hours and the week, a room's devices, scenes, a
 calendar agenda, cameras, a photo frame (a media folder or an Immich album),
-a dim night clock, and your [xBloom](#xbloom-page) coffee machine. After two
+a dim night clock, your [xBloom](#xbloom-page) coffee machine, and
+[Santa](#santa) on his way round the world. After two
 minutes without a touch the frame returns to its start page. See [Pages](#pages).
 
 <table><tr>
@@ -157,7 +158,8 @@ offers **Reload**. The clock page's corner shows the version running.
 
 1. Download `luxframe.js` from the
    [latest release](https://github.com/wallacegsr/luxframe/releases/latest) and
-   copy it to `config/www/`.
+   copy it to `config/www/`. For the [Santa](#santa) page or tile, copy
+   `luxframe-santa.js` there too.
 2. Settings → Dashboards → ⋮ → **Resources** → add `/local/luxframe.js` as a
    JavaScript module.
 
@@ -222,6 +224,7 @@ views:
 | `photos` | `folder` (a media folder, default the whole local media folder) or `album` (an [Immich album](#photos-from-immich)), `interval` (seconds, default 30), `clock` (default `true`). Tap the right half for the next photo, the left half to go back. |
 | `night`  | `weather` (optional, for the temperature). A dim clock on black that drifts a little each minute. |
 | `xbloom` | Your [xBloom](#xbloom-page) coffee machine: LuxFrame's own view for xBloom Studio, or ha-xbloom's panel. `tab` (`home`, `recipes`, `manual` or `settings`). With xBloom Studio: `title` (default "xBloom"; empty for none), `columns` (default 6), `portrait_columns` (2), `rows` (2), `portrait_rows` (rows + 2), `scale` (1), `beans_loaded` (an entity Start brew waits for), `glow` (default `true`), and `brew` and `manual`, the cards on those tabs (`card`, `size`, `fit`). With ha-xbloom: `theme` (`auto`, `light`, `dark`), `backdrop` (default `false`). |
+| `santa`  | [Santa's flight](#santa) round the world on Christmas Eve, and his village until then. `view` (`follow`, `world` or `village`), `preview` (default `false`). |
 
 Any page can have `hidden: true` to keep it in the config but out of the frame.
 The frame opens on the first page, and goes back to it after `home_after`
@@ -470,6 +473,54 @@ The panel scrolls within its page. On a narrow screen its tabs sit along the
 bottom of the page, above the page dots. With neither integration, the page
 says what it needs.
 
+### Santa
+
+`type: santa`, as a page or a tile, shows where Santa is. Until he takes off on
+Christmas Eve it's his village, with a countdown. Then it follows his sleigh
+over the map, by the route on [Google Santa Tracker](https://santatracker.google.com):
+his next stop and when he gets there, the gifts delivered so far, how far he is
+from your home, and about when he'll be near you. That last one goes ten minutes
+before he's due, so there's time to be asleep. Once he's back, the sleigh is
+parked at the North Pole.
+
+Tap the page for the whole world: a dot for every stop, green once he has been,
+and a red pin on your home. Tap again to go back to following him.
+
+```yaml
+pages:
+  - type: santa
+    view: follow       # while he flies: follow | world | village
+    preview: false     # true shows the whole flight in 25 minutes, over and over
+```
+
+**Preview** is for seeing it on any other day of the year; turn it off again for
+the real thing. Both settings are under **Customize → This page**, or in the
+tile's settings. After Christmas, `hidden: true` keeps the page out of the frame
+until you want it again.
+
+Your home is Home Assistant's own Home zone, and the distance is in the units
+set there. Names of places are in English.
+
+This is the one part of LuxFrame that asks the internet for anything by itself.
+While there's a Santa page or tile on the dashboard, the tablet asks Google for
+his route, every half hour in December and every six hours otherwise. It sends
+nothing about your home: distances are worked out on the tablet. The route is
+kept there, so he flies on if the connection drops.
+
+His artwork is in a file of its own, `luxframe-santa.js`, loaded only when
+there's a Santa to show. HACS downloads it with the rest.
+
+The sleigh, the village and the markers are from
+[Google Santa Tracker](https://github.com/google/santa-tracker-web), Copyright
+Google LLC, under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The
+page is modeled on [Santa Tracker for Home
+Assistant](https://github.com/tinyjettyapps/santa-tracker-home-assistant) by
+Shaun Lim, and parts of its code, and Google's, are adapted here under the
+[Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0). The map is
+[Natural Earth](https://www.naturalearthdata.com/)'s. See
+[the notices](art/santa/NOTICE.md). LuxFrame isn't affiliated with or endorsed
+by Google.
+
 ### Badges
 
 Pages with a title bar (tile pages, rooms, Calendar, Cameras and Scenes) can
@@ -651,6 +702,7 @@ tiles:
 | `number`       | `entity` (an `input_number` or `number`), `name`. Its value, with a slider from wide up. | `w` |
 | `select`       | `entity` (an `input_select` or `select`), `name`. The chosen option, with every option from wide up. | `w` |
 | `energy`       | `solar`, `grid`, `battery`, `home` (power sensors; any left out are found by name). Power flowing now; from medium up, drawn between the four. The grid reads positive importing, a battery positive discharging. | `m` |
+| `santa`        | `view` (`follow`, `world` or `village`), `preview` (default `false`). [Where Santa is](#santa), or a countdown. A tap opens the Santa page, or the map in a sheet when there isn't one. | `m` |
 | `card`         | `card` (any Home Assistant card's config), `glass` (default `true`), `fit` (`stretch`, `cover` or `contain`). See [Home Assistant cards](#home-assistant-cards). | `m` |
 
 When something a tile or page needs isn't there, it says so plainly: "No
@@ -1570,7 +1622,7 @@ Outside Kiosk Satellite none of this runs and the card behaves normally.
 ```bash
 npm install
 npm run dev        # open /dev/ for the page with a mock Home Assistant
-npm run build      # typecheck, then write dist/luxframe.js
+npm run build      # typecheck, then write dist/luxframe.js and dist/luxframe-santa.js
 npm test           # the tests in test/, once; npx vitest watches
 npm run lint       # oxlint
 npm run strings    # bring src/languages in step with the source
@@ -1584,7 +1636,9 @@ Add `?wall` to the dev URL to put a sample wallpaper behind the pages, `?dark`
 to preview dark mode, `?icons` to draw icons where Home Assistant would
 (outside it, entity icons fall back to a first letter), `?slow` to hold the
 states back four seconds and see tiles load, `?nav=bar` (or `?nav=icons`) to show the page bar, `?theme=ha` to preview against
-a stand-in Home Assistant theme, `?lang=de` for a Home Assistant in German, or `?override` to see a `luxframe-*` variable
+a stand-in Home Assistant theme, `?lang=de` for a Home Assistant in German, `?santa` to put
+[Santa](#santa) first (`?santa=preview` flies the whole route in 25 minutes, and
+`?santa=world` or `village` shows that), or `?override` to see a `luxframe-*` variable
 take effect. The clock page shows the
 version and commit in its corner, and the browser console logs them too, so a
 stale install on a tablet is easy to spot.
@@ -1613,6 +1667,6 @@ no English is written where it can't be translated.
 
 Bump `version` in `package.json` and the changelog together, tag
 `vX.Y.Z`, and push the tag. The release workflow builds and attaches
-`luxframe.js`, and uses the version's changelog section as the release notes,
+`luxframe.js` and `luxframe-santa.js`, and uses the version's changelog section as the release notes,
 which Home Assistant shows with the update. `node scripts/release-notes.mjs
 vX.Y.Z` prints them.

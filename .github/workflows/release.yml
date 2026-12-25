@@ -1,9 +1,10 @@
 name: Release
 
 # Pushing a tag like v0.1.0 builds the bundle and attaches it to a GitHub
-# release, which is where HACS downloads luxframe.js from. The release notes
-# are the version's section of CHANGELOG.md, which Home Assistant shows with
-# the update; the release fails if the changelog has no section for the tag.
+# release, with Santa's artwork (luxframe-santa.js) beside it, which is where
+# HACS downloads them from. The release notes are the version's section of
+# CHANGELOG.md, which Home Assistant shows with the update; the release fails
+# if the changelog has no section for the tag.
 #
 # Actions are pinned to a commit, since a tag can be moved to other code. The
 # build skips the npm cache: a release is built only from what's in the lock
@@ -32,7 +33,7 @@ jobs:
       - run: node scripts/release-notes.mjs "$GITHUB_REF_NAME" > "$RUNNER_TEMP/release-notes.md"
       # The notes, then GitHub's "Full Changelog" link below them.
       - run: >-
-          gh release create "$GITHUB_REF_NAME" dist/luxframe.js
+          gh release create "$GITHUB_REF_NAME" dist/luxframe.js dist/luxframe-santa.js
           --repo "$GITHUB_REPOSITORY" --verify-tag --title "$GITHUB_REF_NAME"
           --notes-file "$RUNNER_TEMP/release-notes.md" --generate-notes
         env:

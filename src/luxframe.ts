@@ -7,6 +7,7 @@ import './tiles/media';
 import './tiles/home';
 import './tiles/card';
 import './tiles/widgets';
+import './tiles/santa';
 import './pages/clock';
 import './pages/grid';
 import './pages/home';

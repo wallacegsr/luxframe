@@ -31,6 +31,7 @@ import type {
 } from '../types';
 import { PAGE_KINDS, TITLE_DEFAULTS, kindLabel, pageLabel, suggestPages } from './layout';
 import { LIVE_NOTE, entityRow, rowStyles, selectRow, switchRow } from './rows';
+import { santaRows } from './santa-rows';
 import { editorStyles } from './sheet';
 import './icon-input';
 import './image-input';
@@ -573,6 +574,7 @@ export class LuxFrameCustomize extends LitElement {
     const grid = page.type === 'grid';
     const titled = hasTitleBar(page);
     if (page.type === 'xbloom') return this._renderXBloom(page);
+    if (page.type === 'santa') return santaRows(page, (changes) => this._setPage(this.page, changes as Partial<GridPageConfig>));
     if (page.type === 'night' || page.type === 'weather') {
       const key = page.type === 'night' ? 'weather' : 'entity';
       const value = page.type === 'night' ? (page as NightPageConfig).weather : (page as WeatherPageConfig).entity;

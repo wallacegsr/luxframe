@@ -26,6 +26,7 @@ const PAGE_ICONS: Record<PageConfig['type'], [string, IconName]> = {
   photos: ['mdi:image-multiple', 'photo'],
   night: ['mdi:weather-night', 'moon'],
   xbloom: ['mdi:coffee', 'drop'],
+  santa: ['mdi:pine-tree', 'tree'],
 };
 
 /**

@@ -73,6 +73,7 @@ const WIDGETS: Widget[] = [
   { label: msg('Now playing'), icon: 'music', sub: msg('Whichever speaker is playing'), tile: { type: 'now-playing' } },
   { label: msg('Photos'), icon: 'photo', sub: msg('A slideshow from a media folder or an Immich album'), tile: { type: 'photo' } },
   { label: msg('Sunrise and sunset'), icon: 'sunrise', sub: msg('When the sun next rises or sets'), tile: { type: 'sun' } },
+  { label: msg('Santa'), icon: 'tree', sub: msg('Where he is on Christmas Eve, and a countdown until then'), tile: { type: 'santa' } },
 ];
 
 /** Shown first; the rest of Home Assistant follows under "Everything else". */

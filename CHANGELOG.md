@@ -6,6 +6,24 @@ All notable changes to LuxFrame are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Santa, as a page and a tile. Until Christmas Eve it's his village, with a
+  countdown to takeoff. Then it follows his sleigh round the world, live, by
+  Google Santa Tracker's own route: where he's going, the gifts delivered, how
+  far he is from your home and about when he'll be near. Tap the page for the
+  whole world, with every stop he has made and those to come. **Preview** in its
+  settings shows the whole flight in 25 minutes on any day.
+- While there's a Santa on the dashboard, the tablet asks Google for his route.
+  It's the one part of LuxFrame that uses the internet by itself, and it sends
+  nothing about your home.
+- His artwork is in a second file, `luxframe-santa.js`. HACS downloads it for
+  you; installing by hand, copy it beside `luxframe.js`.
+
+### Fixed
+
+- In Spanish, minutes were written in Italian ("5 minuti").
+
 ## [0.32.0] - 2026-12-23
 
 ### Added

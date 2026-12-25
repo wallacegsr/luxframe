@@ -2,7 +2,7 @@ import { NAMES, known } from '../i18n';
 import type { LuxFrameConfig } from '../types';
 import { PIN_MAX, PIN_MIN, isPin, pinOf } from './pin';
 
-const PAGE_TYPES = ['home', 'clock', 'room', 'scenes', 'grid', 'weather', 'calendar', 'cameras', 'photos', 'night', 'xbloom'];
+const PAGE_TYPES = ['home', 'clock', 'room', 'scenes', 'grid', 'weather', 'calendar', 'cameras', 'photos', 'night', 'xbloom', 'santa'];
 
 /** Throws, in words for whoever wrote it, when a config can't be shown. Home Assistant shows them in place of the card. */
 export function checkConfig(config: LuxFrameConfig): void {

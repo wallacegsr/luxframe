@@ -34,6 +34,7 @@ import './quick/assist';
 import './quick/panel';
 import { readBrightness, veilOpacity, writeBrightness } from './screen';
 import { deviceScreen } from './screens';
+import './santa/scene';
 import { controls, cssUrl, tokens } from './theme';
 import type { GotoTarget } from './tiles/goto';
 import { averageColor, backgroundUrl } from './tint';
@@ -947,6 +948,8 @@ export class LuxFrameCard extends LitElement implements EditorHost {
         return html`<luxframe-xbloom-page .hass=${hass} .config=${page} ?editing=${editing}
           @luxframe-xbloom-change=${(e: CustomEvent<Partial<XBloomPageConfig>>) => this._editor.patchPage(i, e.detail)}
         ></luxframe-xbloom-page>`;
+      case 'santa':
+        return html`<luxframe-santa page .hass=${hass} .config=${page}></luxframe-santa>`;
       case 'grid':
         return html`<luxframe-grid
           .hass=${hass}
