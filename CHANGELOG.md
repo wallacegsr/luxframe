@@ -6,6 +6,8 @@ All notable changes to LuxFrame are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.33.1] - 2026-12-24
+
 ### Added
 
 - Any page's title can be hidden, as the xBloom page's could: turn off
@@ -1165,7 +1167,8 @@ All notable changes to LuxFrame are recorded here. The format follows
 - The editor adds the new tiles (Widgets and Rooms) and pages (Weather,
   Calendar, Cameras, Photos, Night, Clock).
 
-[Unreleased]: https://github.com/wallacegsr/luxframe/compare/v0.33.0...HEAD
+[Unreleased]: https://github.com/wallacegsr/luxframe/compare/v0.33.1...HEAD
+[0.33.1]: https://github.com/wallacegsr/luxframe/compare/v0.33.0...v0.33.1
 [0.33.0]: https://github.com/wallacegsr/luxframe/compare/v0.32.0...v0.33.0
 [0.32.0]: https://github.com/wallacegsr/luxframe/compare/v0.31.0...v0.32.0
 [0.31.0]: https://github.com/wallacegsr/luxframe/compare/v0.30.0...v0.31.0
