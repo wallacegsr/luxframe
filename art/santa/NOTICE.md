@@ -34,7 +34,8 @@ Copyright 2026 Shaun Lim, both under the [Apache License
 
 Changed for LuxFrame: rewritten around a route fetched by the tablet, a map
 layer that's moved rather than redrawn, a view of the whole world, LuxFrame's
-languages and type, and a preview.
+languages and type, and a preview. An elf who flickers in the original sits
+still.
 
 ## Map
 

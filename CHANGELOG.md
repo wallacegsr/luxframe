@@ -6,6 +6,17 @@ All notable changes to LuxFrame are recorded here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- Santa's green panel is glass: you can see who's behind it. Over his village
+  it's no wider than its words, so his reindeer are out in the open.
+
+### Fixed
+
+- The elf with the laptop in Santa's village broke up for five seconds in every
+  fifteen. The flicker was in Google's original on purpose, but looked like a
+  fault. He sits still now.
+
 ## [0.35.0] - 2026-12-25
 
 ### Added

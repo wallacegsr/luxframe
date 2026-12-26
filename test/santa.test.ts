@@ -507,6 +507,22 @@ describe('the scene', () => {
     expect(said()).toContain('Takeoff in');
   });
 
+  test('has a panel no bigger than its words over the village, and an elf who sits still', async () => {
+    const { $, $$ } = await sceneAt(TAKEOFF - HOUR);
+    expect($('.panel.fit')).toBeTruthy();
+    // By the original he flickers for five seconds in every fifteen, which looks broken.
+    const drawn = () => $$('.stage [class*=glitch]').map((el) => el.outerHTML);
+    const before = drawn();
+    expect(before).toHaveLength(1);
+    for (let s = 0; s < 15; s++) {
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(drawn()).toEqual(before);
+    }
+    const flying = await sceneAt(stops[2].departure + MINUTE);
+    expect(flying.$('.panel')).toBeTruthy();
+    expect(flying.$('.panel.fit')).toBeNull();
+  });
+
   test('goes between his village and the North Pole while he’s home', async () => {
     const { el, $, $$, said } = await sceneAt(TAKEOFF - HOUR);
     expect($('.turn')?.textContent).toContain('North Pole');

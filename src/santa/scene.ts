@@ -456,14 +456,12 @@ export class LuxFrameSanta extends LitElement {
       ...Object.fromEntries(VILLAGE.map((name) => [`--img-${name}`, `url("${art.url(`village/${name}.svg`)}")`])),
       transform: `translate(${at(w, STAGE.w, STAGE.x)}px, ${at(h, STAGE.h, STAGE.y)}px) scale(${scale})`,
     };
-    // An elf by the clock tower flickers for five seconds in every fifteen.
-    const glitch = Math.floor(Date.now() / 1000) % 15 >= 10;
     return html`<style>${art.village}</style>
       <div class="stage" style=${styleMap(stage)}>
         <div class="layer layer1"></div>
         <div class="layer layer2"><div class="elfski1"></div><div class="elfski2"></div></div>
         <div class="layer layer3">
-          <div class="elf-glitch ${glitch ? 'glitch' : ''}"><div></div><div></div><div></div><div></div></div>
+          <div class="elf-glitch-front"></div>
           ${RIDERS.map((name) => html`<div class=${name}></div>`)}
         </div>
         <div class="layer layer4">
@@ -574,7 +572,7 @@ export class LuxFrameSanta extends LitElement {
     const { main, next, note } = factsOf(this.hass, tracker.stops!, this._santa, this._clock);
     const fact = ({ label, value }: Fact) => html`<div class="fact"><h4>${label}</h4><p>${value}</p></div>`;
     if (this.small) return html`<div class="panel">${(next ?? main.slice(0, 1)).map(fact)}</div>`;
-    return html`<div class="panel">
+    return html`<div class="panel ${next ? '' : 'fit'}">
       ${main.map(fact)}
       ${next || note ? html`<hr />` : nothing}
       ${next ? html`<div class="next-stop">${next.map(fact)}</div>` : nothing}
@@ -887,8 +885,26 @@ export class LuxFrameSanta extends LitElement {
       font-size: clamp(13px, 1.5cqi, 20px);
       line-height: 1.2;
       color: #eefda5;
-      background: #00a86b;
-      box-shadow: 2px 4px 0 rgb(0 0 0 / 12.5%);
+      text-shadow: 0 1px 2px rgb(0 45 28 / 70%), 0 0 1px rgb(0 45 28 / 70%);
+      /* Green glass, clear enough to see who's behind it. It isn't blurred: that would hide them, and there's always something moving there to blur again. */
+      --glass: 62%;
+      background: linear-gradient(165deg, rgb(255 255 255 / 14%), transparent 45%), rgb(0 134 82 / var(--glass));
+      box-shadow:
+        inset 0 0 0 1px rgb(255 255 255 / 28%),
+        inset 0 1px 0 rgb(255 255 255 / 40%),
+        0 6px 18px rgb(0 50 30 / 22%);
+    }
+
+    /* Only names on the map are behind it there, which he's kept clear of. */
+    .map .panel,
+    :host([small]) .panel {
+      --glass: 76%;
+    }
+
+    /* No more of the village behind it than it needs. */
+    .panel.fit {
+      width: auto;
+      max-width: min(17.5em, 100% - 2 * var(--santa-edge));
     }
 
     .panel h4,
@@ -947,7 +963,7 @@ export class LuxFrameSanta extends LitElement {
       max-width: none;
       padding: 7px 14px 9px;
       border-radius: 0;
-      box-shadow: none;
+      box-shadow: inset 0 1px 0 rgb(255 255 255 / 35%);
     }
 
     :host([small]) .panel h4 {
