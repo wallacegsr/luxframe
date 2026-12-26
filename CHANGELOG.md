@@ -6,6 +6,8 @@ All notable changes to LuxFrame are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.35.1] - 2026-12-26
+
 ### Changed
 
 - Santa's green panel is glass: you can see who's behind it. Over his village
@@ -1211,7 +1213,8 @@ All notable changes to LuxFrame are recorded here. The format follows
 - The editor adds the new tiles (Widgets and Rooms) and pages (Weather,
   Calendar, Cameras, Photos, Night, Clock).
 
-[Unreleased]: https://github.com/wallacegsr/luxframe/compare/v0.35.0...HEAD
+[Unreleased]: https://github.com/wallacegsr/luxframe/compare/v0.35.1...HEAD
+[0.35.1]: https://github.com/wallacegsr/luxframe/compare/v0.35.0...v0.35.1
 [0.35.0]: https://github.com/wallacegsr/luxframe/compare/v0.34.0...v0.35.0
 [0.34.0]: https://github.com/wallacegsr/luxframe/compare/v0.33.1...v0.34.0
 [0.33.1]: https://github.com/wallacegsr/luxframe/compare/v0.33.0...v0.33.1
