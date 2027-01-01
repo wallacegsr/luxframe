@@ -6,6 +6,12 @@ All notable changes to LuxFrame are recorded here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Sliders show a ring when a keyboard is on them, as buttons do: dimmers, volume,
+  colors, numbers and the xBloom page's. They never had, as their own shadow
+  replaced it.
+
 ## [0.38.1] - 2027-01-01
 
 ### Fixed

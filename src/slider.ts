@@ -149,10 +149,14 @@ export class LuxFrameSlider extends LitElement {
       height: 100%;
       outline: none;
       cursor: pointer;
+      /* Room for the ring, where it's scrolled to. */
+      scroll-margin: 8px;
     }
 
+    /* An outline, as every shape of it has a shadow, or none, of its own. */
     .track:focus-visible {
-      box-shadow: 0 0 0 3px var(--lf-accent);
+      outline: 3px solid var(--lf-accent);
+      outline-offset: 2px;
     }
 
     :host([disabled]) .track {

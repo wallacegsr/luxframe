@@ -617,8 +617,11 @@ export class LuxFrameXBloomCard extends StudioBase {
         overflow: hidden;
       }
 
+      /* Wider than what's in it, which it cuts off at its edges: the ring round what a keyboard's on goes past them. */
       luxframe-fit {
         flex: 1;
+        margin: 0 -6px;
+        padding: 0 6px;
       }
 
       .pad {
