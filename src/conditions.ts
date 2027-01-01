@@ -8,7 +8,7 @@ import type { GridTileConfig, HomeAssistant } from './types';
  * A condition LuxFrame doesn't know (location, view_columns) is met, so a
  * tile never vanishes over one.
  */
-export type Condition = Record<string, unknown>;
+type Condition = Record<string, unknown>;
 
 const WEEKDAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 

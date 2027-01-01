@@ -1,3 +1,4 @@
+import { numberFormat } from './formats';
 import type { HassEntity, HomeAssistant } from './types';
 import { locale } from './i18n';
 
@@ -115,8 +116,5 @@ export function isNumeric(stateObj: HassEntity | undefined): boolean {
 /** "21.5", rounded to what the sensor itself shows, at most two places. */
 export function formatNumber(hass: HomeAssistant | undefined, value: number, like?: string): string {
   const places = like?.includes('.') ? Math.min(2, like.split('.')[1].length) : Math.abs(value) < 10 ? 1 : 0;
-  return value.toLocaleString(locale(hass), {
-    minimumFractionDigits: 0,
-    maximumFractionDigits: places,
-  });
+  return numberFormat(locale(hass), { minimumFractionDigits: 0, maximumFractionDigits: places }).format(value);
 }

@@ -1,3 +1,4 @@
+import { allOf, inOrder } from '../house';
 import { lower, msg, t } from '../i18n';
 import { cardName } from '../tiles/card';
 import { areaName, domainOf, resolve } from '../entity';
@@ -148,11 +149,13 @@ export function tileFor(entityId: string): GridTileConfig | string {
 
 /** Entities worth offering: not hidden, not config/diagnostic, in a useful domain first. */
 export function pickable(hass: HomeAssistant | undefined): HassEntity[] {
-  if (!hass) return [];
-  return Object.values(hass.states).filter((s) => {
-    const entry = hass.entities?.[s.entity_id];
-    return !entry?.hidden && !entry?.entity_category;
-  });
+  return hass ? Object.values(hass.states).filter((s) => offered(hass, s)) : [];
+}
+
+/** Whether an entity is one to offer: not hidden, nor a setting or a detail of its device. */
+export function offered(hass: HomeAssistant | undefined, s: HassEntity): boolean {
+  const entry = hass?.entities?.[s.entity_id];
+  return !entry?.hidden && !entry?.entity_category;
 }
 
 const ALSO_TILES = [
@@ -165,12 +168,6 @@ export function isUseful(entityId: string): boolean {
 }
 
 /**
- * One grid page per area, built from what's in it: the thermostat first and
- * large, then lights, fans, shades, locks, switches, media and scenes. Areas
- * with nothing useful are skipped, and so are areas already on a page of the
- * same title.
- */
-/**
  * A first layout for a new LuxFrame, from what Home Assistant has: the home
  * summary, a page of tiles for each room (up to six), the weather if there's
  * a forecast, and a clock.
@@ -178,11 +175,17 @@ export function isUseful(entityId: string): boolean {
 export function starterPages(hass: HomeAssistant | undefined): PageConfig[] {
   if (!hass?.states) return [{ type: 'clock' }];
   const pages: PageConfig[] = [{ type: 'home' }, ...suggestPages(hass, []).slice(0, 6)];
-  if (Object.keys(hass.states).some((id) => domainOf(id) === 'weather')) pages.push({ type: 'weather' });
+  if (allOf(hass, 'weather').length) pages.push({ type: 'weather' });
   pages.push({ type: 'clock' });
   return pages;
 }
 
+/**
+ * One grid page per area, built from what's in it: the thermostat first and
+ * large, then lights, fans, shades, locks, switches, media and scenes. Areas
+ * with nothing useful are skipped, and so are areas already on a page of the
+ * same title.
+ */
 export function suggestPages(hass: HomeAssistant | undefined, existing: PageConfig[]): GridPageConfig[] {
   if (!hass?.areas) return [];
   const taken = new Set(
@@ -203,7 +206,7 @@ export function suggestPages(hass: HomeAssistant | undefined, existing: PageConf
     entities.sort(
       (a, b) =>
         USEFUL.indexOf(domainOf(a.entity_id)) - USEFUL.indexOf(domainOf(b.entity_id)) ||
-        a.entity_id.localeCompare(b.entity_id),
+        inOrder(a.entity_id, b.entity_id),
     );
     // Three rows of four, less the four cells a thermostat takes.
     let room = 12;

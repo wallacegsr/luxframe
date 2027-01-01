@@ -1,4 +1,5 @@
 import { act } from './act';
+import { agoFormat } from './formats';
 import { isShut, permit } from './guard';
 import type { CountQuery } from './counts';
 import { locale, msg, t } from './i18n';
@@ -324,7 +325,7 @@ export function changedAgo(hass: HomeAssistant | undefined, iso: string | undefi
   if (!iso) return undefined;
   const seconds = (new Date(iso).getTime() - Date.now()) / 1000;
   if (Number.isNaN(seconds)) return undefined;
-  const format = new Intl.RelativeTimeFormat(locale(hass), { numeric: 'auto' });
+  const format = agoFormat(locale(hass));
   const abs = Math.abs(seconds);
   if (abs < 60) return format.format(Math.round(seconds), 'second');
   if (abs < 3600) return format.format(Math.round(seconds / 60), 'minute');

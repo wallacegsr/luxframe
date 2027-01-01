@@ -16,6 +16,7 @@ export interface HassEntityRegistryEntry {
   entity_id: string;
   area_id?: string | null;
   device_id?: string | null;
+  labels?: string[];
   hidden?: boolean;
   entity_category?: string | null;
   /** The integration that made it, e.g. `music_assistant`. */
@@ -27,11 +28,14 @@ export interface HassEntityRegistryEntry {
 export interface HassDevice {
   id: string;
   area_id?: string | null;
+  labels?: string[];
 }
 
 export interface HassArea {
   area_id: string;
   name: string;
+  floor_id?: string | null;
+  labels?: string[];
   /** The icon given it in Home Assistant's area settings. */
   icon?: string | null;
   /** The picture given it in Home Assistant's area settings. */

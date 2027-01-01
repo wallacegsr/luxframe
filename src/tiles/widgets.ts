@@ -12,6 +12,7 @@ import { define } from '../define';
 import { SOURCES, energySensors, flowDiagram, flowStyles, formatPower, readFlow } from '../energy';
 import { areaName, changedAgo, domainOf, openDetail, openView, resolve, shortUnit, stateLabel, withUnit } from '../entity';
 import { fetchSeries, formatNumber, isNumeric, type Point } from '../history';
+import { allOf } from '../house';
 import { t, tn } from '../i18n';
 import { stateIcon } from '../icon';
 import { icon } from '../icons';
@@ -885,7 +886,7 @@ export class LuxFramePeopleTile extends WidgetTile {
     const states = this.hass?.states ?? {};
     const ids = this.config?.entities?.length
       ? this.config.entities
-      : Object.keys(states).filter((id) => domainOf(id) === 'person').sort();
+      : allOf(this.hass, 'person').map((s) => s.entity_id).sort();
     return ids.map((id) => states[id]).filter((s): s is HassEntity => !!s);
   }
 

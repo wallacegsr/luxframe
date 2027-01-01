@@ -1,4 +1,5 @@
 import { act } from './act';
+import { allOf, entriesOn, inOrder } from './house';
 import { t } from './i18n';
 import type { HassEntity, HomeAssistant } from './types';
 
@@ -43,11 +44,9 @@ export function playerName(s: HassEntity): string {
  */
 export function speakers(hass: HomeAssistant | undefined): HassEntity[] {
   if (!hass) return [];
-  const all = Object.values(hass.states).filter(
-    (s) => s.entity_id.startsWith('media_player.') && !hass.entities?.[s.entity_id]?.hidden && !isDisplay(hass, s),
-  );
+  const all = allOf(hass, 'media_player').filter((s) => !hass.entities?.[s.entity_id]?.hidden && !isDisplay(hass, s));
   const mass = all.filter((s) => isMusicAssistant(hass, s));
-  return (mass.length ? mass : all).sort((a, b) => playerName(a).localeCompare(playerName(b)));
+  return (mass.length ? mass : all).sort((a, b) => inOrder(playerName(a), playerName(b)));
 }
 
 /** The speakers playing together with `s`, itself included; just `s` when it plays alone. */
@@ -66,13 +65,12 @@ export function pickPlayer(hass: HomeAssistant | undefined, configured?: string)
   if (configured) return hass.states[configured];
   const rank = (s: HassEntity) =>
     ({ playing: 0, paused: 2, buffering: 0, on: 4, idle: 4 })[s.state] ?? 6;
-  return Object.values(hass.states)
-    .filter((s) => s.entity_id.startsWith('media_player.') && s.state !== 'unavailable')
-    .filter((s) => !hass.entities?.[s.entity_id]?.hidden && !isDisplay(hass, s))
+  return allOf(hass, 'media_player')
+    .filter((s) => s.state !== 'unavailable' && !hass.entities?.[s.entity_id]?.hidden && !isDisplay(hass, s))
     .sort(
       (a, b) =>
         rank(a) - (isMusicAssistant(hass, a) ? 1 : 0) - (rank(b) - (isMusicAssistant(hass, b) ? 1 : 0)) ||
-        a.entity_id.localeCompare(b.entity_id),
+        inOrder(a.entity_id, b.entity_id),
     )[0];
 }
 
@@ -248,12 +246,9 @@ export async function massUpNext(hass: HomeAssistant, entityId: string): Promise
 
 /** Music Assistant's Favorite current song button for a player, if it has one. */
 export function favoriteButton(hass: HomeAssistant | undefined, entityId: string): string | undefined {
-  const device = hass?.entities?.[entityId]?.device_id;
-  if (!device) return undefined;
-  return Object.values(hass!.entities!).find(
+  return entriesOn(hass, hass?.entities?.[entityId]?.device_id).find(
     (e) =>
       e.entity_id.startsWith('button.') &&
-      e.device_id === device &&
       e.platform === 'music_assistant' &&
       (e.translation_key === 'favorite_now_playing' || e.entity_id.includes('favorite')),
   )?.entity_id;

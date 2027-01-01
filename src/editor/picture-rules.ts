@@ -1,6 +1,7 @@
 import { LitElement, css, html, nothing } from 'lit';
 import { define } from '../define';
 import { domainOf, resolve } from '../entity';
+import { allOf } from '../house';
 import { locale, lower, msg, t } from '../i18n';
 import { icon } from '../icons';
 import { isAddress, pictureUrl } from '../picture';
@@ -72,8 +73,8 @@ export function statesOf(hass: HomeAssistant | undefined, entityId: string): str
   // Someone can be in any zone, by its name.
   const zones =
     domain === 'person' || domain === 'device_tracker'
-      ? Object.values(hass?.states ?? {})
-          .filter((s) => domainOf(s.entity_id) === 'zone' && s.entity_id !== 'zone.home')
+      ? allOf(hass, 'zone')
+          .filter((s) => s.entity_id !== 'zone.home')
           .map((s) => String(s.attributes.friendly_name ?? ''))
           .filter(Boolean)
       : [];

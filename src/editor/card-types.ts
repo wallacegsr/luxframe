@@ -1,3 +1,4 @@
+import { inOrder } from '../house';
 import { msg, t } from '../i18n';
 import { cardHelpers, cardName } from '../tiles/card';
 import type { HomeAssistant, TileSize } from '../types';
@@ -55,7 +56,7 @@ interface CustomCard {
 }
 
 /** "thermostat" → "hui-thermostat-card"; "custom:mushroom-light-card" → "mushroom-light-card". */
-export function cardTag(type: string): string {
+function cardTag(type: string): string {
   return type.startsWith('custom:') ? type.slice(7) : `hui-${type}-card`;
 }
 
@@ -79,7 +80,7 @@ export function cardTypes(): CardType[] {
       size: 'm',
     });
   }
-  custom.sort((a, b) => a.name.localeCompare(b.name));
+  custom.sort((a, b) => inOrder(a.name, b.name));
   return [...BUILT_IN.map((c) => ({ ...c, name: t(c.name), description: t(c.description) })), ...custom];
 }
 

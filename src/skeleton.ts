@@ -1,5 +1,6 @@
 import { LitElement, css, html } from 'lit';
 import { define } from './define';
+import { isEmpty } from './house';
 import { t } from './i18n';
 import { DotCard, dotStyles } from './nothing/card';
 import { EMPTY, Story, storyStyles } from './story/card';
@@ -10,12 +11,7 @@ import type { HomeAssistant } from './types';
 // softly shimmering, rather than "Not found".
 
 /** Whether Home Assistant's states have yet to arrive. */
-export function isLoading(hass: HomeAssistant | undefined): boolean {
-  if (!hass?.states) return true;
-  // Every tile asks on every update, so stop at the first state.
-  for (const _ in hass.states) return false;
-  return true;
-}
+export const isLoading = (hass: HomeAssistant | undefined): boolean => isEmpty(hass?.states);
 
 /** The shimmer on a placeholder's bars; give the bars the class `bone`. */
 export const shimmer = css`

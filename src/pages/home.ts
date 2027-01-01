@@ -2,19 +2,18 @@ import { LitElement, css, html, nothing } from 'lit';
 import { type BadgeItem } from '../badges';
 import { CardThemeWatch } from '../card-theme';
 import { define } from '../define';
-import { pickable } from '../editor/layout';
-import { domainOf, resolve, runScene, trackedOn } from '../entity';
+import { offered } from '../editor/layout';
+import { resolve, runScene, trackedOn } from '../entity';
+import { allOf, inOrder } from '../house';
 import { decimal, t, tn } from '../i18n';
 import { icon, type IconName } from '../icons';
+import { OPENINGS } from '../locks';
 import { pickPicture, pictureUrl } from '../picture';
 import { controls, pageStyles, sectionLabel } from '../theme';
 import { gestures } from '../tiles/gestures';
 import '../tiles/room';
 import type { EntityRef, HassEntity, HomePageConfig, HomeAssistant } from '../types';
 import { titleBar } from './head';
-
-/** Sensors that say something is open. */
-const OPENINGS = new Set(['door', 'window', 'garage_door', 'opening']);
 
 /** A group of things summed up in one chip, which opens the list of them. */
 interface Summary {
@@ -55,8 +54,7 @@ export class LuxFrameHomePage extends LitElement {
   private _theme = new CardThemeWatch(this);
 
   private _summaries(): Summary[] {
-    const all = pickable(this.hass).filter((s) => s.state !== 'unavailable');
-    const of = (...domains: string[]) => all.filter((s) => domains.includes(domainOf(s.entity_id)));
+    const of = (kind: string) => allOf(this.hass, kind).filter((s) => s.state !== 'unavailable' && offered(this.hass, s));
     const first = (list: HassEntity[], hit: (s: HassEntity) => boolean) => [...list.filter(hit), ...list.filter((s) => !hit(s))];
     const out: Summary[] = [];
 
@@ -89,9 +87,7 @@ export class LuxFrameHomePage extends LitElement {
     }
 
     const locks = of('lock');
-    const openings = all.filter(
-      (s) => domainOf(s.entity_id) === 'binary_sensor' && OPENINGS.has(String(s.attributes.device_class)),
-    );
+    const openings = of('binary_sensor').filter((s) => OPENINGS.has(String(s.attributes.device_class)));
     const garages = of('cover').filter((s) => ['garage', 'door', 'gate'].includes(String(s.attributes.device_class)));
     const alarms = of('alarm_control_panel');
     const secure = [...alarms, ...locks, ...garages, ...openings];
@@ -134,7 +130,7 @@ export class LuxFrameHomePage extends LitElement {
     const chosen = this.config?.areas;
     const areas = Object.values(this.hass?.areas ?? {});
     if (chosen?.length) return chosen.map((id) => areas.find((a) => a.area_id === id || a.name === id)).filter((a) => !!a);
-    return areas.sort((a, b) => a.name.localeCompare(b.name));
+    return areas.sort((a, b) => inOrder(a.name, b.name));
   }
 
   /**
@@ -353,6 +349,7 @@ export class LuxFrameHomePage extends LitElement {
       .row.editing .chip:not(.add-scene) {
         animation: wiggle 260ms ease-in-out infinite alternate;
         animation-delay: calc(var(--i, 0) * -97ms);
+        animation-play-state: var(--lf-play, running);
       }
 
       .add-scene {
@@ -399,11 +396,12 @@ export class LuxFrameHomePage extends LitElement {
  */
 export function homeScenes(hass: HomeAssistant | undefined, config: HomePageConfig | undefined): EntityRef[] {
   if (config?.scenes) return config.scenes;
-  return pickable(hass)
-    .filter((s) => domainOf(s.entity_id) === 'scene')
-    .sort((a, b) => resolve(hass, a.entity_id).name.localeCompare(resolve(hass, b.entity_id).name))
+  return allOf(hass, 'scene')
+    .filter((s) => offered(hass, s))
+    .map((s) => ({ id: s.entity_id, name: resolve(hass, s.entity_id).name }))
+    .sort((a, b) => inOrder(a.name, b.name))
     .slice(0, 8)
-    .map((s) => s.entity_id);
+    .map(({ id }) => id);
 }
 
 define('luxframe-home-page', LuxFrameHomePage);

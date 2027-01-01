@@ -33,21 +33,34 @@ export const WORKED = [
 
 const domain = (id: string): string => id.split('.', 1)[0];
 
-/** Everything an action names, whichever field it's in: "light.a, light.b" is two. */
-function named(data: Record<string, unknown> | undefined): Set<string> {
-  const values = Object.values(data ?? {}).flat().filter((v): v is string => typeof v === 'string');
-  return new Set(values.flatMap((v) => v.split(',')).map((v) => v.trim()));
+/**
+ * Everything an action names, whichever field it's in: "light.a, light.b" is
+ * two, and the states a scene is to put things in have theirs as keys.
+ */
+function named(data: unknown, names = new Set<string>()): Set<string> {
+  if (typeof data === 'string') data.split(',').forEach((name) => names.add(name.trim()));
+  else if (Array.isArray(data)) data.forEach((one) => named(one, names));
+  else if (data && typeof data === 'object') {
+    for (const [key, value] of Object.entries(data)) {
+      if (key.includes('.')) names.add(key);
+      named(value, names);
+    }
+  }
+  return names;
 }
 
-/** Whether an action reaches a device: by its name, as one of `all`, or through its device or area. */
+/** Whether an action reaches a device: by its name, as one of `all`, or through its device, area, floor or labels. */
 function reaches(hass: HomeAssistant, service: string, names: Set<string>, id: string): boolean {
   if (names.has(id)) return true;
   if (service !== domain(id) && service !== 'homeassistant') return false;
   if (names.has('all')) return true;
   const entry = hass.entities?.[id];
-  const device = entry?.device_id ?? '';
-  const area = entry?.area_id ?? hass.devices?.[device]?.area_id ?? '';
-  return (!!device && names.has(device)) || (!!area && names.has(area));
+  const device = hass.devices?.[entry?.device_id ?? ''];
+  const area = hass.areas?.[entry?.area_id ?? device?.area_id ?? ''];
+  return [
+    entry?.device_id, entry?.area_id ?? device?.area_id, area?.floor_id,
+    ...(entry?.labels ?? []), ...(device?.labels ?? []), ...(area?.labels ?? []),
+  ].some((place) => !!place && names.has(place));
 }
 
 /**

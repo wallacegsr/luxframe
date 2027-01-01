@@ -22,6 +22,7 @@ import {
 import { MAX_ROWS, shapeOf, sizeFor, spanOf } from '../sizes';
 import type { GridPageConfig, GridTileConfig, HomeAssistant, TileSize } from '../types';
 import { zoomOf } from '../zoom';
+import { wiggle } from './editable';
 import { titleBar } from './head';
 
 interface Drag {
@@ -604,6 +605,7 @@ export class LuxFrameGrid extends LitElement {
       :host([editing]) .cell[data-index] {
         animation: wiggle 260ms ease-in-out infinite alternate;
         animation-delay: calc(var(--i) * -97ms);
+        animation-play-state: var(--lf-play, running);
       }
 
       .cell.dragging {
@@ -731,14 +733,7 @@ export class LuxFrameGrid extends LitElement {
         outline-offset: 2px;
       }
 
-      @keyframes wiggle {
-        from {
-          transform: rotate(-0.7deg);
-        }
-        to {
-          transform: rotate(0.7deg);
-        }
-      }
+      ${wiggle}
 
       @media (prefers-reduced-motion: reduce) {
         :host([editing]) .cell[data-index] {

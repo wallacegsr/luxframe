@@ -287,7 +287,7 @@ function preload(url: string): Promise<boolean> {
 }
 
 /** "local/holiday" for the message, not the whole media-source address. */
-export const folderName = (folder = DEFAULT_PHOTOS): string =>
+const folderName = (folder = DEFAULT_PHOTOS): string =>
   folder.startsWith(IMMICH_ROOT) ? t('this Immich album') : folder.replace('media-source://media_source/', '') || 'local';
 
 define('luxframe-slideshow', LuxFrameSlideshow);

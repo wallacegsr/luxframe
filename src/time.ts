@@ -1,5 +1,6 @@
-import type { HomeAssistant } from './types';
+import { dateFormat } from './formats';
 import { decimal, locale, t, tn } from './i18n';
+import type { HomeAssistant } from './types';
 
 // One shared timer for every clock on screen, fired just after each minute
 // turns over, instead of an interval per clock polling every second.
@@ -37,7 +38,7 @@ function hour12(hass?: HomeAssistant): boolean | undefined {
 
 /** "10:42", without AM/PM: a wall clock reads fine without it. */
 export function formatTime(hass: HomeAssistant | undefined, date: Date): string {
-  return new Intl.DateTimeFormat(locale(hass), {
+  return dateFormat(locale(hass), {
     hour: 'numeric',
     minute: '2-digit',
     hour12: hour12(hass),
@@ -54,22 +55,19 @@ export function formatDate(
   date: Date,
   options: Intl.DateTimeFormatOptions = { weekday: 'long', month: 'long', day: 'numeric' },
 ): string {
-  return new Intl.DateTimeFormat(locale(hass), options).format(date);
+  // A forecast or a calendar can send a date that isn't one.
+  return Number.isNaN(date.getTime()) ? '' : dateFormat(locale(hass), options).format(date);
 }
 
 /** "9:30 AM" or "09:30": event times keep AM/PM, unlike the wall clock. */
 export function formatClock(hass: HomeAssistant | undefined, date: Date): string {
-  return new Intl.DateTimeFormat(locale(hass), {
-    hour: 'numeric',
-    minute: '2-digit',
-    hour12: hour12(hass),
-  }).format(date);
+  return formatDate(hass, date, { hour: 'numeric', minute: '2-digit', hour12: hour12(hass) });
 }
 
 /** "5 PM" or "17:00": an hour on the hour. */
 export function formatHour(hass: HomeAssistant | undefined, date: Date): string {
-  const twelve = new Intl.DateTimeFormat(locale(hass), { hour: 'numeric', hour12: hour12(hass) }).resolvedOptions().hour12;
-  return twelve ? new Intl.DateTimeFormat(locale(hass), { hour: 'numeric', hour12: true }).format(date) : formatClock(hass, date);
+  const twelve = dateFormat(locale(hass), { hour: 'numeric', hour12: hour12(hass) }).resolvedOptions().hour12;
+  return twelve ? formatDate(hass, date, { hour: 'numeric', hour12: true }) : formatClock(hass, date);
 }
 
 /** 30 → "30 sec", 150 → "2.5 min", 3600 → "1 hour". */

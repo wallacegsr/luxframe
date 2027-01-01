@@ -5,6 +5,7 @@ import { COUNTS, countLabel, counted, isCountKind } from './counts';
 import { findArea } from './data';
 import { define } from './define';
 import { domainOf, isActive, isGuardedCover, openDetail, openView, resolve, stateLabel, tapAction } from './entity';
+import { agoFormat, numberFormat } from './formats';
 import { Hold } from './gesture';
 import { locale, lower, t } from './i18n';
 import { isIconFile, ownIcon, stateIcon } from './icon';
@@ -13,7 +14,7 @@ import { isLoading } from './skeleton';
 import type { Badge, BadgeConfig, HassEntity, HomeAssistant, LuxFrameConfig, PageConfig } from './types';
 
 /** Where a badge lives: the page's own list, the frame's list, or a room's `sensors`. */
-export type BadgeScope = 'page' | 'frame' | 'fixed';
+type BadgeScope = 'page' | 'frame' | 'fixed';
 
 export interface BadgeItem {
   badge: BadgeConfig;
@@ -77,7 +78,7 @@ const NONE: BadgeItem[] = [];
 const worked = new WeakMap<PageConfig, { frame: LuxFrameConfig['badges']; items: BadgeItem[] }>();
 
 /** "29 minutes ago", "in 2 hours": how Home Assistant's badges give a time. */
-export function relativeTime(hass: HomeAssistant | undefined, iso: string | undefined, now = Date.now()): string {
+function relativeTime(hass: HomeAssistant | undefined, iso: string | undefined, now = Date.now()): string {
   const at = iso ? Date.parse(iso) : NaN;
   if (!Number.isFinite(at)) return '';
   const seconds = (at - now) / 1000;
@@ -95,9 +96,9 @@ export function relativeTime(hass: HomeAssistant | undefined, iso: string | unde
               ? [seconds / (30 * 86400), 'month']
               : [seconds / (365 * 86400), 'year'];
   try {
-    return new Intl.RelativeTimeFormat(locale(hass), { numeric: 'auto' }).format(Math.round(value), unit);
+    return agoFormat(locale(hass)).format(Math.round(value), unit);
   } catch {
-    return new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' }).format(Math.round(value), unit);
+    return agoFormat(undefined).format(Math.round(value), unit);
   }
 }
 
@@ -137,13 +138,13 @@ export function badgeState(
  * "21.4 °C" → "21°", "1234.5 W" → "1235 W", an event's time → "29 minutes
  * ago"; anything else as Home Assistant words it.
  */
-export function shortState(hass: HomeAssistant | undefined, stateObj: HassEntity): string {
+function shortState(hass: HomeAssistant | undefined, stateObj: HassEntity): string {
   if (isMoment(stateObj)) return relativeTime(hass, stateObj.state);
   const unit = stateObj.attributes.unit_of_measurement as string | undefined;
   const n = Number(stateObj.state);
   if (unit && stateObj.state.trim() !== '' && Number.isFinite(n)) {
     const rounded = Math.abs(n) >= 10 ? Math.round(n) : Math.round(n * 10) / 10;
-    const text = rounded.toLocaleString(locale(hass));
+    const text = numberFormat(locale(hass)).format(rounded);
     if (unit === '°C' || unit === '°F') return `${text}°`;
     if (unit === '%') return `${text}%`;
     return `${text} ${unit}`;

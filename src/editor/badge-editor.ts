@@ -1,3 +1,4 @@
+import { inOrder } from '../house';
 import { rich, t } from '../i18n';
 import { parseYaml, toYaml, yamlError } from './yaml';
 import { LitElement, css, html, nothing, type PropertyValues } from 'lit';
@@ -131,7 +132,7 @@ export class LuxFrameBadgeEditor extends LitElement {
 
   /** A count badge's own settings: what it counts, where, and its words. */
   private _renderCount(badge: BadgeConfig & { count: CountKind }) {
-    const areas = Object.values(this.hass?.areas ?? {}).sort((a, b) => a.name.localeCompare(b.name));
+    const areas = Object.values(this.hass?.areas ?? {}).sort((a, b) => inOrder(a.name, b.name));
     const n = badgeCount(this.hass, badge) ?? 0;
     const showIcon = badge.show_icon !== false;
     return html`

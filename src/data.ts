@@ -1,5 +1,7 @@
 import { html, type ReactiveController, type ReactiveControllerHost } from 'lit';
-import { locale, msg, t } from './i18n';
+import { allOf, entriesIn } from './house';
+import { msg, t } from './i18n';
+import { formatDate } from './time';
 import type { CalendarRef, HassEntity, HomeAssistant } from './types';
 
 // Reading what isn't in `hass.states`: calendar events, forecasts, to-do
@@ -40,8 +42,8 @@ export class Poller implements ReactiveController {
 }
 
 const idsIn = (hass: HomeAssistant | undefined, domain: string): string[] =>
-  Object.keys(hass?.states ?? {})
-    .filter((id) => id.startsWith(`${domain}.`))
+  allOf(hass, domain)
+    .map((s) => s.entity_id)
     .filter((id) => !hass?.entities?.[id]?.hidden)
     .sort();
 
@@ -125,7 +127,7 @@ export const sameDay = (a: Date, b: Date): boolean => startOfDay(a).getTime() ==
 export function dayLabel(hass: HomeAssistant | undefined, day: Date, now = new Date()): string {
   if (sameDay(day, now)) return t('Today');
   if (sameDay(day, addDays(now, 1))) return t('Tomorrow');
-  return day.toLocaleDateString(locale(hass), { weekday: 'long', day: 'numeric', month: 'long' });
+  return formatDate(hass, day, { weekday: 'long', day: 'numeric', month: 'long' });
 }
 
 // ---- Weather forecast ---------------------------------------------------------
@@ -334,10 +336,8 @@ export function findArea(hass: HomeAssistant | undefined, area: string) {
 
 /** Visible entities in an area, directly or through their device. */
 export function entitiesInArea(hass: HomeAssistant | undefined, areaId: string): HassEntity[] {
-  if (!hass?.entities) return [];
-  return Object.values(hass.entities)
+  return entriesIn(hass, areaId)
     .filter((e) => !e.hidden && !e.entity_category)
-    .filter((e) => (e.area_id ?? (e.device_id ? hass.devices?.[e.device_id]?.area_id : undefined)) === areaId)
-    .map((e) => hass.states[e.entity_id])
+    .map((e) => hass!.states[e.entity_id])
     .filter((s): s is HassEntity => !!s);
 }

@@ -128,7 +128,7 @@ export class LuxFrameCalendarTile extends LitElement {
     const events = this._events ?? [];
     const [next] = events;
     const paper = this.size === 'm' || this.size === 'l';
-    const month = now.toLocaleDateString(locale(this.hass), { month: 'short' });
+    const month = formatDate(this.hass, now, { month: 'short' });
     const quiet = this._events ? t('Nothing coming up') : '';
     const page = paper
       ? html`<div class="paper ${this._month ? 'is-month' : ''}">${this._month ? this._renderMonth() : this._renderUpcoming()}</div>`
@@ -155,7 +155,7 @@ export class LuxFrameCalendarTile extends LitElement {
     const now = new Date();
     const events = this._events ?? [];
     const [next] = events;
-    const say = (options: Intl.DateTimeFormatOptions) => now.toLocaleDateString(locale(this.hass), options);
+    const say = (options: Intl.DateTimeFormatOptions) => formatDate(this.hass, now, options);
     const label = [t('Calendar'), next ? `${next.summary}, ${this._when(next)}` : this._events ? t('Nothing coming up') : ''].filter(Boolean).join(', ');
     const [across, down] = [w - pad * 2, h - pad * 2];
     const day = String(now.getDate());
@@ -232,7 +232,7 @@ export class LuxFrameCalendarTile extends LitElement {
       }),
     );
     return html`
-      ${this._dots.on ? nothing : html`<div class=${this._story.on ? 'binding' : 'head'}>${now.toLocaleDateString(locale(this.hass), { month: 'long', year: 'numeric' })}</div>`}
+      ${this._dots.on ? nothing : html`<div class=${this._story.on ? 'binding' : 'head'}>${formatDate(this.hass, now, { month: 'long', year: 'numeric' })}</div>`}
       <div class="month" role="grid">
         ${names.map((n) => html`<span class="muted wd">${n}</span>`)}
         ${Array.from({ length: offset }, () => html`<span></span>`)}

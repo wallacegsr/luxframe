@@ -58,7 +58,7 @@ function badgeLook(page: PageConfig, config: LuxFrameConfig): string {
 
 /**
  * A page's badge look and, with a wallpaper of its own, that behind it, moving
- * with it. Off screen, its looping animations wait.
+ * with it. Off screen, or behind a sheet, its looping animations wait.
  */
 export function pageStyle(page: PageConfig, config: LuxFrameConfig, wall: string | undefined, showing: boolean): string {
   return [badgeLook(page, config), wall ? `background: ${wall}` : '', showing ? '' : '--lf-play: paused']

@@ -26,7 +26,7 @@ const ROW_LEAST = 190;
 const PRESS_WIDE = 108;
 
 /** How a card's lights are laid out: as rows with a switch each, packed as buttons that are one, or not at all. */
-export interface Plan {
+interface Plan {
   kind: 'rows' | 'packed' | 'none';
   columns: number;
   /** How many of the lights show; the rest are behind a button in the last one's place. */

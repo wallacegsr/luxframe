@@ -6,6 +6,33 @@ All notable changes to LuxFrame are recorded here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- **+ Add tile** opens in about half the time, and the list stays quick while you
+  scroll and type. It shows the first devices at once and the rest as you scroll to
+  them, where it used to stop at 200.
+- Pages do far less work each time something changes in Home Assistant, which a
+  house with thousands of entities does all day long. With 3,000 of them, on a
+  computer slowed down to stand in for a tablet, a page of widgets takes under a third
+  of the time it did, and a page of tiles about a ninth.
+- What moves on a page waits while its details or an editing sheet are open over it.
+
+### Fixed
+
+- Choosing a widget that asks which device starts at the top of that list, with its
+  question and search in view, and **Back** goes to where you were.
+- A `weather` tile with no `entity` shows the same weather as the weather page and
+  the live weather tile do, when Home Assistant has more than one.
+- A date that can't be read in a forecast or a calendar no longer stops the tile
+  it's on.
+
+### Security
+
+- The [PIN](README.md#a-pin) is also asked for when an action reaches one of its
+  devices through a floor or a label, or names it among the states a scene is to set.
+- A website opened by a tile's `url` action can no longer send the dashboard behind
+  it to another address.
+
 ## [0.39.0] - 2027-01-01
 
 ### Added

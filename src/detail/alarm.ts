@@ -8,7 +8,7 @@ import type { HassEntity, HomeAssistant } from '../types';
 import { detailStyles } from './styles';
 
 /** Home Assistant's arm modes, by the feature bit that offers each. */
-export const ARM_MODES = [
+const ARM_MODES = [
   { mode: 'home', label: msg('Arm home'), bit: 1 },
   { mode: 'away', label: msg('Arm away'), bit: 2 },
   { mode: 'night', label: msg('Arm night'), bit: 4 },

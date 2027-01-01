@@ -2,8 +2,8 @@ import { LitElement, css, html, nothing, svg } from 'lit';
 import { define } from './define';
 import { formatNumber, type Point } from './history';
 import { withUnit } from './entity';
-import { locale, t } from './i18n';
-import { formatClock } from './time';
+import { t } from './i18n';
+import { formatClock, formatDate } from './time';
 import type { HomeAssistant } from './types';
 
 /**
@@ -85,7 +85,7 @@ export class LuxFrameChart extends LitElement {
           ? html`<div class="dot" style="left: ${x(at.t)}%; top: ${y(at.v)}%"></div>
               <div class="reading" style="left: clamp(60px, ${x(at.t)}%, calc(100% - 60px))">
                 <strong>${fmt(at.v)}</strong>
-                <span class="muted">${new Date(at.t).toLocaleDateString(locale(this.hass), { weekday: 'short' })}
+                <span class="muted">${formatDate(this.hass, new Date(at.t), { weekday: 'short' })}
                   ${formatClock(this.hass, new Date(at.t))}</span>
               </div>`
           : nothing}
@@ -104,7 +104,7 @@ export class LuxFrameChart extends LitElement {
   private _when(t: number): string {
     const d = new Date(t);
     const hours = (Date.now() - t) / 3600_000;
-    if (hours > 26) return d.toLocaleDateString(locale(this.hass), { weekday: 'short', day: 'numeric' });
+    if (hours > 26) return formatDate(this.hass, d, { weekday: 'short', day: 'numeric' });
     return formatClock(this.hass, d);
   }
 

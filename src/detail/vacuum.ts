@@ -2,6 +2,7 @@ import { LitElement, css, html, nothing } from 'lit';
 import { act } from '../act';
 import { define } from '../define';
 import { stateLabel } from '../entity';
+import { entriesOn } from '../house';
 import { t } from '../i18n';
 import { icon } from '../icons';
 import type { HassEntity, HomeAssistant } from '../types';
@@ -17,11 +18,9 @@ const CLEAN_SPOT = 1024;
 
 /** Other entities on the same device, such as a vacuum's battery sensor. */
 export function siblings(hass: HomeAssistant | undefined, entityId: string): HassEntity[] {
-  const device = hass?.entities?.[entityId]?.device_id;
-  if (!device || !hass?.entities) return [];
-  return Object.values(hass.entities)
-    .filter((e) => e.device_id === device && e.entity_id !== entityId)
-    .map((e) => hass.states[e.entity_id])
+  return entriesOn(hass, hass?.entities?.[entityId]?.device_id)
+    .filter((e) => e.entity_id !== entityId)
+    .map((e) => hass!.states[e.entity_id])
     .filter((s): s is HassEntity => !!s);
 }
 

@@ -8,7 +8,7 @@ import '../editor/customize';
 import type { CustomizeSection } from '../editor/customize';
 import '../editor/dock-editor';
 import { tileLabel } from '../editor/layout';
-import '../editor/picker';
+import { readyPicker } from '../editor/picker';
 import '../editor/sheet';
 import '../editor/tile-editor';
 import { resolve } from '../entity';
@@ -39,10 +39,11 @@ import {
   type Tile,
 } from './draft';
 import './keypad';
+import { whenIdle } from './feed';
 import { pinOf } from './pin';
 
 /** An editor sheet open over the frame; `page` indexes `config.pages`. */
-export type Sheet =
+type Sheet =
   | { kind: 'tile'; page: number; index: number }
   | { kind: 'add'; page: number }
   | { kind: 'replace'; page: number; index: number }
@@ -126,6 +127,11 @@ export class FrameEditor {
   set saving(saving: boolean) {
     this._saving = saving;
     this._host.requestUpdate();
+  }
+
+  /** Gets what Add tile lists together in a quiet moment, as that's likely to be next. */
+  ready(): void {
+    whenIdle(() => readyPicker(this._host.hass));
   }
 
   // ---- What pages send while editing -------------------------------------------

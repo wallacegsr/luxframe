@@ -1,6 +1,6 @@
 import { LitElement, css, html, nothing } from 'lit';
 import { define } from '../define';
-import { conditionLabel } from '../data';
+import { conditionLabel, firstWeather } from '../data';
 import { openDetail } from '../entity';
 import { ForecastWatch } from '../forecast';
 import { t } from '../i18n';
@@ -35,8 +35,7 @@ export class LuxFrameWeatherTile extends LitElement {
 
   /** The configured entity, else the first weather entity Home Assistant has. */
   private get _entityId(): string | undefined {
-    if (this.config?.entity) return this.config.entity;
-    return Object.keys(this.hass?.states ?? {}).find((id) => id.startsWith('weather.'));
+    return firstWeather(this.hass, this.config?.entity)?.entity_id;
   }
 
   protected willUpdate(): void {

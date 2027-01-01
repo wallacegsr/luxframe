@@ -4,7 +4,7 @@ import { conditionLabel, conditionName, firstWeather, type Forecast } from '../d
 import { define } from '../define';
 import { openDetail } from '../entity';
 import { ForecastWatch, hoursFrom, outlook, stripOf, type Strip } from '../forecast';
-import { locale, t } from '../i18n';
+import { t } from '../i18n';
 import { icon, type IconName } from '../icons';
 import { DotCard, dotStyles } from '../nothing/card';
 import { figure, skyPicture } from '../nothing/dots';
@@ -15,7 +15,7 @@ import { outside, outsideStyles } from '../story/live-weather';
 import { nextSun, seasonAt, skyAt, sunTimes, type Moment, type Sky } from '../sky';
 import { skyIcon, skyIconStyles } from '../sky-icons';
 import { controls, glass, tileBase } from '../theme';
-import { formatClock, formatHour, onMinute } from '../time';
+import { formatClock, formatDate, formatHour, onMinute } from '../time';
 import type { HassEntity, LiveWeatherTileConfig } from '../types';
 import '../weather-layers';
 import { SizedTile } from './sized';
@@ -30,14 +30,14 @@ const EDGE = 32;
 const degrees = (n: number | undefined): string => `${n === undefined ? '–' : Math.round(n)}°`;
 
 /** One thing that's said of the weather, such as how humid it is. */
-export interface Reading {
+interface Reading {
   label: string;
   value: string;
   icon: IconName;
 }
 
 /** What a tile shows: now, or the hour that was dragged to. */
-export interface WeatherView {
+interface WeatherView {
   s: HassEntity;
   /** Now, and the hours after it. */
   hours: Moment[];
@@ -296,7 +296,7 @@ export class LuxFrameLiveWeatherTile extends SizedTile {
     const span = Math.max(1, Math.max(...highs) - least);
     return html`<ol class="days ${cls}">${daily.map(
       (d, i) => html`<li title=${conditionName(d.condition) ?? ''}>
-        <span>${i ? new Date(d.datetime).toLocaleDateString(locale(this.hass), { weekday: 'short' }) : t('Today|short')}</span>
+        <span>${i ? formatDate(this.hass, new Date(d.datetime), { weekday: 'short' }) : t('Today|short')}</span>
         ${skyIcon(d.condition, false, 24)}
         <span class="low">${degrees(d.templow)}</span>
         <span class="range"><i style="left: ${(((lows[i] - least) / span) * 100).toFixed(1)}%; right: ${(100 - ((highs[i] - least) / span) * 100).toFixed(1)}%"></i></span>
@@ -383,7 +383,7 @@ export class LuxFrameLiveWeatherTile extends SizedTile {
   private _paperDays(daily: Forecast[], said: boolean, slim: boolean) {
     return html`<ol class="days paper ${slim ? 'slim' : ''}">${daily.map(
       (d, i) => html`<li title=${conditionName(d.condition) ?? ''}>
-        <span>${i ? new Date(d.datetime).toLocaleDateString(locale(this.hass), { weekday: 'short' }) : t('Today|short')}</span>
+        <span>${i ? formatDate(this.hass, new Date(d.datetime), { weekday: 'short' }) : t('Today|short')}</span>
         ${skyIcon(d.condition, false, 26)}<span class="what">${said ? conditionName(d.condition) ?? '' : ''}</span>
         <span class="low">${degrees(d.templow)}</span><b>${degrees(d.temperature)}</b>
       </li>`,

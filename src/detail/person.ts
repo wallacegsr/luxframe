@@ -1,8 +1,9 @@
 import { LitElement, css, html, nothing } from 'lit';
 import { define } from '../define';
-import { changedAgo, domainOf, openDetail } from '../entity';
-import { locale, t } from '../i18n';
-import { formatClock } from '../time';
+import { changedAgo, openDetail } from '../entity';
+import { allOf } from '../house';
+import { t } from '../i18n';
+import { formatClock, formatDate } from '../time';
 import type { HassEntity, HomeAssistant } from '../types';
 import { detailStyles } from './styles';
 import { batteryOf } from './vacuum';
@@ -72,22 +73,19 @@ export class LuxFramePersonDetail extends LitElement {
     const source = typeof a.source === 'string' ? this.hass?.states[a.source] : undefined;
     const battery = source ? batteryOf(this.hass, source) : batteryOf(this.hass, s);
     const since = s.last_changed ? new Date(s.last_changed) : undefined;
-    const lang = locale(this.hass);
     const rows = [
       { label: t('Where'), value: whereLabel(this.hass, s) },
       since
         ? {
             label: t('Since'),
-            value: `${since.toDateString() === new Date().toDateString() ? t('Today') : since.toLocaleDateString(lang, { weekday: 'long' })} ${formatClock(this.hass, since)}`,
+            value: `${since.toDateString() === new Date().toDateString() ? t('Today') : formatDate(this.hass, since, { weekday: 'long' })} ${formatClock(this.hass, since)}`,
           }
         : undefined,
       source ? { label: t('Tracked by'), value: source.attributes.friendly_name ?? source.entity_id } : undefined,
       battery !== undefined ? { label: t('Phone battery'), value: `${Math.round(battery)}%` } : undefined,
       typeof a.gps_accuracy === 'number' ? { label: t('Accuracy'), value: `${Math.round(a.gps_accuracy)} m` } : undefined,
     ].filter((r): r is { label: string; value: string } => !!r);
-    const others = Object.values(this.hass?.states ?? {}).filter(
-      (o) => domainOf(o.entity_id) === 'person' && o.entity_id !== s.entity_id,
-    );
+    const others = allOf(this.hass, 'person').filter((o) => o.entity_id !== s.entity_id);
     const ago = changedAgo(this.hass, s.last_changed);
 
     return html`

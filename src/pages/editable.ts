@@ -37,6 +37,18 @@ export function addItem(host: HTMLElement, list: ItemList, label: string) {
   </button>`;
 }
 
+/** What a tile does while it can be moved. */
+export const wiggle = css`
+  @keyframes wiggle {
+    from {
+      transform: rotate(-0.7deg);
+    }
+    to {
+      transform: rotate(0.7deg);
+    }
+  }
+`;
+
 export const editableStyles = css`
   .cell {
     position: relative;
@@ -47,6 +59,7 @@ export const editableStyles = css`
   :host([editing]) .cell {
     animation: wiggle 260ms ease-in-out infinite alternate;
     animation-delay: calc(var(--i, 0) * -97ms);
+    animation-play-state: var(--lf-play, running);
   }
 
   .shield {
@@ -101,14 +114,7 @@ export const editableStyles = css`
     outline-offset: 2px;
   }
 
-  @keyframes wiggle {
-    from {
-      transform: rotate(-0.7deg);
-    }
-    to {
-      transform: rotate(0.7deg);
-    }
-  }
+  ${wiggle}
 
   @media (prefers-reduced-motion: reduce) {
     :host([editing]) .cell {

@@ -1,3 +1,4 @@
+import { allOf, inOrder } from '../house';
 import { lower, msg, t } from '../i18n';
 import { parseYaml, toYaml, yamlError } from './yaml';
 import { LitElement, css, html, nothing, type PropertyValues } from 'lit';
@@ -287,10 +288,9 @@ export class LuxFrameTileEditor extends LitElement {
 
   private _renderEnergy(tile: EnergyTileConfig) {
     const found = energySensors(this.hass, tile);
-    const power = Object.values(this.hass?.states ?? {})
-      .filter((s) => domainOf(s.entity_id) === 'sensor')
+    const power = allOf(this.hass, 'sensor')
       .filter((s) => s.attributes.device_class === 'power' || /^(k|M)?W$/.test(s.attributes.unit_of_measurement ?? ''))
-      .sort((a, b) => a.entity_id.localeCompare(b.entity_id));
+      .sort((a, b) => inOrder(a.entity_id, b.entity_id));
     return html`
       <h3>${t('Power sensors')}</h3>
       <div class="settings">
@@ -374,12 +374,11 @@ export class LuxFrameTileEditor extends LitElement {
    * lights the tile, and what a second tap runs to undo it.
    */
   private _renderTracking(tile: EntityTileConfig) {
-    const states = Object.values(this.hass?.states ?? {});
     const name = (id: string) => resolve(this.hass, id).name;
-    const byName = (a: { entity_id: string }, b: { entity_id: string }) => name(a.entity_id).localeCompare(name(b.entity_id));
-    const helpers = states.filter((s) => domainOf(s.entity_id) === 'input_boolean').sort(byName);
-    const undos = states
-      .filter((s) => (domainOf(s.entity_id) === 'scene' || domainOf(s.entity_id) === 'script') && s.entity_id !== tile.entity)
+    const byName = (a: { entity_id: string }, b: { entity_id: string }) => inOrder(name(a.entity_id), name(b.entity_id));
+    const helpers = [...allOf(this.hass, 'input_boolean')].sort(byName);
+    const undos = [...allOf(this.hass, 'scene'), ...allOf(this.hass, 'script')]
+      .filter((s) => s.entity_id !== tile.entity)
       .sort(byName);
     // One set in YAML that isn't a helper still shows as chosen.
     const other = tile.active && !helpers.some((s) => s.entity_id === tile.active) ? tile.active : undefined;

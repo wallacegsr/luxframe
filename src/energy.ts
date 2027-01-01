@@ -1,5 +1,6 @@
 import { css, html, nothing, svg } from 'lit';
 import { domainOf } from './entity';
+import { allOf } from './house';
 import { decimal, lower, msg, t } from './i18n';
 import { icon, type IconName } from './icons';
 import type { EnergyTileConfig, HassEntity, HomeAssistant } from './types';
@@ -22,15 +23,15 @@ const isPower = (s: HassEntity) =>
 
 /** The sensor for each part: as configured, else the first power sensor named for it. */
 export function energySensors(hass: HomeAssistant | undefined, config?: EnergyTileConfig): Partial<Record<Source, string>> {
-  const power = Object.values(hass?.states ?? {}).filter(isPower);
+  let power: HassEntity[] | undefined;
+  const named = (match: RegExp, taken: Set<string>) =>
+    (power ??= allOf(hass, 'sensor').filter(isPower)).find(
+      (s) => !taken.has(s.entity_id) && match.test(`${s.entity_id} ${s.attributes.friendly_name ?? ''}`.toLowerCase()),
+    );
   const found: Partial<Record<Source, string>> = {};
   const taken = new Set<string>();
   for (const { key, match } of SOURCES) {
-    const configured = config?.[key];
-    const id =
-      configured ??
-      power.find((s) => !taken.has(s.entity_id) && match.test(`${s.entity_id} ${s.attributes.friendly_name ?? ''}`.toLowerCase()))
-        ?.entity_id;
+    const id = config?.[key] ?? named(match, taken)?.entity_id;
     if (id) {
       found[key] = id;
       taken.add(id);

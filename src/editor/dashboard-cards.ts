@@ -95,6 +95,28 @@ async function listDashboards(hass: HomeAssistant): Promise<DashboardInfo[]> {
   }
 }
 
+/** What was found the last time, for the same Home Assistant. */
+let last: { from: unknown; cards: FoundCard[] } | undefined;
+let looking: Promise<FoundCard[]> | undefined;
+
+/**
+ * Gives the cards on the user's dashboards: those found the last time at once,
+ * and then as they are now. Every dashboard has to be read for that, so one
+ * look serves everyone who's asking.
+ */
+export function foundCards(hass: HomeAssistant, give: (cards: FoundCard[]) => void): void {
+  if (last && last.from === hass.connection) give(last.cards);
+  looking ??= dashboardCards(hass)
+    .catch(() => [])
+    .then((cards) => {
+      // None may mean they couldn't be read, which isn't worth keeping.
+      last = cards.length ? { from: hass.connection, cards } : undefined;
+      looking = undefined;
+      return cards;
+    });
+  void looking.then(give);
+}
+
 /**
  * The cards on every dashboard this user can open, in dashboard and view
  * order, each card once. A dashboard that can't be read (one Home Assistant

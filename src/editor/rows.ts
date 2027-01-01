@@ -1,5 +1,6 @@
 import { css, html, nothing } from 'lit';
-import { domainOf, resolve } from '../entity';
+import { resolve } from '../entity';
+import { allOf, inOrder } from '../house';
 import { msg } from '../i18n';
 import type { HomeAssistant } from '../types';
 
@@ -45,14 +46,15 @@ export function entityRow(
   set: (id?: string) => void,
   note?: string,
 ) {
-  const ids = Object.keys(hass?.states ?? {})
-    .filter((id) => domains.includes(domainOf(id)))
-    .sort((a, b) => resolve(hass, a).name.localeCompare(resolve(hass, b).name));
+  const found = domains
+    .flatMap((domain) => allOf(hass, domain))
+    .map((s) => ({ value: s.entity_id, label: resolve(hass, s.entity_id).name }))
+    .sort((a, b) => inOrder(a.label, b.label));
   // One set in YAML that Home Assistant doesn't have still shows.
-  if (value && !ids.includes(value)) ids.unshift(value);
+  if (value && !found.some((c) => c.value === value)) found.unshift({ value, label: resolve(hass, value).name });
   return selectRow(
     label,
-    [{ value: '', label: none }, ...ids.map((id) => ({ value: id, label: resolve(hass, id).name }))],
+    [{ value: '', label: none }, ...found],
     value ?? '',
     (id) => set(id || undefined),
     note,

@@ -46,7 +46,7 @@ const CARDS: Record<LaidOut, XBloomCardName[]> = {
  * tablet held sideways. Today's cup isn't among them: it's added with + while
  * editing.
  */
-export const DEFAULT_LAYOUT: Record<LaidOut, XBloomCardConfig[]> = {
+const DEFAULT_LAYOUT: Record<LaidOut, XBloomCardConfig[]> = {
   brew: [
     { card: 'machine', size: '2x2' },
     { card: 'recipe', size: '2x2' },
@@ -64,7 +64,7 @@ export const DEFAULT_LAYOUT: Record<LaidOut, XBloomCardConfig[]> = {
 type CardTile = { type: 'xbloom'; card: XBloomCardName; size?: XBloomCardConfig['size']; fit?: 'shrink' | 'scroll' };
 
 /** A tab's cards as written, or the default; unknown and repeated cards left out. */
-export function cardsOf(config: XBloomPageConfig | undefined, tab: LaidOut): XBloomCardConfig[] {
+function cardsOf(config: XBloomPageConfig | undefined, tab: LaidOut): XBloomCardConfig[] {
   const written = config?.[tab];
   if (!Array.isArray(written)) return DEFAULT_LAYOUT[tab];
   const seen = new Set<string>();

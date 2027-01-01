@@ -1,7 +1,8 @@
 import { css, html, nothing } from 'lit';
 import { conditionName, type Forecast } from '../data';
 import type { ForecastWatch } from '../forecast';
-import { locale, t } from '../i18n';
+import { t } from '../i18n';
+import { formatDate } from '../time';
 import type { HassEntity, HomeAssistant } from '../types';
 import type { DotCard } from './card';
 import { figure, skyPicture } from './dots';
@@ -14,7 +15,7 @@ function hours(card: DotCard, hass: HomeAssistant | undefined, hourly: Forecast[
   const shown = hourly.slice(0, Math.floor(width / 54));
   return html`<div class="nt-hours">${shown.map(
     (f, i) => html`<div>
-      <span>${i ? new Date(f.datetime).toLocaleTimeString(locale(hass), { hour: 'numeric' }) : t('Now')}</span>
+      <span>${i ? formatDate(hass, new Date(f.datetime), { hour: 'numeric' }) : t('Now')}</span>
       ${skyPicture(f.condition, 21, dense)}
       ${figure(degrees(f.temperature), 44, 7 * Math.min(2, cell), dense)}
     </div>`,
@@ -31,7 +32,7 @@ export function days(card: DotCard, hass: HomeAssistant | undefined, daily: Fore
   const least = Math.min(...lows);
   const span = Math.max(1, Math.max(...highs) - least);
   return html`<div class="nt-days ${card.size.w < 400 ? 'narrow' : ''}">${shown.map((d, i) => {
-    const day = i ? new Date(d.datetime).toLocaleDateString(locale(hass), { weekday: 'short' }) : t('Today|short');
+    const day = i ? formatDate(hass, new Date(d.datetime), { weekday: 'short' }) : t('Today|short');
     return html`<div title=${conditionName(d.condition) ?? ''}>
       <span>${day}</span>${skyPicture(d.condition, 14, dense)}${figure(degrees(d.templow ?? d.temperature), 40, 14, dense)}
       <span class="range"><i class=${i ? '' : 'on'} style="left: ${((lows[i] - least) / span) * 100}%; right: ${100 - ((highs[i] - least) / span) * 100}%"></i></span>

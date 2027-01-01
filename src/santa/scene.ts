@@ -3,6 +3,7 @@ import { guard } from 'lit/directives/guard.js';
 import { styleMap } from 'lit/directives/style-map.js';
 import { define } from '../define';
 import { formatDuration } from '../detail/timer';
+import { numberFormat } from '../formats';
 import { decimal, locale, rich, t, tn } from '../i18n';
 import { icon } from '../icons';
 import { OnScreen } from '../on-screen';
@@ -76,11 +77,9 @@ export function homeOf(hass: HomeAssistant | undefined): LatLng | undefined {
 /** "8,214 km", or miles where Home Assistant is in those. */
 export function distanceText(hass: HomeAssistant | undefined, km: number): string {
   const miles = hass?.config?.unit_system?.length === 'mi';
-  return (miles ? km / 1.609344 : km).toLocaleString(locale(hass), {
-    style: 'unit',
-    unit: miles ? 'mile' : 'kilometer',
-    maximumFractionDigits: 0,
-  });
+  return numberFormat(locale(hass), { style: 'unit', unit: miles ? 'mile' : 'kilometer', maximumFractionDigits: 0 }).format(
+    miles ? km / 1.609344 : km,
+  );
 }
 
 /** "4:05", "3:12:40", or with days to go "12d 3h 5m". */
@@ -118,7 +117,7 @@ export interface Facts {
 export function factsOf(hass: HomeAssistant | undefined, stops: Stop[], santa: Santa, { t: now, speed }: Clock): Facts {
   const home = homeOf(hass);
   const left = (time: number) => (time - now) / speed;
-  const gifts = { label: t('Gifts delivered'), value: santa.presents.toLocaleString(locale(hass)) };
+  const gifts = { label: t('Gifts delivered'), value: numberFormat(locale(hass)).format(santa.presents) };
   const distance = home && { label: t('Distance from home'), value: distanceText(hass, distanceKm(home, santa.at)) };
   if (santa.status === 'before') {
     return { main: [{ label: t('Takeoff in'), value: countdown(left(stops[0].departure)) }, ...(distance ? [distance] : [])] };

@@ -61,7 +61,7 @@ const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(ma
 const round = (v: number, step: number) => Math.round(v / step) * step;
 
 /** A recipe as the editor holds it, with every field filled. */
-export function draftOf(r: Recipe | undefined, copy = false): Draft {
+function draftOf(r: Recipe | undefined, copy = false): Draft {
   const cup = Number(r?.cup_type) in CUPS ? Number(r!.cup_type) : 2;
   return {
     id: copy ? undefined : r?.id,

@@ -8,8 +8,9 @@ import {
   type Forecast,
 } from '../data';
 import { define } from '../define';
-import { locale, t } from '../i18n';
+import { t } from '../i18n';
 import { glass, pageStyles } from '../theme';
+import { formatDate } from '../time';
 import type { HomeAssistant, WeatherPageConfig } from '../types';
 
 const HOURS = 12;
@@ -68,13 +69,12 @@ export class LuxFrameWeatherPage extends LitElement {
     const highs = days.map((d) => d.temperature ?? 0);
     const min = Math.min(...lows);
     const span = Math.max(1, Math.max(...highs) - min);
-    const lang = locale(this.hass);
     return html`
       <ol class="days glass">
         ${days.map((d, i) => {
           const low = d.templow ?? d.temperature;
           const high = d.temperature;
-          const name = i === 0 ? t('Today|short') : new Date(d.datetime).toLocaleDateString(lang, { weekday: 'short' });
+          const name = i === 0 ? t('Today|short') : formatDate(this.hass, new Date(d.datetime), { weekday: 'short' });
           return html`<li>
             <span class="day">${name}</span>
             <span class="cond" title=${conditionName(d.condition) ?? ''}>${conditionIcon(d.condition, 24)}</span>
@@ -97,7 +97,7 @@ export class LuxFrameWeatherPage extends LitElement {
           (h, i) => html`<li>
             <span class="muted">${i === 0
               ? t('Now')
-              : new Date(h.datetime).toLocaleTimeString(locale(this.hass), { hour: 'numeric' })}</span>
+              : formatDate(this.hass, new Date(h.datetime), { hour: 'numeric' })}</span>
             ${conditionIcon(h.condition, 24)}
             <span class="num">${h.temperature !== undefined ? Math.round(h.temperature) : '–'}°</span>
           </li>`,

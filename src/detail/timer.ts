@@ -7,7 +7,7 @@ import type { HassEntity, HomeAssistant } from '../types';
 import { detailStyles } from './styles';
 
 /** "0:05:00" → 300. */
-export function parseDuration(value: unknown): number {
+function parseDuration(value: unknown): number {
   if (typeof value === 'number') return value;
   if (typeof value !== 'string') return 0;
   const parts = value.split(':').map(Number);

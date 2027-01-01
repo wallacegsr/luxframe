@@ -1,6 +1,7 @@
 import { LitElement, css, html, nothing } from 'lit';
 import { define } from '../define';
 import { areaName, resolve } from '../entity';
+import { inOrder } from '../house';
 import { t } from '../i18n';
 import { stateIcon } from '../icon';
 import type { HomeAssistant } from '../types';
@@ -27,7 +28,7 @@ export function matchEntities(hass: HomeAssistant | undefined, query: string, li
     if (!words.every((w) => all.includes(w))) continue;
     (lower.startsWith(q) || id.slice(id.indexOf('.') + 1).startsWith(q) ? first : rest).push([id, name]);
   }
-  const byName = (a: [string, string], b: [string, string]) => a[1].localeCompare(b[1]);
+  const byName = (a: [string, string], b: [string, string]) => inOrder(a[1], b[1]);
   return [...first.sort(byName), ...rest.sort(byName)].slice(0, limit).map(([id]) => id);
 }
 

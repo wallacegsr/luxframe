@@ -116,7 +116,9 @@ function navigate(path: string, replace: boolean): void {
 function openUrl(address: string): void {
   // An address to go to, never a script to run.
   if (new URL(address, location.href).protocol === 'javascript:') throw new Error(t('Not an address.'));
-  window.open(address);
+  // It's another site's from here on: it mustn't be able to send the dashboard somewhere else.
+  const opened = window.open(address);
+  if (opened) opened.opener = null;
 }
 
 /** Does what an action says; one that's missing something says so on the screen. */

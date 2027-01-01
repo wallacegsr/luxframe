@@ -124,7 +124,6 @@ export class LuxFrameCard extends LitElement implements EditorHost {
    * further down a dashboard than half the screen.
    */
   declare _top?: number;
-  /** The entity whose detail view is open over the pages. */
   /** What the detail sheet shows: an entity's controls, or a widget's fuller view. */
   declare _detail?: { entityId?: string; view?: DetailView };
   /** A light's, shade's or switch's everyday controls, beside the tile they were opened from. */
@@ -779,6 +778,7 @@ export class LuxFrameCard extends LitElement implements EditorHost {
     this._editor.draft = structuredClone(this._config);
     this._editor.screen = deviceScreen();
     this._editing = true;
+    this._editor.ready();
     this._resetIdle();
   }
 
@@ -1016,6 +1016,8 @@ export class LuxFrameCard extends LitElement implements EditorHost {
     // What's playing with no artwork shows this, everywhere a player is drawn.
     const mediaImage = pictureUrl(this.hass, config.media_image, this);
     const white = !backdrop && this._white;
+    // The glass over a page is blurred again for each frame of anything that moves under it.
+    const covered = !!this._detail || !!this._editor.sheet;
     const isPaper = (page?: PageConfig) => white && !(page && (PICTURED.has(page.type) || wallOf(page)));
     const style = [
       // Zoomed, the frame is laid out smaller or larger and then fills the same space.
@@ -1052,7 +1054,7 @@ export class LuxFrameCard extends LitElement implements EditorHost {
               <section
                 class=${isPaper(page) ? 'page paper' : 'page'}
                 aria-label=${t('Page {n} of {count}', { n: n + 1, count: visible.length })}
-                style=${pageStyle(page, config, wallOf(page), this._inView(n))}
+                style=${pageStyle(page, config, wallOf(page), !covered && this._inView(n))}
                 @luxframe-item-edit=${(e: CustomEvent<ItemDetail>) => this._editor.onItem(i, e)}
                 @luxframe-item-add=${(e: CustomEvent<ItemDetail>) => this._editor.onItem(i, e)}
                 @luxframe-item-remove=${(e: CustomEvent<ItemDetail>) => this._editor.onItem(i, e)}

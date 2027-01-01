@@ -26,9 +26,10 @@ const house = () => {
   Object.assign(made.hass, {
     entities: {
       'cover.garage': { entity_id: 'cover.garage', device_id: 'opener' },
-      'light.nursery': { entity_id: 'light.nursery', area_id: 'nursery' },
+      'light.nursery': { entity_id: 'light.nursery', area_id: 'nursery', labels: ['night'] },
     },
-    devices: { opener: { id: 'opener', area_id: 'garage' } },
+    devices: { opener: { id: 'opener', area_id: 'garage', labels: ['motors'] } },
+    areas: { nursery: { area_id: 'nursery', name: 'Nursery', floor_id: 'upstairs', labels: ['children'] } },
   } satisfies Partial<HomeAssistant>);
   return made;
 };
@@ -95,6 +96,10 @@ describe('a device the PIN is for', () => {
     ['in a list written as text', 'homeassistant', { entity_id: 'light.lamp, light.nursery' }],
     ['as one of all', 'light', { entity_id: 'all' }],
     ['by its room', 'light', { area_id: 'nursery' }],
+    ['by its floor', 'light', { floor_id: 'upstairs' }],
+    ['by its label', 'light', { label_id: ['day', 'night'] }],
+    ["by its room's label", 'light', { label_id: 'children' }],
+    ['in what a scene is to do', 'scene', { entities: { 'light.nursery': 'off' } }],
     ['in another field', 'light', { entity_id: 'light.lamp', group_members: ['light.nursery'] }],
   ])('is noticed %s', (_, domain, data) => {
     const lock = lockFor('light.nursery');
@@ -107,6 +112,9 @@ describe('a device the PIN is for', () => {
     void act(house().hass, 'light', 'turn_off', { area_id: 'garage' });
     expect(lock.asking).toBeUndefined();
     void act(house().hass, 'cover', 'open_cover', { area_id: 'garage' });
+    expect(lock.asking).toBeDefined();
+    lock.cancel();
+    void act(house().hass, 'cover', 'open_cover', { label_id: 'motors' });
     expect(lock.asking).toBeDefined();
   });
 

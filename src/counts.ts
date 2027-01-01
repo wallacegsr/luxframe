@@ -1,7 +1,9 @@
 import { findArea } from './data';
 import { domainOf } from './entity';
+import { allOf, inOrder } from './house';
 import { msg, msgs, tn } from './i18n';
 import type { IconName } from './icons';
+import { OPENINGS } from './locks';
 import type { CountKind, HassEntity, HomeAssistant } from './types';
 
 // A count badge says how many things are in a state worth knowing about,
@@ -17,6 +19,8 @@ interface CountDef {
   glyph: IconName;
   /** A kind of entity in its colors, for the badge's tint. */
   tint: string;
+  /** The kinds of thing it counts, and which of them. */
+  of: string[];
   matches(stateObj: HassEntity): boolean;
   /** What the list's button does to every one of them. */
   all?: { label: string; one: string; domain: string; service: string };
@@ -24,7 +28,6 @@ interface CountDef {
   none: string;
 }
 
-const OPENINGS = new Set(['door', 'window', 'garage_door', 'opening']);
 const OPEN_COVERS = new Set(['door', 'garage', 'gate', 'window']);
 const UNLOCKED = new Set(['unlocked', 'unlocking', 'open', 'opening', 'jammed']);
 
@@ -38,7 +41,8 @@ export const COUNTS: Record<CountKind, CountDef> = {
     mdi: 'mdi:lightbulb-group',
     glyph: 'bulb',
     tint: 'var(--lf-color-light)',
-    matches: (s) => domainOf(s.entity_id) === 'light' && s.state === 'on' && !isGroup(s),
+    of: ['light'],
+    matches: (s) => s.state === 'on' && !isGroup(s),
     all: { label: msg('Turn them all off'), one: msg('Turn it off'), domain: 'light', service: 'turn_off' },
     none: msg('No lights are on.'),
   },
@@ -48,7 +52,8 @@ export const COUNTS: Record<CountKind, CountDef> = {
     mdi: 'mdi:fan',
     glyph: 'fan',
     tint: 'var(--lf-color-fan)',
-    matches: (s) => domainOf(s.entity_id) === 'fan' && s.state === 'on' && !isGroup(s),
+    of: ['fan'],
+    matches: (s) => s.state === 'on' && !isGroup(s),
     all: { label: msg('Turn them all off'), one: msg('Turn it off'), domain: 'fan', service: 'turn_off' },
     none: msg('No fans are on.'),
   },
@@ -58,7 +63,8 @@ export const COUNTS: Record<CountKind, CountDef> = {
     mdi: 'mdi:toggle-switch',
     glyph: 'plug',
     tint: 'var(--lf-color-switch)',
-    matches: (s) => domainOf(s.entity_id) === 'switch' && s.state === 'on' && !isGroup(s),
+    of: ['switch'],
+    matches: (s) => s.state === 'on' && !isGroup(s),
     all: { label: msg('Turn them all off'), one: msg('Turn it off'), domain: 'switch', service: 'turn_off' },
     none: msg('No switches are on.'),
   },
@@ -68,7 +74,8 @@ export const COUNTS: Record<CountKind, CountDef> = {
     mdi: 'mdi:lock-open-variant',
     glyph: 'shield',
     tint: 'var(--lf-color-lock)',
-    matches: (s) => domainOf(s.entity_id) === 'lock' && UNLOCKED.has(s.state),
+    of: ['lock'],
+    matches: (s) => UNLOCKED.has(s.state),
     all: { label: msg('Lock them all'), one: msg('Lock it'), domain: 'lock', service: 'lock' },
     none: msg('Everything is locked.'),
   },
@@ -78,11 +85,11 @@ export const COUNTS: Record<CountKind, CountDef> = {
     mdi: 'mdi:door-open',
     glyph: 'room',
     tint: 'var(--lf-color-cover)',
+    of: ['binary_sensor', 'cover'],
     matches: (s) => {
-      const domain = domainOf(s.entity_id);
       const kind = s.attributes.device_class;
-      if (domain === 'binary_sensor') return s.state === 'on' && OPENINGS.has(kind);
-      return domain === 'cover' && (s.state === 'open' || s.state === 'opening') && OPEN_COVERS.has(kind);
+      if (domainOf(s.entity_id) === 'binary_sensor') return s.state === 'on' && OPENINGS.has(kind);
+      return (s.state === 'open' || s.state === 'opening') && OPEN_COVERS.has(kind);
     },
     none: msg('Every door and window is shut.'),
   },
@@ -92,7 +99,8 @@ export const COUNTS: Record<CountKind, CountDef> = {
     mdi: 'mdi:play',
     glyph: 'play',
     tint: 'var(--lf-color-media)',
-    matches: (s) => domainOf(s.entity_id) === 'media_player' && s.state === 'playing' && !isGroup(s),
+    of: ['media_player'],
+    matches: (s) => s.state === 'playing' && !isGroup(s),
     all: { label: msg('Pause them all'), one: msg('Pause it'), domain: 'media_player', service: 'media_pause' },
     none: msg('Nothing is playing.'),
   },
@@ -128,8 +136,8 @@ export function counted(hass: HomeAssistant | undefined, { count, area }: CountQ
   if (hit) return hit;
 
   const areaId = area ? findArea(hass, area)?.area_id : undefined;
-  const ids = Object.values(hass.states)
-    .filter((s) => def.matches(s))
+  const ids = def.of
+    .flatMap((kind) => allOf(hass, kind).filter((s) => def.matches(s)))
     .filter((s) => {
       const entry = hass.entities?.[s.entity_id];
       if (entry && (entry.hidden || entry.entity_category)) return false;
@@ -139,9 +147,7 @@ export function counted(hass: HomeAssistant | undefined, { count, area }: CountQ
     })
     .map((s) => s.entity_id)
     .sort((a, b) =>
-      String(hass.states[a].attributes.friendly_name ?? a).localeCompare(
-        String(hass.states[b].attributes.friendly_name ?? b),
-      ),
+      inOrder(String(hass.states[a].attributes.friendly_name ?? a), String(hass.states[b].attributes.friendly_name ?? b)),
     );
   byQuery.set(key, ids);
   return ids;

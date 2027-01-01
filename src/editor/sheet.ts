@@ -71,7 +71,6 @@ export class LuxFrameSheet extends LitElement {
         </header>
         <div class="body"><slot></slot></div>
       </section>
-      ${nothing}
     `;
   }
 

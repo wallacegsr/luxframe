@@ -3,6 +3,7 @@ import { act } from './act';
 import { watts } from './energy';
 import { domainOf, stateLabel } from './entity';
 import { fetchChanges } from './history';
+import { entriesOn, houseSize } from './house';
 import { t } from './i18n';
 import { Pending } from './pending';
 import { onMinute } from './time';
@@ -130,8 +131,9 @@ export function sourcesOf(hass: HomeAssistant | undefined, config: LaundryTileCo
   const entity = chosen || best(named, tells)?.entity_id;
   if (!entity) return {};
   // What's on the same device is the same machine's, whatever it's called.
-  const device = hass?.entities?.[entity]?.device_id;
-  const near = device ? Object.values(hass?.states ?? {}).filter((s) => hass!.entities?.[s.entity_id]?.device_id === device) : [];
+  const near = entriesOn(hass, hass?.entities?.[entity]?.device_id)
+    .map((e) => hass!.states[e.entity_id])
+    .filter((s): s is HassEntity => !!s);
   const done = best(named, (s) => (domainOf(s.entity_id) === 'input_boolean' && SAYS_DONE.test(wordsOf(s)) ? 1 : 0));
   const time = best(near, tellsWhen) ?? best(named, tellsWhen);
   return { entity, done: (config[`${machine}_done`] ?? done?.entity_id) || undefined, time: (config[`${machine}_time`] ?? time?.entity_id) || undefined };
@@ -256,7 +258,7 @@ export class LaundryWatch implements ReactiveController {
 
   /** Where a machine is read from, looked for again only when there's something new to find. */
   private _sources(hass: HomeAssistant | undefined, config: LaundryTileConfig, machine: Machine): Sources {
-    const count = Object.keys(hass?.states ?? {}).length;
+    const count = houseSize(hass);
     const known = this._found[machine];
     if (known && known.count === count && known.config === config && known.entities === hass?.entities) return known.sources;
     const sources = sourcesOf(hass, config, machine);

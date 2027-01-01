@@ -5,7 +5,7 @@ import type { HomeAssistant } from '../types';
 const CATCH_UP_MS = 30_000;
 
 /** Runs something once the tablet has a moment to spare; returns how to call it off. */
-function whenIdle(run: () => void): () => void {
+export function whenIdle(run: () => void): () => void {
   if (typeof requestIdleCallback === 'function') {
     const id = requestIdleCallback(() => run(), { timeout: 1000 });
     return () => cancelIdleCallback(id);

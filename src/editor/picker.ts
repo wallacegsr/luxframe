@@ -1,14 +1,16 @@
-import { LitElement, html, nothing, type PropertyValues } from 'lit';
+import { LitElement, css, html, nothing, type PropertyValues } from 'lit';
 import { define } from '../define';
-import { areaName, domainOf, kindLabel, resolve } from '../entity';
+import { domainOf, kindLabel, resolve } from '../entity';
 import { isNumeric } from '../history';
+import { houseSize, inOrder } from '../house';
 import { labeled, msg, t, tn } from '../i18n';
 import { stateIcon } from '../icon';
 import { icon, type IconName } from '../icons';
 import { ROOM_KINDS, guessRoom, kindOf } from '../rooms/kinds';
+import { isLoading } from '../skeleton';
 import type { GridTileConfig, HassEntity, HomeAssistant } from '../types';
 import { cardTypes, newCard, type CardType } from './card-types';
-import { dashboardCards, type FoundCard } from './dashboard-cards';
+import { foundCards, type FoundCard } from './dashboard-cards';
 import { isUseful, pickable, tileFor } from './layout';
 import { editorStyles } from './sheet';
 
@@ -85,8 +87,47 @@ const WIDGETS: Widget[] = [
   { label: msg('Santa'), icon: 'tree', sub: msg('Where he is on Christmas Eve, and a countdown until then'), tile: { type: 'santa' } },
 ];
 
-/** Shown first; the rest of Home Assistant follows under "Everything else". */
-const LIMIT = 200;
+/** How many of the devices are in the list to begin with, and how many more each time it's scrolled near the end. */
+const FIRST_ROWS = 20;
+const MORE_ROWS = 40;
+
+/** An entity as the list has it, found by any of its words. */
+interface Listed {
+  id: string;
+  name: string;
+  area: string;
+  /** In a kind that has a tile of its own. */
+  useful: boolean;
+  /** What a search looks through. */
+  words: string;
+}
+
+/** The last list made, and what it was made from. */
+let listed: { from: unknown[]; all: Listed[] } | undefined;
+
+/** Every entity to pick from, named and in order; worked out again only when Home Assistant has other ones. */
+function everything(hass: HomeAssistant | undefined): Listed[] {
+  const from = [hass?.entities, hass?.devices, hass?.areas, houseSize(hass)];
+  if (listed?.from.every((one, i) => one === from[i])) return listed.all;
+  const all = pickable(hass)
+    .map((s): Listed => {
+      const id = s.entity_id;
+      const { name, area = '' } = resolve(hass, id);
+      return { id, name, area, useful: isUseful(id), words: `${name}\n${area}\n${id}`.toLowerCase() };
+    })
+    .sort((a, b) => inOrder(a.area, b.area) || inOrder(a.name, b.name));
+  listed = { from, all };
+  return all;
+}
+
+/** Has everything to hand before the picker is opened, so that it opens at once. */
+export function readyPicker(hass: HomeAssistant | undefined): void {
+  if (!hass) return;
+  // A name can change with nothing else, so each time the dashboard is edited starts with a new list.
+  listed = undefined;
+  everything(hass);
+  foundCards(hass, () => undefined);
+}
 
 /** Dashboard cards shown before "Show all", unless searching. */
 const FEW_CARDS = 5;
@@ -109,6 +150,7 @@ export class LuxFramePicker extends LitElement {
     _widget: { state: true },
     _newCard: { state: true },
     _making: { state: true },
+    _rows: { state: true },
   };
 
   declare hass?: HomeAssistant;
@@ -126,24 +168,69 @@ export class LuxFramePicker extends LitElement {
   declare _newCard: boolean;
   /** The card type being made, while Home Assistant loads it. */
   declare _making?: string;
+  /** How many devices are in the list so far. */
+  declare _rows: number;
 
   private _looking = false;
+  private _end?: IntersectionObserver;
+  /** How far down the list was when its second step was opened. */
+  private _left = 0;
 
   constructor() {
     super();
+    this._rows = FIRST_ROWS;
     this._query = '';
     this.entitiesOnly = false;
     this._allCards = false;
     this._newCard = false;
   }
 
+  disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this._end?.disconnect();
+    this._end = undefined;
+  }
+
+  /** Home Assistant changes several times a second, and a list to choose from has nothing to say about it. */
+  protected shouldUpdate(changed: PropertyValues): boolean {
+    const before = changed.get('hass') as HomeAssistant | undefined;
+    if (changed.size > 1 || !changed.has('hass') || !before) return true;
+    return isLoading(before) || ['entities', 'devices', 'areas'].some((list) => before[list as 'areas'] !== this.hass?.[list as 'areas']);
+  }
+
   protected willUpdate(changed: PropertyValues): void {
-    if (changed.has('hass') && this.hass && !this.entitiesOnly && !this._looking) {
+    if (['_query', '_widget', '_newCard'].some((what) => changed.has(what))) this._rows = FIRST_ROWS;
+    if (this._turned(changed) && this._second) this._left = this._scroller?.scrollTop ?? 0;
+    if (this.hass && !this.entitiesOnly && !this._looking) {
       this._looking = true;
-      dashboardCards(this.hass)
-        .catch(() => [])
-        .then((found) => (this._found = found));
+      foundCards(this.hass, (found) => (this._found = found));
     }
+  }
+
+  /** Whether it's on a second step: which device, or which card. */
+  private get _second(): boolean {
+    return !!this._widget || this._newCard;
+  }
+
+  private _turned(changed: PropertyValues): boolean {
+    return this.hasUpdated && (changed.has('_widget') || changed.has('_newCard'));
+  }
+
+  /** What it's scrolled in: the sheet it's put in. */
+  private get _scroller(): Element | null | undefined {
+    return this.assignedSlot?.parentElement;
+  }
+
+  /** Starts a second step at its top, and goes back to where the first was. Puts more devices in as the list's end comes near. */
+  protected updated(changed: PropertyValues): void {
+    if (this._turned(changed) && this._scroller) this._scroller.scrollTop = this._second ? 0 : this._left;
+    const end = this.renderRoot.querySelector('.end');
+    this._end?.disconnect();
+    if (!end) return;
+    this._end ??= new IntersectionObserver((seen) => {
+      if (seen.some((one) => one.isIntersecting)) this._rows += MORE_ROWS;
+    });
+    this._end.observe(end);
   }
 
   protected firstUpdated(): void {
@@ -163,9 +250,11 @@ export class LuxFramePicker extends LitElement {
   private _renderDevices(w: Widget) {
     const needs = w.needs!;
     const q = this._query.trim().toLowerCase();
-    const found = this._entities().filter(
-      ({ s }) => needs.domains.includes(domainOf(s.entity_id)) && (!needs.only || needs.only(s)),
-    );
+    const found = this._entities().filter(({ id }) => {
+      if (!needs.domains.includes(domainOf(id))) return false;
+      const s = this.hass?.states[id];
+      return !!s && (!needs.only || needs.only(s));
+    });
     return html`
       <div class="row">
         <button class="chip" @click=${() => ((this._widget = undefined), (this._query = ''))}>‹ ${t('Back')}</button>
@@ -180,16 +269,9 @@ export class LuxFramePicker extends LitElement {
       />
       ${found.length
         ? html`<ul class="list">
-            ${found.slice(0, LIMIT).map(
-              ({ s, name, area }) => html`<li>
-                <button class="item" @click=${() => this._pick(needs.make(s.entity_id))}>
-                  <span class="icon">${stateIcon(this.hass, s, undefined, name)}</span>
-                  <span class="text"><span class="name">${name}</span>
-                    <div class="sub">${[area, kindLabel(s)].filter(Boolean).join(' · ')}</div></span>
-                </button>
-              </li>`,
-            )}
-          </ul>`
+            ${found.slice(0, this._rows).map((one) => this._renderEntity(one, needs.make(one.id)))}
+          </ul>
+          ${this._renderEnd(found.length)}`
         : html`<p class="muted">${q ? t('Nothing matches “{query}”.', { query: this._query }) : t(needs.none)}</p>`}
     `;
   }
@@ -243,23 +325,26 @@ export class LuxFramePicker extends LitElement {
     `;
   }
 
-  private _entities() {
+  private _entities(): Listed[] {
     const q = this._query.trim().toLowerCase();
-    return pickable(this.hass)
-      .filter((s) => !this.domains || this.domains.includes(domainOf(s.entity_id)))
-      .map((s) => {
-        const { name } = resolve(this.hass, s.entity_id);
-        return { s, name, area: areaName(this.hass, s.entity_id) ?? '' };
-      })
-      .filter(({ s, name, area }) =>
-        !q || [name, area, s.entity_id].some((text) => text.toLowerCase().includes(q)),
-      )
-      .sort(
-        (a, b) =>
-          Number(isUseful(b.s.entity_id)) - Number(isUseful(a.s.entity_id)) ||
-          a.area.localeCompare(b.area) ||
-          a.name.localeCompare(b.name),
-      );
+    const { domains } = this;
+    return everything(this.hass).filter(({ id, words }) => (!domains || domains.includes(domainOf(id))) && words.includes(q));
+  }
+
+  private _renderEntity({ id, name, area }: Listed, tile: GridTileConfig | string) {
+    const s = this.hass?.states[id];
+    return html`<li>
+      <button class="item" @click=${() => this._pick(tile)}>
+        <span class="icon">${stateIcon(this.hass, s, undefined, name)}</span>
+        <span class="text"><span class="name">${name}</span>
+          <div class="sub">${[area, kindLabel(s)].filter(Boolean).join(' · ')}</div></span>
+      </button>
+    </li>`;
+  }
+
+  /** The last stretch of a list that has more to come: once it's in view, they do. */
+  private _renderEnd(count: number) {
+    return count > this._rows ? html`<div class="end" aria-hidden="true"></div>` : nothing;
   }
 
   private _matchingCards(q: string): FoundCard[] {
@@ -328,7 +413,7 @@ export class LuxFramePicker extends LitElement {
       ? []
       : Object.values(this.hass?.areas ?? {})
           .filter((a) => !q || a.name.toLowerCase().includes(q))
-          .sort((a, b) => a.name.localeCompare(b.name));
+          .sort((a, b) => inOrder(a.name, b.name));
     // Every kind of room can be added, with an area of its own in Home Assistant or without.
     const known = new Set(Object.values(this.hass?.areas ?? {}).map((a) => guessRoom(a.name)));
     const others = this.entitiesOnly
@@ -336,20 +421,9 @@ export class LuxFramePicker extends LitElement {
       : ROOM_KINDS.filter((k) => !known.has(k.value) && (!q || t(k.label).toLowerCase().includes(q)));
     const entities = this._entities();
     const scenesOnly = !!this.domains?.length && this.domains.every((d) => d === 'scene' || d === 'script');
-    const useful = entities.filter(({ s }) => isUseful(s.entity_id));
-    const rest = entities.filter(({ s }) => !isUseful(s.entity_id));
-
-    const row = ({ s, name, area }: (typeof entities)[number]) => html`
-      <li>
-        <button class="item" @click=${() => this._pick(tileFor(s.entity_id))}>
-          <span class="icon">${stateIcon(this.hass, s, undefined, name)}</span>
-          <span class="text">
-            <span class="name">${name}</span>
-            <div class="sub">${[area, kindLabel(s)].filter(Boolean).join(' · ')}</div>
-          </span>
-        </button>
-      </li>
-    `;
+    const useful = entities.filter((one) => one.useful);
+    const rest = entities.filter((one) => !one.useful);
+    const row = (one: Listed) => this._renderEntity(one, tileFor(one.id));
 
     return html`
       <input
@@ -398,11 +472,12 @@ export class LuxFramePicker extends LitElement {
             </ul>`
         : nothing}
       ${useful.length
-        ? html`<h3>${scenesOnly ? t('Scenes and scripts') : t('Devices')}</h3><ul class="list">${useful.slice(0, LIMIT).map(row)}</ul>`
+        ? html`<h3>${scenesOnly ? t('Scenes and scripts') : t('Devices')}</h3><ul class="list">${useful.slice(0, this._rows).map(row)}</ul>`
         : nothing}
-      ${rest.length && q
-        ? html`<h3>${t('Everything else')}</h3><ul class="list">${rest.slice(0, LIMIT).map(row)}</ul>`
+      ${rest.length && q && useful.length < this._rows
+        ? html`<h3>${t('Everything else')}</h3><ul class="list">${rest.slice(0, this._rows - useful.length).map(row)}</ul>`
         : nothing}
+      ${this._renderEnd(useful.length + (q ? rest.length : 0))}
       ${!rest.length && !useful.length && !widgets.length && !rooms.length && !others.length && !this._matchingCards(q).length
         ? html`<p class="muted">${t('Nothing matches “{query}”.', { query: this._query })}</p>`
         : nothing}
@@ -412,7 +487,17 @@ export class LuxFramePicker extends LitElement {
     `;
   }
 
-  static styles = editorStyles;
+  static styles = [
+    editorStyles,
+    css`
+      .end {
+        height: 900px;
+        margin-top: -900px;
+        visibility: hidden;
+        pointer-events: none;
+      }
+    `,
+  ];
 }
 
 define('luxframe-picker', LuxFramePicker);

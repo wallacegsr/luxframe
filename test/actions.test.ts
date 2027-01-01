@@ -295,10 +295,13 @@ describe('what an action does', () => {
     expect(push).toHaveBeenCalledWith(null, '', '/lovelace/cameras');
     expect(moved).toHaveBeenCalledOnce();
 
-    const open = vi.spyOn(window, 'open').mockReturnValue(null);
+    // What's opened can't reach back into the dashboard.
+    const site = { opener: window } as unknown as Window;
+    const open = vi.spyOn(window, 'open').mockReturnValue(site);
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     await done({ action: 'url', url_path: 'https://example.com/' });
     expect(open).toHaveBeenCalledExactlyOnceWith('https://example.com/');
+    expect(site.opener).toBeNull();
     const { told } = await done({ action: 'url', url_path: 'javascript:alert(1)' });
     expect(open).toHaveBeenCalledOnce();
     expect(names(told)).toEqual(['toast']);

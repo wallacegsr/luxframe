@@ -1,6 +1,7 @@
 import { html, nothing } from 'lit';
 import { calendarColor, calendarsOf, ownColor } from '../data';
-import { domainOf, resolve } from '../entity';
+import { resolve } from '../entity';
+import { allOf } from '../house';
 import { t, tn } from '../i18n';
 import { icon } from '../icons';
 import type { CalendarRef, CalendarTileConfig, HomeAssistant } from '../types';
@@ -20,7 +21,7 @@ export function calendarRows(hass: HomeAssistant | undefined, tile: CalendarTile
   const days = Number(tile.days) || 7;
   const shown = calendarsOf(hass, refs);
   const usual = calendarsOf(hass);
-  const every = Object.keys(hass?.states ?? {}).filter((id) => domainOf(id) === 'calendar').sort();
+  const every = allOf(hass, 'calendar').map((s) => s.entity_id).sort();
   /** One more, where it was if they're as they come, or else last. */
   const add = (id: string): string[] => {
     const inOrder = usual.filter((one) => one === id || shown.includes(one));

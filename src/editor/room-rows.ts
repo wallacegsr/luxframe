@@ -1,6 +1,7 @@
 import { html, nothing } from 'lit';
 import { findArea } from '../data';
 import { domainOf, resolve } from '../entity';
+import { inOrder } from '../house';
 import { msg, t } from '../i18n';
 import { icon } from '../icons';
 import { SLEEP_FROM, SLEEP_TO, clockTime, plays, roomDevices, roomKind, type Role } from '../rooms/devices';
@@ -33,13 +34,13 @@ export function choices(hass: HomeAssistant | undefined, could: (s: HassEntity) 
   const found = Object.values(hass?.states ?? {})
     .filter(could)
     .map((s) => ({ value: s.entity_id, label: resolve(hass, s.entity_id).name }))
-    .sort((a, b) => a.label.localeCompare(b.label));
+    .sort((a, b) => inOrder(a.label, b.label));
   return set && !found.some((c) => c.value === set) ? [{ value: set, label: resolve(hass, set).name }, ...found] : found;
 }
 
 /** The area something's in, or none. */
 export function areaRow(hass: HomeAssistant | undefined, chosen: string | undefined, set: (area?: string) => void) {
-  const areas = Object.values(hass?.areas ?? {}).sort((a, b) => a.name.localeCompare(b.name));
+  const areas = Object.values(hass?.areas ?? {}).sort((a, b) => inOrder(a.name, b.name));
   const area = chosen ? findArea(hass, chosen) : undefined;
   return selectRow(
     t('Area'),

@@ -1,6 +1,6 @@
 import { css, html, nothing } from 'lit';
 import { calendarColor, ownColor, type CalendarEvent, type Forecast } from '../data';
-import { locale, t, tn } from '../i18n';
+import { t, tn } from '../i18n';
 import { icon } from '../icons';
 import type { DotCard } from '../nothing/card';
 import { figure, lettering, skyPicture } from '../nothing/dots';
@@ -33,7 +33,7 @@ const degrees = (n: number | undefined): string => (n === undefined ? '' : `${Ma
 
 /** A date's parts as they're said where Home Assistant is: "Fri", "1" and "Jan". */
 function partsOf(hass: HomeAssistant | undefined, date: Date) {
-  const say = (options: Intl.DateTimeFormatOptions) => date.toLocaleDateString(locale(hass), options).replace(/\.$/, '');
+  const say = (options: Intl.DateTimeFormatOptions) => formatDate(hass, date, options).replace(/\.$/, '');
   return { weekday: say({ weekday: 'short' }), number: String(date.getDate()), month: say({ month: 'short' }) };
 }
 

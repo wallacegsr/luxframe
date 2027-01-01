@@ -3,8 +3,8 @@ import '../chart';
 import { define } from '../define';
 import { changedAgo, stateLabel, withUnit } from '../entity';
 import { fetchChanges, fetchSeries, formatNumber, isNumeric, type Change, type Point } from '../history';
-import { decimal, locale, lower, msg, t } from '../i18n';
-import { formatClock } from '../time';
+import { decimal, lower, msg, t } from '../i18n';
+import { formatClock, formatDate } from '../time';
 import type { HassEntity, HomeAssistant } from '../types';
 import { detailStyles } from './styles';
 
@@ -99,7 +99,6 @@ export class LuxFrameSensorDetail extends LitElement {
     const changes = [...(this._changes ?? [])].reverse().slice(0, 50);
     if (!this._changes) return html`<div class="panel glass muted empty">${t('Loading…')}</div>`;
     if (!changes.length) return html`<div class="panel glass muted empty">${t('No changes in this time')}</div>`;
-    const lang = locale(this.hass);
     return html`<ol class="panel glass changes" data-no-swipe>
       ${changes.map((c, i) => {
         const until = i === 0 ? Date.now() : changes[i - 1].t;
@@ -108,7 +107,7 @@ export class LuxFrameSensorDetail extends LitElement {
         const when = new Date(c.t);
         return html`<li>
           <span class="state">${stateLabel(this.hass, { ...s, state: c.state })}</span>
-          <span class="muted">${when.toLocaleDateString(lang, { weekday: 'short' })} ${formatClock(this.hass, when)}</span>
+          <span class="muted">${formatDate(this.hass, when, { weekday: 'short' })} ${formatClock(this.hass, when)}</span>
           <span class="muted lasted">${i === 0 ? lower(t('Now')) : lasted}</span>
         </li>`;
       })}

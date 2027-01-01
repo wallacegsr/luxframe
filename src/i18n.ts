@@ -1,5 +1,6 @@
 import { KEYS, LANGUAGES } from 'virtual:luxframe-languages';
 import { html, type TemplateResult } from 'lit';
+import { numberFormat } from './formats';
 import type { HomeAssistant } from './types';
 
 // LuxFrame's own words in Home Assistant's language. The English is written
@@ -75,7 +76,7 @@ export const locale = (hass?: HomeAssistant): string | undefined => chosen ?? ha
 
 /** A number with at most `digits` decimals, after a comma where that's how it's written. */
 export const decimal = (n: number, digits = 1): string =>
-  n.toLocaleString(locale(), { maximumFractionDigits: digits, useGrouping: false });
+  numberFormat(locale(), { maximumFractionDigits: digits, useGrouping: false }).format(n);
 
 /** "a, b or c". */
 export function either(list: string[]): string {
