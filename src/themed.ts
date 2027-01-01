@@ -13,6 +13,37 @@ function inPopup(host: Element): boolean {
   return false;
 }
 
+/** The size a card has to lay itself out in: in pixels of its own, `zoom` times as large as the page's. */
+export interface Room {
+  w: number;
+  h: number;
+  /** The screen's own pixels to each. */
+  dense: number;
+  zoom: number;
+}
+
+/** Smaller than this, nothing could be read or tapped; larger, and it's only larger. */
+const SMALLEST = 0.5;
+const LARGEST = 1.3;
+
+/**
+ * Room for what needs at least so much of it, `scale` times its size: where a
+ * card is smaller than that, everything on it is, rather than left out. With
+ * a good deal of room to spare, as on a large screen, it's all somewhat larger.
+ */
+export function roomFor(box: ThemedCard['box'], scale: number, least: (w: number, h: number) => [width: number, height: number]): Room {
+  const [w, h, dense = 1] = box ?? [384, 312, 1];
+  const [wide, high] = least(w, h);
+  const fits = Math.min(w / wide, h / high);
+  const grown = Math.min(LARGEST, Math.max(1, Math.floor((fits / 1.2) * 20) / 20));
+  const zoom = Math.round(Math.max(SMALLEST, Math.min(scale * grown, fits)) * 1000) / 1000;
+  return { w: w / zoom, h: h / zoom, dense: dense * zoom, zoom };
+}
+
+/** Type as large as each of these can be across this many pixels, and no larger than `most`. */
+export const typeFor = (words: string[], room: number, most: number): number =>
+  Math.round(Math.min(most, Math.max(12, room / (Math.max(1, ...words.map((word) => word.length)) * 0.57))) * 2) / 2;
+
 /** A tile that a theme draws in a way of its own, and how large it is, which that goes by. */
 export class ThemedCard implements ReactiveController {
   /** How large the card is, in pixels, and how many of the screen's own there are to each, once that's known. */

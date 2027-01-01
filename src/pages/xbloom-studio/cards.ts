@@ -1,29 +1,32 @@
 import { css, html, nothing, type TemplateResult } from 'lit';
-import { act } from '../../act';
 import '../../confirm-button';
 import { define } from '../../define';
 import '../../fit';
 import { formatNumber } from '../../history';
-import { locale, msg, t } from '../../i18n';
+import { msg, t } from '../../i18n';
 import { icon } from '../../icons';
+import { DotCard } from '../../nothing/card';
+import { dotCards } from '../../nothing/xbloom';
+import { phaseAt, sunTimes } from '../../sky';
+import { Story } from '../../story/card';
+import { storyCards } from '../../story/xbloom';
 import { controls, sectionLabel } from '../../theme';
 import type { HassEntity, XBloomCardName } from '../../types';
+import { brewNow, onBrew } from './brewlog';
+import './drawn';
 import './graph';
+import { STAGES, STAGE_NAMES, StudioNow, type DrawnCards } from './now';
 import {
   BACK,
   BUSY,
   CHEVRON,
   DOTS,
   PATTERN_ICONS,
-  StudioBase,
   UNUSABLE,
   clock,
   grindOf,
-  hasBypass,
-  humanize,
   metricTiles,
   pourTimeline,
-  pourTotal,
   ratioOf,
   recipeArt,
   studioStyles,
@@ -47,7 +50,8 @@ import {
  * Manual tab: `grinder`, `pour` and `scale`, run on their own.
  *
  * The contents shrink to fit the card (`fit: shrink`) or scroll (`scroll`),
- * drawn at most `scale` times their normal size.
+ * drawn at most `scale` times their normal size. In Storybook and Nothing,
+ * each theme draws them in a way of its own from the same things (now.ts).
  */
 
 /** What each card is called, in the editor. */
@@ -62,28 +66,6 @@ export const CARD_NAMES: Record<XBloomCardName, string> = {
   scale: msg('Scale'),
 };
 
-/** Why the recipe isn't ready, from Recipe Ready's `reason`. */
-const NOT_READY: Record<string, string> = {
-  no_recipe: msg('Pick a recipe to brew.'),
-  no_bag: msg('Pick the bag of coffee you’re brewing.'),
-  brewing: msg('The machine is busy.'),
-  machine_not_found: msg('The machine is out of range.'),
-};
-
-/** Why Coffee Lab suggests a cup, from Today's cup's `reasons`. */
-const REASONS: Record<string, string> = {
-  liked: msg('you liked it'),
-  not_yesterday: msg('not the coffee you had last'),
-  use_soon: msg('best used soon'),
-  past_best: msg('past its best'),
-  open_next: msg('time to open it'),
-  rated_again: msg('you said to keep this recipe with it'),
-  brewed_with_bag: msg('you’ve brewed it this way before'),
-  like_this_coffee: msg('it suits coffee like this'),
-  community: msg('a community recipe'),
-  last_cup: msg('the last cup of this bag'),
-};
-
 /** What the steppers under the recipe's numbers are called. */
 const ADJUST: Record<string, string> = {
   'number.brew_dose': msg('Dose'),
@@ -91,46 +73,81 @@ const ADJUST: Record<string, string> = {
   'number.brew_grind_size': msg('Grind'),
 };
 
-const STAGES = ['beans', 'grind', 'pour', 'enjoy'] as const;
-const STAGE_NAMES = { beans: msg('Beans'), grind: msg('Grind|verb'), pour: msg('Pour|verb'), enjoy: msg('Enjoy') };
 const RING = 2 * Math.PI * 54;
 
-export class LuxFrameXBloomCard extends StudioBase {
+export class LuxFrameXBloomCard extends StudioNow {
   static properties = {
-    ...StudioBase.properties,
-    card: { reflect: true },
+    ...StudioNow.properties,
     fit: {},
-    scale: { type: Number },
-    beansLoaded: { attribute: false },
-    glow: { type: Boolean },
-    _picking: { state: true },
-    _adjusting: { state: true },
   };
 
-  declare card: XBloomCardName;
   declare fit: 'shrink' | 'scroll';
-  declare scale: number;
-  /** An entity that's on once beans are in; Start brew waits for it. */
-  declare beansLoaded?: string;
-  /** The Start brew card glows while it's ready. */
-  declare glow: boolean;
 
-  /** The recipe list is open over the picked recipe. */
-  declare _picking: boolean;
-  /** The number whose stepper is open under the recipe's numbers. */
-  declare _adjusting?: string;
+  private _story = new Story(this);
+  private _dots = new DotCard(this);
+  private _offBrew?: () => void;
+  private _tick?: number;
 
   constructor() {
     super();
-    this.card = 'machine';
     this.fit = 'shrink';
-    this.scale = 1;
-    this.glow = true;
-    this._picking = false;
+  }
+
+  connectedCallback(): void {
+    super.connectedCallback();
+    // The glass has a graph that sees to this for itself.
+    const draw = () => void (this.card === 'graph' && this._theme && this.requestUpdate());
+    this._offBrew = onBrew(draw);
+    // The time runs on between the scale's reports.
+    this._tick = window.setInterval(() => {
+      const brew = brewNow();
+      if (brew && brew.end === undefined) draw();
+    }, 1000);
+  }
+
+  disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this._offBrew?.();
+    window.clearInterval(this._tick);
+  }
+
+  /** The theme's own cards, where it has them. */
+  private get _theme(): DrawnCards | undefined {
+    if (this._dots.on) return dotCards(this._dots);
+    if (!this._story.on) return undefined;
+    // Out of doors it's as light as it is out there.
+    const phase = phaseAt(Date.now(), sunTimes(this.hass));
+    return storyCards(this._story, phase === 'night' ? 'dark' : phase);
+  }
+
+  private _drawn(draw: DrawnCards, status: string): unknown {
+    const m = this._now(status);
+    switch (this.card) {
+      case 'recipe':
+        return draw.recipe(m, this._recipeNow(status));
+      case 'graph':
+        return draw.graph(m, this._graphNow());
+      case 'brew':
+        return draw.brew(m, this._startNow(status));
+      case 'today':
+        return draw.today(m, this._todayNow(status));
+      case 'grinder':
+      case 'pour':
+      case 'scale':
+        // By themselves they've no screen of the machine's to go back from.
+        return draw[this.card]({ ...m, home: undefined });
+      default: {
+        // On a screen of its own, the machine is that.
+        const screen = m.busy ? undefined : ({ grinder: 'grinder', brewer: 'pour', scale: 'scale' } as const)[m.module];
+        return draw[screen ?? 'machine'](m);
+      }
+    }
   }
 
   protected render() {
-    const status = this._state('sensor.brew_status')?.state ?? 'unknown';
+    const status = this._status;
+    const theme = this._theme;
+    if (theme) return html`<luxframe-xbloom-drawn .content=${this._drawn(theme, status)}></luxframe-xbloom-drawn>`;
     const fitted = (body: unknown, className = '', center = false) => html`
       <section class="panel glass ${className}">
         <luxframe-fit .mode=${this.fit === 'scroll' ? 'scroll' : 'shrink'} .size=${this.scale} ?center=${center}>
@@ -198,7 +215,7 @@ export class LuxFrameXBloomCard extends StudioBase {
 
   private _manualScale(status: string) {
     const busy = BUSY.includes(status);
-    const module = this._usable('sensor.current_module')?.state ?? 'home';
+    const module = this._module;
     const w = Number(this._usable('sensor.scale_weight')?.state);
     return html`
       <div class="hero">
@@ -218,7 +235,7 @@ export class LuxFrameXBloomCard extends StudioBase {
   // ── What the machine is doing ──────────────────────────────────────────
 
   private _hero(status: string): TemplateResult {
-    const module = this._usable('sensor.current_module')?.state ?? 'home';
+    const module = this._module;
     if (!BUSY.includes(status)) {
       if (module === 'grinder') return this._grinder();
       if (module === 'brewer') return this._brewer();
@@ -230,13 +247,10 @@ export class LuxFrameXBloomCard extends StudioBase {
     const pour = this._usable('sensor.current_pour');
     const total = Number(pour?.attributes.total_pours ?? recipe?.attributes.total_pours ?? 0);
     const time = this._usable('sensor.brew_time');
-    const word = busy
-      ? paused ? t('Paused') : status === 'grinding' ? t('Grinding') : t('Brewing')
-      : status === 'done' ? t('Enjoy') : t('Ready');
     const picked = this._state('select.recipe');
     const target = busy && picked && !UNUSABLE.includes(picked.state) ? this._target(picked.attributes as Recipe) : 0;
     return html`
-      ${this._ring(word, target, busy ? recipe?.state : status === 'done' ? this._usable('sensor.last_recipe_card')?.state : undefined)}
+      ${this._ring(this._word(status), target, busy ? recipe?.state : status === 'done' ? this._usable('sensor.last_recipe_card')?.state : undefined)}
       ${this._stages(status)}
       ${!busy && this._rating() !== nothing ? html`<div class="rating">${this._rating()}</div>` : nothing}
       ${busy
@@ -263,11 +277,6 @@ export class LuxFrameXBloomCard extends StudioBase {
     `;
   }
 
-  /** The water a recipe pours, bypass and all: what the scale fills toward. */
-  private _target(r: Recipe): number {
-    return pourTotal(r) + (hasBypass(r) ? Number(r.bypass_volume_ml) : 0);
-  }
-
   /** The scale in a ring, filling toward `target` grams when there is one. */
   private _ring(word: string, target: number, below?: string) {
     const w = Number(this._usable('sensor.scale_weight')?.state);
@@ -290,13 +299,7 @@ export class LuxFrameXBloomCard extends StudioBase {
 
   /** Beans, grind, pour, enjoy: where a brew is. */
   private _stages(status: string) {
-    const ready = this._state('binary_sensor.recipe_ready');
-    const at =
-      status === 'grinding' ? 1
-      : status === 'brewing' ? 2
-      : status === 'done' ? 3
-      : ready?.state === 'on' || ready?.attributes.preparing ? 0
-      : -1;
+    const at = this._stageAt(status);
     return html`<ol class="stages">
       ${STAGES.map(
         (s, i) => html`<li class=${i === at ? 'active' : i < at ? 'done' : ''} aria-current=${i === at ? 'step' : 'false'}>
@@ -380,48 +383,20 @@ export class LuxFrameXBloomCard extends StudioBase {
     `;
   }
 
-  /**
-   * Coffee Lab's suggestion: the bag, the recipe and dose, and why. It's
-   * offered once a day, from the usual time until the day's first coffee.
-   */
+  /** Coffee Lab's suggestion, or why there isn't one. */
   private _today(status: string) {
-    const cup = this._state('sensor.coffee_lab_todays_cup');
+    const { note, bag, recipe, why, keys } = this._todayNow(status);
     const head = html`<h2>${t('Today’s cup')}</h2>`;
-    if (!cup) {
-      return html`${head}<p class="note">${t('Coffee Lab suggests a cup a day here. Turn it on in xBloom Studio’s options.')}</p>`;
-    }
-    const { bag, recipe, dose_g, reasons, due, shows_from } = cup.attributes;
-    if (cup.state === 'unavailable') return html`${head}<p class="note">${t('Today’s cup isn’t available right now.')}</p>`;
-    if (!bag) return html`${head}<p class="note">${t('Nothing to suggest yet. Add a bag of coffee in Coffee Lab.')}</p>`;
-    if (!due) {
-      const from = shows_from ? new Date(shows_from) : undefined;
-      return html`${head}<p class="note">${from && from.getTime() > Date.now()
-        ? t('The next suggestion shows from {time}.', { time: from.toLocaleTimeString(locale(this.hass), { hour: 'numeric', minute: '2-digit' }) })
-        : t('That’s it for today. The next suggestion shows tomorrow.')}</p>`;
-    }
-    const why = ((reasons ?? []) as string[]).flatMap((r) => (REASONS[r] ? [t(REASONS[r])] : [])).join(', ');
-    const dose = Number(dose_g);
-    const busy = BUSY.includes(status);
-    // Before 5.7, Another cup moved to the next suggestion; since, it hides the card for the day.
-    const next = this.entities['button.coffee_lab_suggest_another'] ? 'button.coffee_lab_suggest_another' : 'button.coffee_lab_another_cup';
-    const button = (key: string, label: string, className: string) =>
-      this.entities[key]
-        ? html`<button class=${className} ?disabled=${busy || this._state(key)?.state === 'unavailable'}
-            @click=${() => this._press(key)}>${label}</button>`
-        : nothing;
+    if (note) return html`${head}<p class="note">${note}</p>`;
     return html`
       ${head}
       <div class="cup">
         <strong>${bag}</strong>
-        ${recipe
-          ? html`<span>${recipe}${Number.isFinite(dose) && dose > 0 ? ` · ${formatNumber(this.hass, dose, '0.1')} g` : ''}</span>`
-          : nothing}
-        ${why ? html`<span class="muted">${why.charAt(0).toUpperCase() + why.slice(1)}.</span>` : nothing}
+        ${recipe ? html`<span>${recipe}</span>` : nothing}
+        ${why ? html`<span class="muted">${why}</span>` : nothing}
       </div>
       <div class="actions today">
-        ${button('button.coffee_lab_use_todays_cup', t('Use today’s cup'), 'pill on')}
-        ${button(next, t('Suggest another'), 'pill glass')}
-        ${next === 'button.coffee_lab_suggest_another' ? button('button.coffee_lab_another_cup', t('Hide for today'), 'quiet') : nothing}
+        ${keys.map(({ does, label, press }) => html`<button class=${{ use: 'pill on', another: 'pill glass', hide: 'quiet' }[does]} ?disabled=${!press} @click=${() => press?.()}>${label}</button>`)}
       </div>
     `;
   }
@@ -470,11 +445,7 @@ export class LuxFrameXBloomCard extends StudioBase {
               ${options.map(
                 (o) => html`<li>
                   <button role="radio" aria-checked=${o === chosen} class=${o === chosen ? 'chosen' : ''}
-                    @click=${() => {
-                      this._picking = false;
-                      this._adjusting = undefined;
-                      if (o !== chosen) this._choose(recipe, o);
-                    }}>
+                    @click=${() => this._pick(o)}>
                     <span>${o}</span>${o === chosen ? icon('check', 22) : nothing}
                   </button>
                 </li>`,
@@ -534,66 +505,30 @@ export class LuxFrameXBloomCard extends StudioBase {
     `;
   }
 
-  /**
-   * The beans entity, if one's set: on, off, or undefined when there's none
-   * to wait for. One that's missing or unavailable doesn't hold up a brew.
-   */
-  private _beansIn(): boolean | undefined {
-    const state = this.beansLoaded ? this.hass?.states[this.beansLoaded]?.state : undefined;
-    if (!state || UNUSABLE.includes(state)) return undefined;
-    return state === 'on';
-  }
-
-  /** The recipe's ready, the beans are in (if that's tracked), and nothing's brewing. */
-  private _canStart(status: string): boolean {
-    return this._state('binary_sensor.recipe_ready')?.state === 'on' && this._beansIn() !== false && !BUSY.includes(status);
-  }
-
   private _start(status: string) {
-    const ready = this._state('binary_sensor.recipe_ready');
-    const isReady = ready?.state === 'on';
     const busy = BUSY.includes(status);
     const beans = this._beansIn();
     // The one thing left before a brew: the row above the button says so, not a note under it.
-    const load = isReady && beans === false && !busy;
-    let note: string;
-    if (busy) note = t('Brewing now.');
-    else if (load) note = '';
-    else if (isReady) note = t('Ready to brew.');
-    else if (ready?.attributes.preparing) note = t('Getting the recipe ready…');
-    else {
-      const reason = ready?.attributes.reason as string | null | undefined;
-      note = !reason
-        ? t('Pick a recipe to brew.')
-        : NOT_READY[reason]
-          ? t(NOT_READY[reason])
-          : t('The recipe isn’t ready ({reason}).', { reason: humanize(reason) });
-    }
+    const load = this._needsBeans(status);
     const picked = this._usable('select.recipe');
-    // Beans to grind, or grounds when the grinder's left out.
-    const what = this._state('switch.use_grinder')?.state === 'off' ? t('Grounds loaded') : t('Beans loaded');
-    // A helper can be switched from here; a sensor only shows.
-    const domain = (this.beansLoaded ?? '').split('.')[0];
-    const settable = domain === 'input_boolean' || domain === 'switch';
+    const what = this._loads;
+    const toggle = this._toggleBeans();
     return html`
       ${beans === undefined
         ? nothing
         : html`<div class="opt loaded ${load ? 'needed' : ''}">
             <span class="label">${what}</span>
-            <button class="switch" role="switch" aria-checked=${beans} aria-label=${what} ?disabled=${!settable || busy}
-              @click=${() => act(this.hass, domain, beans ? 'turn_off' : 'turn_on', { entity_id: this.beansLoaded })}></button>
+            <button class="switch" role="switch" aria-checked=${beans} aria-label=${what} ?disabled=${!toggle || busy}
+              @click=${() => toggle?.()}></button>
           </div>`}
       <div class="start">
         <button class="pill on start-brew" ?disabled=${!this._canStart(status)} @click=${() => this._press('button.start_brew')}>
           ${icon('play', 22)} ${t('Start brew')}
         </button>
         <div class="start-foot">
-          <p class="muted" aria-live="polite">${note}</p>
+          <p class="muted" aria-live="polite">${this._startNote(status)}</p>
           ${picked && !busy && this.entities['button.cancel_preparation']
-            ? html`<button class="quiet" @click=${() => {
-                this._adjusting = undefined;
-                this._press('button.cancel_preparation');
-              }}>${t('Clear recipe')}</button>`
+            ? html`<button class="quiet" @click=${() => this._clearRecipe()}>${t('Clear recipe')}</button>`
             : nothing}
         </div>
       </div>
@@ -607,6 +542,10 @@ export class LuxFrameXBloomCard extends StudioBase {
     css`
       :host {
         display: block;
+        height: 100%;
+      }
+
+      luxframe-xbloom-drawn {
         height: 100%;
       }
 

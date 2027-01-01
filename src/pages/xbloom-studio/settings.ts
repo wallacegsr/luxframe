@@ -4,6 +4,7 @@ import { define } from '../../define';
 import { msg, t } from '../../i18n';
 import { icon } from '../../icons';
 import { controls, sectionLabel } from '../../theme';
+import { FormLook, formStyles } from './drawn';
 import { BUSY, CHEVRON, StudioBase, isTea, studioStyles, xbDo, type Recipe } from './shared';
 
 /**
@@ -54,6 +55,7 @@ export class LuxFrameXBloomSettings extends StudioBase {
 
   constructor() {
     super();
+    new FormLook(this);
     this._slot = 'A';
   }
 
@@ -251,6 +253,7 @@ export class LuxFrameXBloomSettings extends StudioBase {
     controls,
     sectionLabel,
     studioStyles,
+    formStyles,
     css`
       .sub {
         display: block;

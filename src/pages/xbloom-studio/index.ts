@@ -1,5 +1,6 @@
 import { css, html, nothing, type PropertyValues } from 'lit';
 import { act } from '../../act';
+import { CardThemeWatch } from '../../card-theme';
 import { define } from '../../define';
 import { msg, t } from '../../i18n';
 import { icon } from '../../icons';
@@ -112,6 +113,7 @@ export class LuxFrameXBloomStudio extends StudioBase {
   /** The connection chip's popover is open. */
   declare _link: boolean;
 
+  private _theme = new CardThemeWatch(this);
   private _portrait = window.matchMedia('(orientation: portrait)');
   private _onRotate = () => this.requestUpdate();
 
@@ -269,7 +271,7 @@ export class LuxFrameXBloomStudio extends StudioBase {
         const t = tile as unknown as CardTile;
         return html`<luxframe-xbloom-card .hass=${this.hass} .entities=${this.entities} card=${t.card}
           .fit=${t.fit ?? 'shrink'} .scale=${this._scale} .beansLoaded=${this.config?.beans_loaded}
-          ?glow=${this.config?.glow !== false}></luxframe-xbloom-card>`;
+          ?glow=${this.config?.glow !== false} .machineColor=${this.config?.machine_color}></luxframe-xbloom-card>`;
       }}
       .labeler=${(tile: GridTileConfig) => t(CARD_NAMES[(tile as unknown as CardTile).card] ?? 'Card')}
       @luxframe-tiles-change=${(e: CustomEvent<{ tiles: unknown[] }>) => {
@@ -332,18 +334,21 @@ export class LuxFrameXBloomStudio extends StudioBase {
     return html`<div class="sheet glass" role="dialog" aria-label=${t(CARD_NAMES[card.card])}>
       <div class="sheet-head"><h3>${t(CARD_NAMES[card.card])}</h3><button class="round small" aria-label=${t('Close')} @click=${close}>✕</button></div>
       <p class="muted">${t('Drag a card to move it, or its corner to resize it.')}</p>
-      <h4>${t('When it doesn’t fit')}</h4>
-      <div class="chips wrap" role="radiogroup" aria-label=${t('When it doesn’t fit')}>
-        ${(
-          [
-            ['shrink', t('Shrink to fit')],
-            ['scroll', t('Scroll')],
-          ] as const
-        ).map(
-          ([v, label]) => html`<button class="chip ${fit === v ? 'on' : ''}" role="radio" aria-checked=${fit === v}
-            @click=${() => set({ fit: v })}>${label}</button>`,
-        )}
-      </div>
+      ${this._theme.drawn
+        ? // Storybook and Nothing lay a card out to its size, so it always fits.
+          nothing
+        : html`<h4>${t('When it doesn’t fit')}</h4>
+            <div class="chips wrap" role="radiogroup" aria-label=${t('When it doesn’t fit')}>
+              ${(
+                [
+                  ['shrink', t('Shrink to fit')],
+                  ['scroll', t('Scroll')],
+                ] as const
+              ).map(
+                ([v, label]) => html`<button class="chip ${fit === v ? 'on' : ''}" role="radio" aria-checked=${fit === v}
+                  @click=${() => set({ fit: v })}>${label}</button>`,
+              )}
+            </div>`}
       <div class="sheet-foot">
         <button class="chip" @click=${() => {
           this._setCards(tab, cards.filter((_, i) => i !== sheet.index));

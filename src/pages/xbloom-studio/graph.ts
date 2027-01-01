@@ -17,11 +17,11 @@ import { clock } from './shared';
  */
 
 /** The shortest span the graph shows, so the first seconds aren't stretched across it. */
-const MIN_SPAN_S = 30;
+export const MIN_SPAN_S = 30;
 /** Flow is the weight gained over this long, which smooths the scale's steps. */
 const FLOW_WINDOW_MS = 3000;
 
-interface Point {
+export interface Point {
   /** Seconds since the brew began. */
   s: number;
   w: number;
@@ -31,7 +31,8 @@ interface Point {
   back?: boolean;
 }
 
-function points(brew: Brew, gaps: Gap[]): Point[] {
+/** A brew's weight and flow, its readings through a gap left out. */
+export function points(brew: Brew, gaps: Gap[]): Point[] {
   const out: Point[] = [];
   // Through a gap the last weight only looks held.
   const samples = brew.samples.filter((p) => !gaps.some((g) => p.t > g.from && p.t < g.to));

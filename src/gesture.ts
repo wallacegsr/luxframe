@@ -91,21 +91,32 @@ export class Hold {
   }
 }
 
+/** How far a mouse goes before it's dragging, rather than clicking what's under it. */
+const DRAG_PX = 4;
+
 /**
  * Scrolls a row sideways as a mouse drags it. A finger or a trackpad does that
- * by itself; with only a mouse there'd be no getting to the end of it.
+ * by itself; with only a mouse there'd be no getting to the end of it. What's
+ * in the row can still be clicked: only once it's dragged is the click lost.
  */
 export function dragAlong(e: PointerEvent): void {
   const row = e.currentTarget as HTMLElement;
   if (e.pointerType !== 'mouse' || e.button !== 0 || row.scrollWidth <= row.clientWidth) return;
   const from = row.scrollLeft + e.clientX;
-  const move = (to: PointerEvent) => void (row.scrollLeft = from - to.clientX);
+  let dragging = false;
+  const move = (to: PointerEvent) => {
+    // Let go of somewhere else, before it was this row's to hear about.
+    if (!dragging && !to.buttons) return end();
+    if (!dragging && Math.abs(to.clientX - e.clientX) < DRAG_PX) return;
+    if (!dragging) row.setPointerCapture(e.pointerId);
+    dragging = true;
+    row.scrollLeft = from - to.clientX;
+  };
   const end = () => {
     row.removeEventListener('pointermove', move);
     row.removeEventListener('pointerup', end);
     row.removeEventListener('pointercancel', end);
   };
-  row.setPointerCapture(e.pointerId);
   row.addEventListener('pointermove', move);
   row.addEventListener('pointerup', end);
   row.addEventListener('pointercancel', end);

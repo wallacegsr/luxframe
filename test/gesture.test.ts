@@ -123,9 +123,14 @@ test('a mouse drags a row that runs past its edge, and a finger leaves that to t
   row.setPointerCapture = vi.fn();
   row.addEventListener('pointerdown', dragAlong);
   const go = (type: string, clientX: number, pointerType = 'mouse') =>
-    row.dispatchEvent(new PointerEvent(type, { clientX, pointerType, button: 0, pointerId: 1 }));
+    row.dispatchEvent(new PointerEvent(type, { clientX, pointerType, button: 0, buttons: type === 'pointerup' ? 0 : 1, pointerId: 1 }));
   go('pointerdown', 300);
+  // Not yet: what's under it may be a button, which would lose its click.
+  go('pointermove', 298);
+  expect(row.setPointerCapture).not.toHaveBeenCalled();
+  expect(row.scrollLeft).toBe(0);
   go('pointermove', 220);
+  expect(row.setPointerCapture).toHaveBeenCalledOnce();
   expect(row.scrollLeft).toBe(80);
   go('pointerup', 220);
   go('pointermove', 100);

@@ -234,7 +234,7 @@ export interface Metric {
 export function metricTiles(cells: Metric[]) {
   return html`<div class="metrics">
     ${cells.map(({ label, value, onClick, on }) => {
-      const body = html`<span class="value">${value}</span><span class="label">${label}</span>`;
+      const body = html`<span class="value ${typeof value === 'string' && value.length > 5 ? 'long' : ''}">${value}</span><span class="label">${label}</span>`;
       return onClick
         ? html`<button class="metric ${on ? 'on' : ''}" aria-expanded=${Boolean(on)} aria-label=${t('Change {what}', { what: lower(label) })}
             @click=${onClick}>${body}</button>`
@@ -790,6 +790,21 @@ export const studioStyles = css`
     font-size: 28px;
     line-height: 1.1;
     white-space: nowrap;
+  }
+
+  /* A ratio of 1:15.5 is wider than a narrow tile, so there it's smaller. */
+  .metrics {
+    container-type: inline-size;
+  }
+
+  .metric .value.long {
+    line-height: 30.8px;
+  }
+
+  @container (max-width: 480px) {
+    .metric .value.long {
+      font-size: 23px;
+    }
   }
 
   .metric .label {

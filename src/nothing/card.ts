@@ -94,15 +94,19 @@ export class DotCard extends ThemedCard {
     super(host, 'nothing', always);
   }
 
+  /** How many times its size everything is drawn, which leaves that much less room for it. */
+  zoom = 1;
+
   /** What there's room for; as on a tablet, until it's been measured. */
   get size(): Measures {
-    return measure(...(this.box ?? [285, 202, 1]));
+    const [w, h, dense] = this.box ?? [285, 202, 1];
+    return measure(w / this.zoom, h / this.zoom, dense * this.zoom);
   }
 
   /** What a card's style needs to know of its size. */
   get style(): string {
     const { pad, badge, key, small, side } = this.size;
-    return `--pad: ${pad}px; --badge: ${badge}px; --key: ${key}px; --small: ${small}px; --side: ${side}px`;
+    return `${this.zoom === 1 ? '' : `zoom: ${this.zoom}; --zoom: ${this.zoom}; `}--pad: ${pad}px; --badge: ${badge}px; --key: ${key}px; --small: ${small}px; --side: ${side}px`;
   }
 
   /** The whole tile, a tap anywhere on it that isn't on something of its own doing `open`. */

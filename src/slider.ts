@@ -1,11 +1,15 @@
 import { LitElement, css, html, nothing } from 'lit';
 import { define } from './define';
+import { alongDial } from './nothing/gauges';
 
 /**
  * A large touch slider. Vertical, it's a tall glass pill that fills from the
  * bottom, like a dimmer. Horizontal, it's a track with a round thumb, used for
  * hue and white temperature. Horizontal and `filled`, it's a wide pill that
  * fills from the left, for volume and screen brightness.
+ *
+ * `over` a bar or a dial that something else draws, it has nothing of its own
+ * to see: only the dragging, the keys, and what a screen reader says.
  *
  * Fires `input` (detail: value) while dragging and `change` on release. Touch
  * and drag go straight to the value under the finger.
@@ -18,6 +22,7 @@ export class LuxFrameSlider extends LitElement {
     step: { type: Number },
     vertical: { type: Boolean, reflect: true },
     filled: { type: Boolean, reflect: true },
+    over: { reflect: true },
     disabled: { type: Boolean, reflect: true },
     label: {},
     valueText: { attribute: false },
@@ -29,6 +34,8 @@ export class LuxFrameSlider extends LitElement {
   declare step: number;
   declare vertical: boolean;
   declare filled: boolean;
+  /** What it lies over: a bar, which wants `vertical` too, or a dial, which it's turned round. */
+  declare over?: 'bar' | 'dial';
   declare disabled: boolean;
   declare label: string;
   /** What a screen reader says for the value, e.g. "71%". */
@@ -53,13 +60,19 @@ export class LuxFrameSlider extends LitElement {
     return Math.max(0, Math.min(1, (this.value - this.min) / span));
   }
 
-  private _valueAt(e: PointerEvent): number {
-    const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
-    const fraction = this.vertical
-      ? 1 - (e.clientY - rect.top) / rect.height
-      : (e.clientX - rect.left) / rect.width;
-    const raw = this.min + Math.max(0, Math.min(1, fraction)) * (this.max - this.min);
-    return Math.round(raw / this.step) * this.step;
+  /** How far along the finger is, 0 to 1; undefined where that can't be said. */
+  private _along(e: PointerEvent): number | undefined {
+    const { left, top, width, height } = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    if (this.over === 'dial') {
+      const along = alongDial(e.clientX - left - width / 2, e.clientY - top - height / 2, width / 2);
+      // Turned past an end, it stays there rather than starting again at the other.
+      return this._dragging && along !== undefined && Math.abs(along - this._fraction) > 0.5 ? undefined : along;
+    }
+    return Math.max(0, Math.min(1, this.vertical ? 1 - (e.clientY - top) / height : (e.clientX - left) / width));
+  }
+
+  private _valueAt(along: number): number {
+    return Math.round((this.min + along * (this.max - this.min)) / this.step) * this.step;
   }
 
   private _emit(type: 'input' | 'change', value: number): void {
@@ -69,13 +82,16 @@ export class LuxFrameSlider extends LitElement {
 
   private _down(e: PointerEvent): void {
     if (this.disabled || e.button !== 0) return;
+    const along = this._along(e);
+    if (along === undefined) return;
     this._dragging = true;
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-    this._emit('input', this._valueAt(e));
+    this._emit('input', this._valueAt(along));
   }
 
   private _move(e: PointerEvent): void {
-    if (this._dragging) this._emit('input', this._valueAt(e));
+    const along = this._dragging ? this._along(e) : undefined;
+    if (along !== undefined) this._emit('input', this._valueAt(along));
   }
 
   private _up(): void {
@@ -219,6 +235,18 @@ export class LuxFrameSlider extends LitElement {
       border-radius: var(--lf-radius-icon);
       background: var(--slider-track, var(--lf-surface));
       box-shadow: var(--lf-shadow);
+    }
+
+    :host([over]) .track {
+      border-radius: inherit;
+      background: none;
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+      box-shadow: none;
+    }
+
+    :host([over]) :is(.fill, .thumb) {
+      display: none;
     }
 
     .thumb {

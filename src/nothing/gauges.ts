@@ -112,6 +112,12 @@ export function face(hours: number, minutes: number, began: number | undefined) 
 const DIAL_FROM = -0.375;
 const DIAL_ROUND = 0.75;
 
+/** How far along a dial a finger is, `x` and `y` from its middle: at the nearer end in the opening, and undefined too near the middle to tell. */
+export function alongDial(x: number, y: number, radius: number): number | undefined {
+  if (Math.hypot(x, y) < radius * 0.3) return undefined;
+  return between(0, (Math.atan2(x, -y) / (2 * Math.PI) - DIAL_FROM) / DIAL_ROUND, 1);
+}
+
 /**
  * A dial's ticks, lit as far as it's set, with a longer one where it is now:
  * both 0 to 1, or undefined for neither.

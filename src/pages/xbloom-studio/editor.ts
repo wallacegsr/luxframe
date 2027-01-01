@@ -5,6 +5,7 @@ import { lower, t } from '../../i18n';
 import { icon } from '../../icons';
 import { controls, sectionLabel } from '../../theme';
 import type { HomeAssistant } from '../../types';
+import { FormLook, formStyles } from './drawn';
 import {
   BACK,
   CHEVRON,
@@ -105,6 +106,7 @@ export class LuxFrameXBloomEditor extends LitElement {
 
   constructor() {
     super();
+    new FormLook(this);
     this.copy = false;
     this._saving = false;
     this._draft = draftOf(undefined);
@@ -313,6 +315,7 @@ export class LuxFrameXBloomEditor extends LitElement {
     controls,
     sectionLabel,
     studioStyles,
+    formStyles,
     css`
       .water {
         display: flex;

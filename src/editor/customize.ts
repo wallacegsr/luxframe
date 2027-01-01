@@ -23,6 +23,7 @@ import type {
   HomeAssistant,
   QuickDockItem,
   LuxFrameConfig,
+  MachineColor,
   NightPageConfig,
   PageConfig,
   QuickPanelConfig,
@@ -47,6 +48,16 @@ const THEMES: Array<{ value: CardTheme; label: string }> = [
   { value: 'storybook', label: 'Storybook' },
   { value: 'nothing', label: 'Nothing' },
   { value: 'ha', label: 'Home Assistant' },
+];
+
+/** The colors an xBloom Studio comes in, for Storybook's drawing of it. */
+const MACHINES: Array<{ value: MachineColor; label: string }> = [
+  { value: 'white', label: msg('White') },
+  { value: 'black', label: msg('Black') },
+  { value: 'sage', label: msg('Sage') },
+  { value: 'sage-gold', label: msg('Sage and gold') },
+  { value: 'twilight', label: msg('White and black') },
+  { value: 'blue', label: msg('Blue') },
 ];
 
 const APPEARANCES: Array<{ value: ReturnType<typeof appearance>; label: string }> = [
@@ -450,6 +461,10 @@ export class LuxFrameCustomize extends LitElement {
         ${this._switch(t('Glow when ready'), page.glow !== false, (on) => set({ glow: on ? undefined : false }))}
         ${this._entityRow(t('Beans are in'), page.beans_loaded, ['input_boolean', 'switch', 'binary_sensor'],
           t('Not tracked'), (id) => set({ beans_loaded: id }))}
+        ${cardTheme(this.config!) === 'storybook'
+          ? this._select(t('Machine color'), labeled(MACHINES), MACHINES.find((one) => one.value === page.machine_color)?.value ?? 'white', (v) =>
+              set({ machine_color: v === 'white' ? undefined : (v as MachineColor) }))
+          : nothing}
       </div>
       <h3>${t('Brew and Manual cards')}</h3>
       <div class="group">

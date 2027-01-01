@@ -4,8 +4,12 @@ import { define } from '../../define';
 import { formatNumber } from '../../history';
 import { t, tn } from '../../i18n';
 import { icon } from '../../icons';
+import { dotRecipe } from '../../nothing/xbloom';
+import { storyRecipe } from '../../story/xbloom';
 import { controls, sectionLabel } from '../../theme';
+import { FormLook, formStyles } from './drawn';
 import './editor';
+import type { RecipeTile } from './now';
 import {
   BACK,
   BUSY,
@@ -92,6 +96,7 @@ export class LuxFrameXBloomRecipes extends StudioBase {
     imported: string[];
   };
 
+  private _look = new FormLook(this);
   private _messageTimer?: number;
 
   constructor() {
@@ -184,6 +189,7 @@ export class LuxFrameXBloomRecipes extends StudioBase {
     const tea = isTea(r);
     const ratio = ratioOf(r);
     const water = pourTotal(r);
+    if (this._look.drawn) return html`<button class="recipe-card drawn" @click=${open}>${this._picture(r, picked)}</button>`;
     return html`<button class="recipe-card glass ${picked ? 'picked' : ''}" @click=${open}>
       ${recipeArt(this.hass, r, 'art-card')}
       <div class="rc-body">
@@ -203,6 +209,42 @@ export class LuxFrameXBloomRecipes extends StudioBase {
     </button>`;
   }
 
+  /** What a recipe makes, as Storybook draws it or in Nothing's dots: on its tile, or large over its details. */
+  private _picture(r: HubRecipe, picked = false, hero = false) {
+    const tea = isTea(r);
+    const water = pourTotal(r);
+    const ratio = ratioOf(r);
+    const dose = Number(r.dose_g);
+    const temp = r.pours?.[0]?.temperature_c;
+    const byWater = tea || !Number.isFinite(dose);
+    const ml = formatNumber(this.hass, water, '0');
+    const specs = [
+      !tea && ratio ? `1:${formatNumber(this.hass, ratio, '0.5')}` : '',
+      water && !byWater ? `${ml} ml` : '',
+      temp != null ? tempLabel(this.hass, temp) : '',
+      !tea && grindOf(r) != null ? `#${grindOf(r)}` : '',
+    ];
+    const tile: RecipeTile = {
+      name: r.name,
+      cup: Number(r.cup_type),
+      kind: t(CUPS[Number(r.cup_type)] ?? 'Recipe'),
+      figure: byWater ? (water ? ml : '–') : formatNumber(this.hass, dose, '0.5'),
+      unit: byWater ? 'ml' : 'g',
+      specs: specs.filter(Boolean).join(' · '),
+      picked,
+      by: r.author ? t('by {author}', { author: r.author }) : undefined,
+      likes: r.likes != null ? `♥ ${r.likes}` : undefined,
+      official: r.official,
+    };
+    return html`<luxframe-xbloom-drawn .content=${this._look.nothing ? dotRecipe(tile, hero) : storyRecipe(tile, this._place(r), hero)}></luxframe-xbloom-drawn>`;
+  }
+
+  /** Where a recipe is among all of them, whatever's searched for: its wall's color goes by that, so it keeps it. */
+  private _place(r: Recipe): number {
+    const all = this._view === 'mine' ? [...(this.recipes ?? [])].sort((a, b) => a.name.localeCompare(b.name)) : (this._hub.results ?? []);
+    return Math.max(0, all.findIndex((one) => (r.id != null ? one.id === r.id : one.name === r.name)));
+  }
+
   private _detail(r: Recipe) {
     const status = this._state('sensor.brew_status')?.state ?? '';
     const busy = BUSY.includes(status);
@@ -211,7 +253,7 @@ export class LuxFrameXBloomRecipes extends StudioBase {
       <button class="link" @click=${() => (this._open = undefined)}>${BACK} ${t('Recipes')}</button>
       <div class="cols">
         <section class="panel glass">
-          ${recipeArt(this.hass, r, 'art-hero')}
+          ${this._look.drawn ? this._picture(r, false, true) : recipeArt(this.hass, r, 'art-hero')}
           <div class="detail-head">
             <span class="badge ${tea ? 'tea' : ''}">${t(CUPS[Number(r.cup_type)] ?? 'Recipe')}</span>
             <h1 class="serif">${r.name}</h1>
@@ -416,7 +458,7 @@ export class LuxFrameXBloomRecipes extends StudioBase {
       <button class="link" @click=${() => (this._hub = { ...this._hub, open: undefined })}>${BACK} ${t('Community')}</button>
       <div class="cols">
         <section class="panel glass">
-          ${recipeArt(this.hass, item, 'art-hero')}
+          ${this._look.drawn ? this._picture(item, false, true) : recipeArt(this.hass, item, 'art-hero')}
           <div class="detail-head">
             <div class="rc-top">
               ${item.official ? html`<span class="badge">${t('Official')}</span>` : html`<span class="badge">${t('Community')}</span>`}
@@ -444,6 +486,7 @@ export class LuxFrameXBloomRecipes extends StudioBase {
     controls,
     sectionLabel,
     studioStyles,
+    formStyles,
     css`
       luxframe-confirm-button {
         --luxframe-confirm-min-width: 140px;
@@ -514,6 +557,17 @@ export class LuxFrameXBloomRecipes extends StudioBase {
 
       .recipe-card:active {
         transform: scale(0.98);
+      }
+
+      /* Drawn by the theme, which has its own corners. */
+      .recipe-card.drawn {
+        overflow: visible;
+        border-radius: 6px;
+        background: none;
+      }
+
+      :host([look='nothing']) .recipe-card.drawn {
+        border-radius: 28px;
       }
 
       .recipe-card.picked {

@@ -6,6 +6,23 @@ All notable changes to LuxFrame are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- The xBloom page, with xBloom Studio, has looks of its own in Storybook and Nothing,
+  on its Brew, Recipes and Manual tabs. In Storybook it's a coffee bar, with the
+  machine pouring as yours does, a glass that fills for each pour, the brew as a hill
+  with a flag for every pour, and the coffees as bags on a shelf. In Nothing the
+  weight is in a ring of dots, the pours and the brew are drawn in columns of them,
+  and the grind and the water are a dial and bars to drag. Recipe details, the editor
+  and Settings take the theme's colors.
+- `machine_color` on the xBloom page, and **Machine color** in Customize: Storybook
+  draws the machine in white, black, sage, sage and gold, white and black, or blue.
+
+### Fixed
+
+- On the xBloom page, a ratio such as 1:15.5 no longer spills out of its box on a
+  narrow recipe card.
+
 ## [0.39.3] - 2027-01-01
 
 ### Fixed

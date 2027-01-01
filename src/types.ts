@@ -745,6 +745,9 @@ export interface NightPageConfig {
   weather?: string;
 }
 
+/** The colors the xBloom Studio comes in; `sage-gold` has gold knobs, and `twilight` is white with black. */
+export type MachineColor = 'white' | 'black' | 'sage' | 'sage-gold' | 'twilight' | 'blue';
+
 /** A card on the xBloom page's Brew or Manual tab (xBloom Studio). */
 export type XBloomCardName = 'machine' | 'graph' | 'recipe' | 'brew' | 'today' | 'grinder' | 'pour' | 'scale';
 
@@ -752,7 +755,10 @@ export interface XBloomCardConfig {
   card: XBloomCardName;
   /** A preset, or any columns × rows such as "3x2", as on a grid page. */
   size?: TileSize | TileSpan;
-  /** `shrink` (default): the card's contents shrink to fit it. `scroll`: full size, scrolling. */
+  /**
+   * `shrink` (default): the card's contents shrink to fit it. `scroll`: full size, scrolling.
+   * Storybook and Nothing lay a card out to its size, and go by neither.
+   */
   fit?: 'shrink' | 'scroll';
 }
 
@@ -788,6 +794,8 @@ export interface XBloomPageConfig {
   beans_loaded?: string;
   /** xBloom Studio: the Start brew card glows once it's ready to brew. Default true. */
   glow?: boolean;
+  /** xBloom Studio: the color of the machine Storybook draws. Default white. */
+  machine_color?: MachineColor;
 }
 
 /** Santa's flight round the world on Christmas Eve, edge to edge, and his village until then. */

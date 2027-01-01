@@ -227,7 +227,7 @@ views:
 | `cameras` | `entities` (default: every camera), `title`, `live` (default `false`; `true` [plays them on the page](#live-video)). Stills every 10 s while the page shows; tap one to stream it. |
 | `photos` | `folder` (a media folder, default the whole local media folder) or `album` (an [Immich album](#photos-from-immich)), `interval` (seconds, default 30), `clock` (default `true`). Tap the right half for the next photo, the left half to go back. |
 | `night`  | `weather` (optional, for the temperature). A dim clock on black that drifts a little each minute. |
-| `xbloom` | Your [xBloom](#xbloom-page) coffee machine: LuxFrame's own view for xBloom Studio, or ha-xbloom's panel. `tab` (`home`, `recipes`, `manual` or `settings`). With xBloom Studio: `title` (default "xBloom"; empty for none), `columns` (default 6), `portrait_columns` (2), `rows` (2), `portrait_rows` (rows + 2), `scale` (1), `beans_loaded` (an entity Start brew waits for), `glow` (default `true`), and `brew` and `manual`, the cards on those tabs (`card`, `size`, `fit`). With ha-xbloom: `theme` (`auto`, `light`, `dark`), `backdrop` (default `false`). |
+| `xbloom` | Your [xBloom](#xbloom-page) coffee machine: LuxFrame's own view for xBloom Studio, or ha-xbloom's panel. `tab` (`home`, `recipes`, `manual` or `settings`). With xBloom Studio: `title` (default "xBloom"; empty for none), `columns` (default 6), `portrait_columns` (2), `rows` (2), `portrait_rows` (rows + 2), `scale` (1), `beans_loaded` (an entity Start brew waits for), `glow` (default `true`), `machine_color` (`white`, `black`, `sage`, `sage-gold`, `twilight` or `blue`, for [Storybook](#storybook)'s drawing of it), and `brew` and `manual`, the cards on those tabs (`card`, `size`, `fit`). With ha-xbloom: `theme` (`auto`, `light`, `dark`), `backdrop` (default `false`). |
 | `santa`  | [Santa's flight](#santa) round the world on Christmas Eve, and his village until then. `view` (`follow`, `world` or `village`), `preview` (default `false`). |
 
 Any page can have `hidden: true` to keep it in the config but out of the frame.
@@ -433,17 +433,31 @@ ha-xbloom's panel, in LuxFrame's style:
   only tells you: nothing is blocked. The empty-tank warning is left out
   while the water source isn't the tank.
 
+In [Storybook](#storybook) the Brew tab is a coffee bar with the machine on
+it: water pours into the carafe as it does in yours, a clock on the wall goes
+round once to the recipe's water, each pour is a glass that fills, and the
+brew graph is a hill with a flag for every pour. The coffees are bags on a
+shelf, and the recipes stand on their tiles in what they're made with.
+`machine_color` makes the machine the color of yours, also under **Machine
+color** in Customize. In [Nothing](#nothing) the weight is in a ring of dots,
+the recipe's pours and the brew are drawn in columns of them, and the grind
+and the water are a dial and bars to drag; the brew under way, the recipe it's
+set to and the button to press next are red, and anything else that's chosen
+is white, or black on light cards. Both lay each card out to its size, and ask
+for a second tap on Cancel. A recipe's details, its editor and Settings have
+the same parts as in the glass, in the theme's colors.
+
 ha-xbloom's Pods and Store tabs aren't here: xBloom Studio has no pod library
 or store to show. `tab` picks the tab to open on with either integration.
 
-The Brew and Manual tabs are cards on a grid, like a grid page's tiles, so
-you can fit them to your screen. In edit mode, drag a card to move it, drag
-its corner to resize it, or tap it to choose what it does when its contents
-don't fit (shrink to fit, the default, or scroll) and to hide it; + adds a
-hidden card back. Customize sets the grid's columns and rows, upright too,
-the page's size, which scales the whole view, whether Start brew glows, and
-whether the title shows;
-rename the page under Pages to change it. In YAML:
+The Brew and Manual tabs are cards on a grid, like a grid page's tiles, so you
+can fit them to your screen. In edit mode, drag a card to move it, drag its
+corner to resize it, or tap it to choose what it does when its contents don't
+fit (shrink to fit, the default, or scroll; in Storybook and Nothing they
+always fit) and to hide it; + adds a hidden card back. Customize sets the
+grid's columns and rows, upright too, the page's size, which scales the whole
+view, whether Start brew glows, and whether the title shows; rename the page
+under Pages to change it. In YAML:
 
 ```yaml
 pages:
@@ -451,6 +465,7 @@ pages:
     title: Coffee bar    # default "xBloom"; '' hides it
     beans_loaded: input_boolean.xbloom_beans_loaded   # Start brew waits for it
     glow: true           # Start brew's card glows when ready; false for none
+    machine_color: black # default white; the machine in Storybook
     columns: 6           # default 6; portrait_columns, default 2
     rows: 2              # rows on one screen; portrait_rows, default rows + 2
     scale: 0.9           # the view's size, 0.5 to 2
@@ -1878,8 +1893,9 @@ room's devices in one picture.
   doors goes by the sun instead.
 - **[A picture of your own](#pictures-on-tiles)** replaces the drawing.
 
-Cameras and photos hang in a frame, calendars and to-do lists are on paper, and
-[Home Assistant cards](#home-assistant-cards) lie on a plain sheet of it. Page
+The [xBloom page](#xbloom-page) is a coffee bar, with the machine on it in the color
+of yours. Cameras and photos hang in a frame, calendars and to-do lists are on paper,
+and [Home Assistant cards](#home-assistant-cards) lie on a plain sheet of it. Page
 backgrounds, titles, badges, pop-ups and the quick panel stay glass, and Santa
 keeps his own scenes. `tile_style` doesn't apply here. Movement stops on devices
 set to reduce motion.
@@ -1924,6 +1940,8 @@ grain, lettered in dots. Whatever is on is red.
   and on large tiles an alarm's modes, or **Disarm** while it's armed. A panel that
   wants its code opens to ask for it.
 - **The weather** has the hours and days ahead on it from medium up.
+- **The [xBloom page](#xbloom-page)** has the brew in a ring of dots, and its pours
+  over time.
 - **Light or dark** goes by `theme`, as in the glass.
 
 Taps, holds and drags do what they do in the glass, and [a picture of your
