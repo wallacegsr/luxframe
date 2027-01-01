@@ -6,6 +6,20 @@ All notable changes to LuxFrame are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.39.2] - 2027-01-01
+
+### Fixed
+
+- Lights in an area named after them, such as "Couch Light" in Couch, were all just
+  "Light" on a `lights` tile, in the sheet it opens and in its settings. They have
+  their whole names now, and in Storybook the lamps that go with them.
+- The lists of devices in a tile's settings have the names Home Assistant does, room
+  and all, so a device is where you'd look for it. Two with the same name say which
+  room they're in, or else their entity id.
+- Those lists no longer show a device twice when Home Assistant hides a switch behind
+  the light made from it, and the lists of lights leave out a plug's own settings,
+  such as its child lock.
+
 ## [0.39.1] - 2027-01-01
 
 ### Changed
@@ -1388,7 +1402,8 @@ All notable changes to LuxFrame are recorded here. The format follows
 - The editor adds the new tiles (Widgets and Rooms) and pages (Weather,
   Calendar, Cameras, Photos, Night, Clock).
 
-[Unreleased]: https://github.com/wallacegsr/luxframe/compare/v0.39.1...HEAD
+[Unreleased]: https://github.com/wallacegsr/luxframe/compare/v0.39.2...HEAD
+[0.39.2]: https://github.com/wallacegsr/luxframe/compare/v0.39.1...v0.39.2
 [0.39.1]: https://github.com/wallacegsr/luxframe/compare/v0.39.0...v0.39.1
 [0.39.0]: https://github.com/wallacegsr/luxframe/compare/v0.38.2...v0.39.0
 [0.38.2]: https://github.com/wallacegsr/luxframe/compare/v0.38.1...v0.38.2
