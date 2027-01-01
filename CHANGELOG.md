@@ -6,6 +6,8 @@ All notable changes to LuxFrame are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.39.1] - 2027-01-01
+
 ### Changed
 
 - **+ Add tile** opens in about half the time, and the list stays quick while you
@@ -28,8 +30,8 @@ All notable changes to LuxFrame are recorded here. The format follows
 
 ### Security
 
-- The [PIN](README.md#a-pin) is also asked for when an action reaches one of its
-  devices through a floor or a label, or names it among the states a scene is to set.
+- The PIN is also asked for when an action reaches one of its devices through a
+  floor or a label, or names it among the states a scene is to set.
 - A website opened by a tile's `url` action can no longer send the dashboard behind
   it to another address.
 
@@ -1386,7 +1388,8 @@ All notable changes to LuxFrame are recorded here. The format follows
 - The editor adds the new tiles (Widgets and Rooms) and pages (Weather,
   Calendar, Cameras, Photos, Night, Clock).
 
-[Unreleased]: https://github.com/wallacegsr/luxframe/compare/v0.39.0...HEAD
+[Unreleased]: https://github.com/wallacegsr/luxframe/compare/v0.39.1...HEAD
+[0.39.1]: https://github.com/wallacegsr/luxframe/compare/v0.39.0...v0.39.1
 [0.39.0]: https://github.com/wallacegsr/luxframe/compare/v0.38.2...v0.39.0
 [0.38.2]: https://github.com/wallacegsr/luxframe/compare/v0.38.1...v0.38.2
 [0.38.1]: https://github.com/wallacegsr/luxframe/compare/v0.38.0...v0.38.1
