@@ -19,8 +19,8 @@
   },
   "devDependencies": {
     "happy-dom": "^21.0.4",
-    "oxlint": "^1.98.0",
-    "typescript": "^7.0.2",
+    "oxlint": "^1.99.0",
+    "typescript": "^7.1.2",
     "vite": "^8.4.6",
     "vitest": "^5.1.2"
   }
