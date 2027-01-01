@@ -44,10 +44,14 @@ const SKIES = {
   day: palette('#a5d3e8', '#93bd78', '#4d6f52', '#c8745a', '#7fae6b', '#fbf5e6', '#fffdf5'),
   grey: palette('#b9c8d0', '#8dab86', '#4f6a5a', '#b57564', '#7a9c79', '#f3f1ea', '#fbfaf6'),
   snow: palette('#b1c8d8', '#eef4f7', '#5d7688', '#b8705f', '#dce8ef', '#fbfcfd', '#ffffff'),
+  dawn: palette('#f2c9b8', '#9fb18c', '#5f5a72', '#b86e66', '#8fa08f', '#fff1de', '#fffaf0'),
   dusk: palette('#f3b088', '#a2847f', '#5e4358', '#b4604f', '#8a6d78', '#ffeccf', '#fff6e6'),
+  frost: palette('#39406e', '#5b6f9c', '#1d2747', '#6b4a63', '#8093bf', '#d9dcee', '#e8eaf5'),
   dark: palette('#39406e', '#2f4a5e', '#1d2747', '#6b4a63', '#3c5a6c', '#d9dcee', '#e8eaf5'),
 };
 export type Wall = RoomKind | keyof typeof OTHERS | keyof typeof SKIES;
+/** Whether it's dark there whatever the time, and words are light. */
+export const isNight = (wall: Wall): boolean => wall === 'dark' || wall === 'frost';
 /** Whether it's sky, rather than a room's wall. */
 export const isSky = (wall: Wall): boolean => wall in SKIES;
 const WALLS: Record<Wall, Palette> = { ...PALETTES, ...OTHERS, ...SKIES };
@@ -71,7 +75,7 @@ export type Tone = (typeof TONES)[number] | keyof typeof THINGS;
 
 /** A wall's shades, for its card's style; under a dark sky, words are light. */
 export const paletteStyle = (wall: Wall): string =>
-  TONES.map((tone) => `--${tone}: ${WALLS[wall][tone]}`).join('; ') + (wall === 'dark' ? '; --ink: #fbeedd' : '');
+  TONES.map((tone) => `--${tone}: ${WALLS[wall][tone]}`).join('; ') + (isNight(wall) ? '; --ink: #fbeedd' : '');
 
 const fills = [...TONES, ...Object.keys(THINGS)]
   .map((tone) => `.f-${tone} { fill: color-mix(in srgb, var(--${tone}), var(--night) var(--dim)); }`)

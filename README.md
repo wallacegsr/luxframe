@@ -57,6 +57,9 @@ list, the sun, a room, a camera, and:
 
 - an action button that runs a script or scene;
 - a sensor reading over a graph of the last day;
+- the weather as it is outside, moving, with the hours to drag through;
+- the week ahead, its days side by side with what's on each;
+- a door's lock, with a picture of the door;
 - an alarm panel, a timer ring and a vacuum;
 - who's home;
 - number and choice helpers;
@@ -220,7 +223,7 @@ views:
 | `room`   | `title`, `entities` (ids or `{entity, name, icon}`, with [pictures](#pictures-on-tiles) if you like), `sensors` (shown as badges beside the title), and the [picture across the top](#a-room-pages-picture): `area`, `image`, `image_off`, `images`, `banner` |
 | `scenes` | `title` (default "Scenes"), `scenes` (scene or script ids, or objects with `name`, `icon`, [pictures](#pictures-on-tiles), [`active` and `scene_off`](#scenes-that-stay-on), and [a hold and double tap](#hold-and-double-tap)) |
 | `weather` | `entity` (default: your first weather entity). Now, the next 12 hours and the week. |
-| `calendar` | `entities` (default: every calendar), `days` (default 7), `title`. An agenda by day. |
+| `calendar` | `entities` (default: every calendar; each an id or `{entity, color}`), `days` (default 7), `title`. An agenda by day. |
 | `cameras` | `entities` (default: every camera), `title`, `live` (default `false`; `true` [plays them on the page](#live-video)). Stills every 10 s while the page shows; tap one to stream it. |
 | `photos` | `folder` (a media folder, default the whole local media folder) or `album` (an [Immich album](#photos-from-immich)), `interval` (seconds, default 30), `clock` (default `true`). Tap the right half for the next photo, the left half to go back. |
 | `night`  | `weather` (optional, for the temperature). A dim clock on black that drifts a little each minute. |
@@ -707,9 +710,10 @@ tiles:
 | `switch`       | `entity` (a light, switch, fan or `input_boolean`), `name`, `icon`, `icon_off`, [pictures](#pictures-on-tiles), [`drawing`](#storybook). A light switch: a tap anywhere turns it on or off, a drag up or down dims it, and a dimmed light shows its level as a fill. | `s` |
 | `thermostat`   | `entity` (a `climate.*`), `name`. Glass, with what it's doing in the mode's color; medium and large tiles add mode buttons. | `m` |
 | `weather`      | `entity` (default: your first weather entity). A tap opens the next hours and the week. | `s` |
+| `live-weather` | `entity` (default: your first weather entity), `name`, `temperature`, `feels_like`, `humidity`, `wind` (sensors of your own), `seasonal`. The weather as it is, moving, with the hours to drag through. See [Live weather](#live-weather). | `m` |
 | `clock`        |                                           | `s`          |
 | `analog-clock` | Drawn on the background, with no glass    | `s`          |
-| `calendar`     | `entities` (default: every calendar), `view`: `upcoming` or `month`. A tap opens the calendar page, or the next two weeks in a sheet when there isn't one. | `m` |
+| `calendar`     | `entities` (default: every calendar), `view`: `upcoming`, `week` or `month`; for a week, `days` and `weather`. A tap opens the calendar page, or the next two weeks in a sheet when there isn't one. See [A week side by side](#a-week-side-by-side). | `m` |
 | `now-playing`  | `entity` (default: whichever speaker is playing, Music Assistant first), `image` (a picture for when there's no artwork; default the card's [`media_image`](#card-options)). A tap opens the [speaker's details](#detail-pages). | `w` |
 | `camera`       | `entity`, `live` (default `false`; `true` [plays it on the page](#live-video)). A still every 10 seconds; a tap shows it large and live, with what its device senses. | `m` |
 | `photo`        | `folder` or `album` (an [Immich album](#photos-from-immich)), `interval` (seconds, default 30). Tap the right half for the next photo, the left half to go back. | `m` |
@@ -717,9 +721,11 @@ tiles:
 | `todo`         | `entity` (a `todo.*`). Tap a circle to tick an item off; tap the tile to add items and see the done ones. | `m` |
 | `room`         | `area` (id or name), `room`, `name`, its devices, `image`, `image_off`, `images`. The room's lights and fan to switch, its temperature, and what's going on in it; a tap opens the page with the room's name, or the room in a sheet when there isn't one. In [Storybook](#storybook) it's a drawing of the room. See [Rooms](#rooms). | `s` |
 | `laundry`      | `washer`, `dryer`, and for each its `_time`, `_done` and `_details`; `name`. What each is doing and how long it has left; a load that's done says so until its machine is held. In [Storybook](#storybook) they're drawn, side by side, and in [Nothing](#nothing) each is a drum of dots. See [Washer and dryer](#washer-and-dryer). | `m` |
+| `lights`       | `area` (id or name) for every light in it, or `lights`, a list of them; `name`. A switch for each light and one for all of them. In [Storybook](#storybook) each is a lamp along a wall, lit when it's on, and in [Nothing](#nothing) there's a bulb of dots, as full as they're up. See [A few lights in one tile](#a-few-lights-in-one-tile). | `1x2` |
 | `button`       | `entity` (a script, scene, button or automation) or `action` (a service, such as `light.turn_off`) with `data`; `name`, `icon`, [`drawing`](#storybook), `confirm` (`true` asks for a second tap). Runs it, and says when it last ran. | `s` |
 | `sensor`       | `entity`, `name`, [`drawing`](#storybook), `hours` (default 24). The value over a graph of its recent past. | `s` |
 | `alarm`        | `entity` (an `alarm_control_panel.*`), `name`. Armed or not on a shield. | `s` |
+| `lock`         | `entity` (a `lock.*`), `name`, [`drawing`](#storybook), `door`, `battery`. Locked or not and since when, over a picture of the door, with **Lock** and **Unlock**. See [A door's lock](#a-doors-lock). | `s` |
 | `timer`        | `entity` (a `timer.*`), `name`. A ring counting down, with start and pause. | `s` |
 | `people`       | `entities` (default: everyone). Each person's picture, ringed when they're home, and where they are. | `w` |
 | `vacuum`       | `entity`, `name`. What it's doing and its battery; the icon starts or pauses it. | `s` |
@@ -736,9 +742,9 @@ it its own tile kind, and so does a sensor, alarm panel, timer, vacuum, person,
 number or choice helper, or button. **Add tile → Rooms** adds a room tile: one for
 each area, and any other kind of room without one.
 Under **Add tile → Widgets**, the ones that show one device (a light switch,
-action button, camera, sensor, alarm panel, timer, vacuum, number or choice)
-ask which next; **People**, **Washer and dryer** and **Energy now**
-find theirs.
+action button, camera, sensor, alarm panel, door lock, timer, vacuum, number or
+choice) ask which next; **People**, **Washer and dryer**, **Energy now** and **Live
+weather** find theirs, and **Lights** opens its settings to choose an area or the lights.
 
 #### Rooms
 
@@ -772,6 +778,147 @@ in the area, and can be set in the tile's editor:
 A [picture](#pictures-on-tiles) of the tile's own shows in place of the drawing;
 one from the area's settings in Home Assistant shows only on LuxFrame's glass.
 Every kind of room has a drawing of its own, with more in it on a wider card.
+
+#### A few lights in one tile
+
+A `lights` tile has a switch for each of its lights, and one at the top for all of
+them: it turns off those that are on, or turns them all on when none is. A tap on
+a light's name opens its controls, and a tap anywhere else opens a sheet with a
+tile for each, to dim.
+
+```yaml
+- type: lights
+  area: tv_room
+- type: lights
+  name: Living Room
+  lights:
+    - light.iceland
+    - light.queen
+    - entity: switch.ladder    # a lamp on a smart plug
+      name: Ladder Light
+```
+
+| Option | Default |
+| ------ | ------- |
+| `area` | None. An area's id or name, for every light in it. |
+| `lights` | The area's. A list of lights, or switches with a lamp on them, in order; each an entity, or an `entity` with a `name`. A light group on its own shows the lights in it. |
+| `name` | The area's name, the group's, or that of the area all of the lights are in; else "Lights". |
+
+It's one column wide and two high (`1x2`) unless you give it a `size`. With less
+room, the lights are buttons in place of rows, then there's only the switch for all
+of them; any that don't fit are behind **3 more**, which opens the sheet. A light
+that's named after the tile goes without that, so "TV Room Motion Lights" is
+"Motion Lights" in TV Room.
+
+In [Storybook](#storybook) each light is a lamp of its own, lit as bright as it is
+and in its color. Its name says which: there are ones for a couch, a TV, a buffet, a
+desk, a bed, a ladder, motion lights and spots, a pendant, string lights, a porch and
+a Christmas tree, and the rest get a different one each. In [Nothing](#nothing) a
+bulb of dots fills up as far as the lights are up on average, with how many are on
+beside it where there's room.
+
+#### Live weather
+
+A `live-weather` tile shows the weather as it is outside, moving: rain as heavy as
+it's raining, clouds as fast as the wind, and the sun or the moon, in its phase,
+where it is in the sky. Under it is what's coming ("Rain from 2 AM to 6 AM"), with
+room for them the hours ahead, a few readings and the days.
+
+Drag along the hours and the whole tile goes to that time, its sky and all. It goes
+back to now by itself a few seconds after you let go. A tap anywhere else opens the
+hours and the week.
+
+```yaml
+- type: live-weather
+  entity: weather.home
+  name: Garden
+  temperature: sensor.garden_temperature   # from a station of your own
+  wind: sensor.garden_wind
+```
+
+| Option | Default |
+| ------ | ------- |
+| `entity` | Your first weather entity. |
+| `name` | None. Where it is, shown in place of "Now". |
+| `temperature`, `feels_like`, `humidity`, `wind` | What the weather entity says it is now. A sensor of your own for any of them; while it can't be reached, the weather entity's is shown. |
+| `seasonal` | `true`: Christmas lights from December 1 to January 6, fireworks on New Year's Eve and bats at the end of October. `false` for none, or `christmas`, `new-year` or `halloween` to see one whatever the date. |
+
+It's drawn for each theme: on LuxFrame's glass the weather goes over the card, in
+[Storybook](#storybook) it's over a cottage in the hills, and in
+[Nothing](#nothing) it plays on a display of dots. With `card_theme: ha` it has a
+sky of its own, as white rain wouldn't show on a white card. The hours and days need
+a weather integration that forecasts them. Movement stops on devices set to reduce
+motion, and while the tile is off the screen.
+
+The idea is from [ha-ani-weather-card](https://github.com/alexsto1an/ha-ani-weather-card)
+by alexsto1an. The `weather` tile is still there, smaller and still.
+
+#### A week side by side
+
+A `calendar` tile with `view: week` has the days from today side by side, each with
+its date over what's on it: what lasts all day first, then the rest by when it
+starts, with where it is when there's room to say so. Something that goes on for
+days is on each of them, what's over today is left out, and a day with more than
+fits says how many more. It's **Week** under Add tile → Widgets.
+
+```yaml
+- type: calendar
+  view: week
+  size: 4x1          # or l, for room for more on each day
+  entities:
+    - calendar.holidays
+    - entity: calendar.family
+      color: '#ff453a'
+    - calendar.birthdays
+```
+
+| Option | Default |
+| ------ | ------- |
+| `entities` | Every calendar. An id, or `{entity, color}` for a color of your own in place of LuxFrame's; any CSS color. That goes for every `view`, and for the calendar page. |
+| `days` | `7`, and up to `14`. |
+| `weather` | None. A weather entity, for each day's sky and high beside its date. |
+
+The days go by the tile's size: in one row where it's wide enough, in two where it's
+high enough, and otherwise as many of them as fit. A tile too narrow for three lists
+them one under the other, without the days that have nothing on them.
+
+It's drawn for each theme: on LuxFrame's glass and with `card_theme: ha` there's a
+thin line between two days; in [Storybook](#storybook) the days are pages pegged to
+a string, with a little picture on a free one; and in [Nothing](#nothing) the dates
+are in dots, today's in red. Nothing's cards have no other color, so each calendar
+has its own kind of dotted bar there, until you give it a color.
+
+The layout is from the column view of [Calendar Card
+Pro](https://github.com/alexpfau/calendar-card-pro) by alexpfau.
+
+#### A door's lock
+
+A `lock` tile says whether a door is locked and since when, with a button for each
+way; the one there's nothing to do for is dimmed. **Lock** locks at once, and
+**Unlock** wants a second tap within three seconds. A tap anywhere else opens the
+lock's controls.
+
+```yaml
+- type: lock
+  entity: lock.front_door
+  drawing: front-door                     # default: by its name
+  door: binary_sensor.front_door_contact  # default: the one on its device
+```
+
+| Option | Default |
+| ------ | ------- |
+| `name` | The lock's. |
+| `drawing` | By its name, then its area, in any language LuxFrame speaks: `front-door`, `back-door`, `patio-door`, `garage`, `gate`, `shed`, `car`, `safe`, or `lock` for a padlock. A front door when neither says. |
+| `door` | A door sensor on the same device, if it has one. Any other, or a garage door's cover; `false` for none. |
+| `battery` | A battery sensor on the same device. Another, or `false` for none. |
+
+With a sensor for the door, the picture opens when the door does, and the tile turns
+red if it's **locked while open**, as it does when the lock is jammed. The battery is
+only mentioned at 20% or less. A lock that wants a code needs its default code set in
+Home Assistant, under the lock's settings.
+
+The picture is a scene in [Storybook](#storybook), dots in [Nothing](#nothing) and a
+line drawing in the glass.
 
 #### Washer and dryer
 
@@ -1588,7 +1735,7 @@ Nor does anything while you're editing.
 | `card_theme` | `luxframe`                                 | `luxframe`, `storybook`, `nothing` or `ha`: how cards are drawn. See [Theming](#theming). Also under Customize → Look → Theme. |
 | `theme`      | `auto`                                     | `auto`, `light` or `dark`. (`ha`, from before `card_theme`, still means `card_theme: ha`.) Also under Customize → Look → Theme, as **Appearance**. |
 | `language`   | `auto`                                     | `auto` follows Home Assistant; `en`, `de`, `es`, `fr`, `it` or `nl` sets one for LuxFrame alone. See [Languages](#languages). Also under Customize → Look → Theme. |
-| `background` | a soft gradient                            | A picture's address, such as `/local/wall.jpg` or one in the media folder, or any CSS background, e.g. `center / cover url('/local/wall.jpg')`. A page's own [`background`](#a-pages-wallpaper) wins. |
+| `background` | a soft gradient; black or white in [Nothing](#nothing) | A picture's address, such as `/local/wall.jpg` or one in the media folder, or any CSS background, e.g. `center / cover url('/local/wall.jpg')`. A page's own [`background`](#a-pages-wallpaper) wins. |
 | `backgrounds` | none                                      | [Wallpapers that follow the house](#wallpapers-that-follow-the-house): `background` with `conditions`; the first met shows in place of `background`. A page's own list wins. Also under Customize → Look → Background. |
 | `tint`       | the background image's average color       | The color the glass picks up, e.g. `"#e07a2c"`, or `artwork`: the color of the artwork playing on the [quick panel's speaker](#quick-panel-and-assist), and the wallpaper's while nothing plays. Also under Customize → Look → Background. |
 | `home_after` | `120`                                      | Seconds without a touch before going back to the start page; `0` stays on the page. Also under Customize → Pages. |
@@ -1662,7 +1809,7 @@ Scenes, scripts and everything else use the accent.
 - `card_theme: storybook` draws them as flat, animated scenes. [More
   below](#storybook).
 - `card_theme: nothing` draws them in dot-matrix type on black or off-white, with
-  red for what's on. [More below](#nothing).
+  red for what's on, over a plain black or white page. [More below](#nothing).
 - `card_theme: ha` drops LuxFrame's colors and borrows the active Home Assistant
   theme instead: `lovelace-background`, `ha-card-background`,
   `ha-card-backdrop-filter`, `ha-card-box-shadow`, `ha-card-border-radius`,
@@ -1740,8 +1887,8 @@ set to reduce motion.
 #### Choosing a drawing
 
 Tap a tile while editing and pick one under **Drawing**; **All drawings** shows
-the rest. Or name it in YAML, on an `entity`, `switch`, `button`, `sensor` or
-`number` tile, or a device on a room, scenes or home page:
+the rest. Or name it in YAML, on an `entity`, `switch`, `button`, `sensor`,
+`number` or `lock` tile, or a device on a room, scenes or home page:
 
 ```yaml
 - type: switch
@@ -1757,6 +1904,8 @@ smart plug warms up while the plug's on. They are:
 - things: `wall-switch`, `coffee`, `fan`, `radiator`, `tv`, `speaker`, `vacuum`,
   `alarm`, `button`, `sideboard`
 - openings: `curtains`, `blinds`, `window`, `door`, `doorway`, `garage`, `lock`
+- doors with a lock: `front-door`, `back-door`, `patio-door`, `gate`, `shed`, `car`,
+  `safe`
 - scenes: `candles`, `dinner`, `bedtime`, `sunrise`, `leaving`
 - readings: `gauge`, `thermometer`, `water`, `battery`
 
@@ -1778,8 +1927,9 @@ grain, lettered in dots. Whatever is on is red.
 - **Light or dark** goes by `theme`, as in the glass.
 
 Taps, holds and drags do what they do in the glass, and [a picture of your
-own](#pictures-on-tiles) goes behind the card's words. Page backgrounds, titles,
-badges, pop-ups and the quick panel stay glass. Red is the cards' only color, so
+own](#pictures-on-tiles) goes behind the card's words. Pages are plain black in the
+dark and white in the light, to match the cards, until you choose a `background`.
+Titles, badges, pop-ups and the quick panel stay glass, in gray. Red is the cards' only color, so
 `accent` changes what stays glass and not them, and `tile_style` doesn't apply; of
 the `luxframe-*` variables, they take the radius and the font. Movement stops on
 devices set to reduce motion.

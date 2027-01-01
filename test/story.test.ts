@@ -12,6 +12,9 @@ import type { LuxFrameTile } from '../src/tile';
 import '../src/tiles/calendar';
 import '../src/tiles/clocks';
 import '../src/tiles/home';
+import '../src/tiles/lights';
+import '../src/tiles/live-weather';
+import '../src/tiles/lock';
 import { renderTile } from '../src/tiles/render';
 import '../src/tiles/media';
 import '../src/tiles/thermostat';
@@ -290,6 +293,9 @@ describe.each(['luxframe', 'storybook', 'nothing'] as const)('every other kind, 
     entity('input_number.a', '45', { min: 0, max: 100, step: 1 }),
     entity('input_select.a', 'Home', { options: ['Home', 'Away'] }),
     entity('sensor.solar_power', '900', { unit_of_measurement: 'W', device_class: 'power' }),
+    entity('light.a', 'on'),
+    entity('light.b', 'off'),
+    entity('lock.a', 'locked'),
   ];
 
   async function widget(config: Record<string, unknown>, hass: HomeAssistant, size: string) {
@@ -315,6 +321,11 @@ describe.each(['luxframe', 'storybook', 'nothing'] as const)('every other kind, 
     { type: 'number', entity: 'input_number.a' },
     { type: 'select', entity: 'input_select.a' },
     { type: 'energy', solar: 'sensor.solar_power' },
+    { type: 'lights', lights: ['light.a', 'light.b'] },
+    { type: 'live-weather' },
+    { type: 'lock', entity: 'lock.a' },
+    { type: 'calendar' },
+    { type: 'calendar', view: 'week' },
   ])('$type is a drawing only in Storybook, and in dots only in Nothing, at every size', async (config) => {
     for (const size of ['s', 'w', 'm', 'l']) {
       const tile = await widget(config, hassWith(...states).hass, size);

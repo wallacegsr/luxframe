@@ -1,6 +1,6 @@
 import { html, type ReactiveController, type ReactiveControllerHost } from 'lit';
 import { locale, msg, t } from './i18n';
-import type { HassEntity, HomeAssistant } from './types';
+import type { CalendarRef, HassEntity, HomeAssistant } from './types';
 
 // Reading what isn't in `hass.states`: calendar events, forecasts, to-do
 // items and photos. Everything here fails soft: a missing API or an error
@@ -100,10 +100,21 @@ export async function fetchEvents(
   return lists.flat().sort((a, b) => a.start.getTime() - b.start.getTime());
 }
 
-/** One color per calendar, in the order given. */
+/** The calendars a config names, or every one there is. */
+export const calendarsOf = (hass: HomeAssistant | undefined, refs?: CalendarRef[]): string[] =>
+  entitiesOr(hass, 'calendar', refs?.map((ref) => (typeof ref === 'string' ? ref : ref?.entity)).filter((id) => typeof id === 'string' && !!id));
+
+/** A calendar's own color, if it was given one. */
+export function ownColor(refs: CalendarRef[] | undefined, id: string): string | undefined {
+  const ref = refs?.find((one) => typeof one === 'object' && one?.entity === id);
+  const color = typeof ref === 'object' ? ref.color : undefined;
+  return typeof color === 'string' && CSS.supports('color', color) ? color : undefined;
+}
+
+/** One color per calendar: its own, or the next of these in the order given. */
 const CALENDAR_COLORS = ['#ff9f0a', '#64d2ff', '#30d158', '#bf5af2', '#ff453a', '#ffd60a'];
-export const calendarColor = (calendars: string[], id: string): string =>
-  CALENDAR_COLORS[Math.max(0, calendars.indexOf(id)) % CALENDAR_COLORS.length];
+export const calendarColor = (calendars: string[], id: string, refs?: CalendarRef[]): string =>
+  ownColor(refs, id) ?? CALENDAR_COLORS[Math.max(0, calendars.indexOf(id)) % CALENDAR_COLORS.length];
 
 export const startOfDay = (d: Date): Date => new Date(d.getFullYear(), d.getMonth(), d.getDate());
 export const addDays = (d: Date, days: number): Date =>
@@ -125,6 +136,12 @@ export interface Forecast {
   temperature?: number;
   templow?: number;
   precipitation_probability?: number;
+  /** In the weather's `precipitation_unit`. */
+  precipitation?: number;
+  apparent_temperature?: number;
+  humidity?: number;
+  wind_speed?: number;
+  cloud_coverage?: number;
 }
 
 /** weather supported_features: which forecasts the entity offers. */

@@ -4,7 +4,7 @@ import {
   addDays,
   calendarColor,
   dayLabel,
-  entitiesOr,
+  calendarsOf,
   fetchEvents,
   sameDay,
   startOfDay,
@@ -44,7 +44,7 @@ export class LuxFrameCalendarPage extends LitElement {
   private _loadedFor = '';
 
   private get _calendars(): string[] {
-    return entitiesOr(this.hass, 'calendar', this.config?.entities);
+    return calendarsOf(this.hass, this.config?.entities);
   }
 
   private get _days(): number {
@@ -99,7 +99,7 @@ export class LuxFrameCalendarPage extends LitElement {
             <ul>
               ${events.map(
                 (e) => html`<li>
-                  <span class="bar" style="background: ${calendarColor(calendars, e.calendar)}"></span>
+                  <span class="bar" style="background: ${calendarColor(calendars, e.calendar, this.config?.entities)}"></span>
                   <span class="time muted">${this._time(e, day)}</span>
                   <span class="text">
                     <span class="summary">${e.summary}</span>

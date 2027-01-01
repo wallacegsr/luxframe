@@ -1,11 +1,11 @@
 import { css, html, nothing } from 'lit';
 import { guard } from 'lit/directives/guard.js';
-import { act } from '../act';
 import { findArea } from '../data';
 import { define } from '../define';
-import { domainOf, openView } from '../entity';
+import { openView } from '../entity';
 import { decimal, t } from '../i18n';
 import { icon, type IconName } from '../icons';
+import { switchAll } from '../lights';
 import { Pending } from '../pending';
 import { pickRoomPicture, pictureStyles, renderPictures } from '../picture';
 import { doing, litLights, roomDevices, roomKind, roomNow, type RoomDevices, type RoomNow } from '../rooms/devices';
@@ -19,7 +19,7 @@ import { renderScene } from '../story/rooms';
 import { floorFor, stageFor } from '../story/stage';
 import { controls, glass, tileBase } from '../theme';
 import { onMinute } from '../time';
-import type { HassEntity, HomeAssistant, RoomKind, RoomTileConfig } from '../types';
+import type { HassEntity, RoomKind, RoomTileConfig } from '../types';
 import { goTo } from './goto';
 import { SizedTile } from './sized';
 
@@ -31,12 +31,6 @@ interface View {
   now: RoomNow;
   /** What's going on, in words. */
   words: string;
-}
-
-/** Turns things on or off together, whatever they are: lamps on smart plugs go with the lights. */
-function switchAll(hass: HomeAssistant | undefined, ids: string[], on: boolean): Promise<boolean> {
-  const domains = new Set(ids.map(domainOf));
-  return act(hass, domains.size === 1 ? [...domains][0] : 'homeassistant', on ? 'turn_on' : 'turn_off', { entity_id: ids });
 }
 
 /**

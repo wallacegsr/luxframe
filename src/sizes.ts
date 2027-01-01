@@ -15,7 +15,7 @@ export const SPANS: Record<TileSize, [number, number]> = {
 /** The tallest a tile can be, in rows. */
 export const MAX_ROWS = 8;
 
-const DEFAULT_SIZE: Record<GridTileType, TileSize> = {
+const DEFAULT_SIZE: Record<GridTileType, TileSize | TileSpan> = {
   entity: 's',
   switch: 's',
   thermostat: 'm',
@@ -30,6 +30,10 @@ const DEFAULT_SIZE: Record<GridTileType, TileSize> = {
   todo: 'm',
   room: 's',
   laundry: 'm',
+  // As high as a list of them is.
+  lights: '1x2',
+  'live-weather': 'm',
+  lock: 's',
   card: 'm',
   button: 's',
   sensor: 's',
@@ -64,7 +68,7 @@ const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(mi
 /** Columns × rows the tile covers on a grid this many columns wide. */
 export function spanOf(tile: GridTileConfig, columns: number): [number, number] {
   const [w, h] =
-    parseSize(sizeOf(tile)) ?? SPANS[DEFAULT_SIZE[tile.type ?? 'entity'] ?? 's'];
+    parseSize(sizeOf(tile)) ?? parseSize(DEFAULT_SIZE[tile.type ?? 'entity']) ?? SPANS.s;
   return [clamp(w, 1, Math.max(1, columns)), clamp(h, 1, MAX_ROWS)];
 }
 

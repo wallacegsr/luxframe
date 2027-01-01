@@ -4,16 +4,19 @@ import {
   addDays,
   calendarColor,
   dayLabel,
-  entitiesOr,
+  calendarsOf,
   fetchEvents,
   sameDay,
   startOfDay,
   type CalendarEvent,
 } from '../data';
+import { CardThemeWatch } from '../card-theme';
 import { define } from '../define';
 import { openView } from '../entity';
+import { ForecastWatch } from '../forecast';
 import { locale, t } from '../i18n';
 import { icon } from '../icons';
+import { onKey } from '../keys';
 import { boneLineStyles, boneLines } from '../skeleton';
 import { DotCard, dotStyles } from '../nothing/card';
 import { figure } from '../nothing/dots';
@@ -23,13 +26,15 @@ import { glass, tileBase } from '../theme';
 import { formatClock, formatDate } from '../time';
 import type { CalendarTileConfig, HomeAssistant, TileSize } from '../types';
 import { goTo } from './goto';
+import { weekDots, weekGlass, weekStory, weekStyles, type WeekView } from './week';
 
 const REFRESH_MS = 5 * 60_000;
 const SHOWN: Record<TileSize, number> = { s: 1, w: 2, m: 4, l: 5 };
 
 /**
- * Coming events from one or more calendars, or this month with the days that
- * have something marked. A tap goes to the calendar page, if there is one.
+ * Coming events from one or more calendars, this month with the days that have
+ * something marked, or the days ahead side by side. A tap goes to the calendar
+ * page, if there is one.
  */
 export class LuxFrameCalendarTile extends LitElement {
   static properties = {
@@ -46,7 +51,10 @@ export class LuxFrameCalendarTile extends LitElement {
 
   private _poll = new Poller(this, () => this._load(), REFRESH_MS);
   private _loadedFor = '';
-  private _story = new Story(this);
+  private _theme = new CardThemeWatch(this);
+  private _ahead = new ForecastWatch(this);
+  // Measured in every theme, for a week.
+  private _story = new Story(this, true);
   private _dots = new DotCard(this);
 
   constructor() {
@@ -55,16 +63,23 @@ export class LuxFrameCalendarTile extends LitElement {
   }
 
   private get _calendars(): string[] {
-    return entitiesOr(this.hass, 'calendar', this.config?.entities);
+    return calendarsOf(this.hass, this.config?.entities);
   }
 
   private get _month(): boolean {
     return this.config?.view === 'month' && (this.size === 'm' || this.size === 'l');
   }
 
+  /** How many days ahead a week is; none when it isn't one. */
+  private get _week(): number {
+    if (this.config?.view !== 'week') return 0;
+    return Math.max(1, Math.min(14, Math.round(Number(this.config.days) || 7)));
+  }
+
   protected willUpdate(): void {
+    this._ahead.follow(this.hass, this._week ? this.config?.weather : undefined);
     // The first hass arrives after connecting; load as soon as it does.
-    const key = `${this._calendars.join()}|${this._month}`;
+    const key = `${this._calendars.join()}|${this._month}|${this._week}`;
     if (this.hass && key !== this._loadedFor) {
       this._loadedFor = key;
       this._poll.refresh();
@@ -74,17 +89,37 @@ export class LuxFrameCalendarTile extends LitElement {
   private async _load(): Promise<void> {
     if (!this.hass) return;
     const now = new Date();
-    const [start, end] = this._month
+    const week = this._week;
+    const [start, end] = week
+      ? [startOfDay(now), addDays(now, week)]
+      : this._month
       ? [new Date(now.getFullYear(), now.getMonth(), 1), new Date(now.getFullYear(), now.getMonth() + 1, 1)]
       : [now, addDays(now, 14)];
     const events = await fetchEvents(this.hass, this._calendars, start, end);
     // Upcoming leaves out what has already ended today.
-    this._events = this._month ? events : events.filter((e) => e.end > now);
+    this._events = this._month || week ? events : events.filter((e) => e.end > now);
   }
 
   private _when(e: CalendarEvent): string {
     const day = dayLabel(this.hass, e.start);
     return e.allDay ? day : `${day} · ${formatClock(this.hass, e.start)}`;
+  }
+
+  private _renderWeek(open: () => void) {
+    const view: WeekView = {
+      hass: this.hass,
+      calendars: this._calendars,
+      refs: this.config?.entities,
+      events: this._events,
+      count: this._week,
+      daily: this._ahead.daily,
+    };
+    const next = this._events?.find((e) => e.end > new Date());
+    const label = [t('Calendar'), next ? `${next.summary}, ${this._when(next)}` : this._events ? t('Nothing coming up') : ''].filter(Boolean).join(', ');
+    if (this._story.on) return weekStory(view, this._story, label, open);
+    if (this._dots.on) return weekDots(view, this._dots, label, open);
+    const { pad, cls, body } = weekGlass(view, this._story.box ?? [585, 419], this._theme.theme === 'ha');
+    return html`<div class="tile glass week ${cls}" style="--pad: ${pad}px" role="button" tabindex="0" aria-label=${label} @click=${open} @keydown=${onKey(open)}>${body}</div>`;
   }
 
   /** In Storybook: a calendar on the wall, and what's next on the floor or on paper beside it. */
@@ -163,7 +198,7 @@ export class LuxFrameCalendarTile extends LitElement {
       <ul>
         ${events.map(
           (e) => html`<li>
-            <span class="dot" style="background: ${calendarColor(calendars, e.calendar)}"></span>
+            <span class="dot" style="background: ${calendarColor(calendars, e.calendar, this.config?.entities)}"></span>
             <span class="text">
               <span class="summary">${e.summary}</span>
               <span class="muted when">${this._when(e)}</span>
@@ -217,10 +252,11 @@ export class LuxFrameCalendarTile extends LitElement {
       return this._story.on ? this._story.message(t('No calendar')) : html`<div class="tile glass quiet muted">${t('No calendar')}</div>`;
     }
     const open = () => void (goTo(this, { type: 'calendar' }) || openView(this, { title: t('Calendar'), tile: this.config ?? { type: 'calendar' } }));
+    if (this._week) return this._renderWeek(open);
     if (this._story.on) return this._renderStory(open);
     if (this._dots.on) return this._renderDots(open);
     return html`
-      <div class="tile glass ${this._month ? 'is-month' : ''}" role="button" tabindex="0" @click=${open}>
+      <div class="tile glass ${this._month ? 'is-month' : ''}" role="button" tabindex="0" @click=${open} @keydown=${onKey(open)}>
         ${this._month ? this._renderMonth() : this._renderUpcoming()}
       </div>
     `;
@@ -444,6 +480,7 @@ export class LuxFrameCalendarTile extends LitElement {
         background: var(--lf-accent);
       }
     `,
+    weekStyles,
   ];
 }
 

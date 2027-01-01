@@ -1,49 +1,10 @@
-import { css, html, nothing, type ReactiveController, type ReactiveControllerHost } from 'lit';
-import { conditionName, subscribeForecast, type Forecast } from '../data';
+import { css, html, nothing } from 'lit';
+import { conditionName, type Forecast } from '../data';
+import type { ForecastWatch } from '../forecast';
 import { locale, t } from '../i18n';
 import type { HassEntity, HomeAssistant } from '../types';
 import type { DotCard } from './card';
 import { figure, skyPicture } from './dots';
-
-/** The hours and days ahead, followed for as long as a card that shows them is on the page. */
-export class ForecastWatch implements ReactiveController {
-  hourly: Forecast[] = [];
-  daily: Forecast[] = [];
-
-  private _of?: string;
-  private _offs: Array<Promise<(() => void) | undefined>> = [];
-
-  constructor(private readonly _host: ReactiveControllerHost & Element) {
-    _host.addController(this);
-  }
-
-  /** Follows this weather, or nothing. */
-  follow(hass: HomeAssistant | undefined, id: string | undefined): void {
-    const of = this._host.isConnected && hass?.connection ? id : undefined;
-    if (of === this._of) return;
-    this._stop();
-    this._of = of;
-    if (!of) return;
-    const take = (kind: 'hourly' | 'daily') => (forecast: Forecast[]) => {
-      if (this._of !== of) return;
-      this[kind] = forecast;
-      this._host.requestUpdate();
-    };
-    this._offs = (['hourly', 'daily'] as const).map((kind) => subscribeForecast(hass, of, kind, take(kind)));
-  }
-
-  private _stop(): void {
-    this._offs.forEach((off) => void off.then((stop) => stop?.()));
-    this._offs = [];
-    this._of = undefined;
-    this.hourly = [];
-    this.daily = [];
-  }
-
-  hostDisconnected(): void {
-    this._stop();
-  }
-}
 
 const degrees = (n: number | undefined): string => `${n === undefined ? '–' : Math.round(n)}°`;
 
@@ -61,7 +22,7 @@ function hours(card: DotCard, hass: HomeAssistant | undefined, hourly: Forecast[
 }
 
 /** The days, each with its range against all of theirs. */
-function days(card: DotCard, hass: HomeAssistant | undefined, daily: Forecast[], height: number) {
+export function days(card: DotCard, hass: HomeAssistant | undefined, daily: Forecast[], height: number) {
   const { dense } = card.size;
   const shown = daily.slice(0, Math.max(0, Math.min(7, Math.floor((height + 6) / 30))));
   if (!shown.length) return nothing;

@@ -5,8 +5,9 @@ import type { RoomNow } from '../rooms/devices';
 import { guessRoom } from '../rooms/kinds';
 import { ThemedCard } from '../themed';
 import type { HomeAssistant, RoomKind } from '../types';
+import { doorStyles } from './doors';
 import { objectStyles } from './objects-styles';
-import { isSky, paletteStyle, sceneStyles, type Wall } from './palette';
+import { isNight, isSky, paletteStyle, sceneStyles, type Wall } from './palette';
 import { drawScene, floorFor, stageOf, wallFor, type Corner, type Scene } from './stage';
 
 // A tile as Storybook draws it: its name on the wall, its drawing, and on the
@@ -45,6 +46,9 @@ export interface StoryView {
   works?: unknown;
   /** A second row under them, such as a volume slider, where there's the height. */
   under?: unknown;
+  /** All over the floor in place of those, and how high that makes it: a list of switches. */
+  rows?: unknown;
+  rowsHigh?: number;
   /** On the wall in front of the drawing, under the name: a paper calendar, a list. */
   page?: unknown;
   /** A picture of its own, in place of the drawing. */
@@ -81,14 +85,16 @@ export class Story extends ThemedCard {
 
   /** The card's class and style, for the element that takes the taps, and what's in it. */
   card(view: StoryView) {
-    const { wall: colors, scene, tall, key, now = QUIET, name = '', note = '', big = '', corner, state, place, works, under, page, pictures, lit } = view;
+    const { wall: colors, scene, tall, key, now = QUIET, name = '', note = '', big = '', corner, state, place, works, under, rows, rowsHigh = 0, page, pictures, lit } = view;
     const [w, h, dense] = this.box ?? [285, 202, 1];
     const row = Math.round(floorFor(h));
-    const ground = row + (under ? 52 : 0);
+    const ground = rows ? rowsHigh : row + (under ? 52 : 0);
     const wall = wallFor(h, dense, ground);
     let type = between(16, (wall / 222) * 19, 26);
     const side = between(12, (wall / 222) * 16, 20);
     const top = between(8, (wall / 222) * 15, 18);
+    // Over a list, as high as the card is, a wall can be a good deal narrower than that.
+    if (rows) type = Math.min(type, between(16, w / 12, 26));
     let large = Math.round(type * (wall < 112 ? 1.7 : 2.1));
     // A low card has the words beside what's drawn, rather than over it.
     const low = wall < 112;
@@ -112,7 +118,7 @@ export class Story extends ThemedCard {
     const named: Corner = low || !name ? [0, 0] : [(side + name.length * type * 0.56 + 10) / scale, (wall - line) / scale];
     const button = Math.round(Math.max(44, row - 10));
     return {
-      cls: `story ${lit ? 'lit' : ''} ${pictures ? 'pictured' : ''} ${low ? 'low' : ''} ${isSky(colors) ? `sky ${colors === 'dark' ? 'night' : ''}` : ''}`,
+      cls: `story ${lit ? 'lit' : ''} ${pictures ? 'pictured' : ''} ${low ? 'low' : ''} ${isSky(colors) ? `sky ${isNight(colors) ? 'night' : ''}` : ''}`,
       style: `${paletteStyle(colors)};${view.mode ? ` --mode: ${view.mode};` : ''} --type: ${type}px; --large: ${large}px; --side: ${side}px; --top: ${top}px; --small: ${small}px; --ground: ${ground}px; --row: ${row}px; --line: ${Math.round(line)}px; --button: ${button}px; --beside: ${low && end ? Math.round(end) : side}px; --words: ${low && end ? `${Math.round(Math.max(end, w * 0.4))}px` : '100%'}`,
       body: html`
         ${pictures ||
@@ -140,6 +146,7 @@ export class Story extends ThemedCard {
               ${works ? html`<div class="works">${works}</div>` : nothing}
             </div>`
           : nothing}
+        ${rows ? html`<div class="story-rows">${rows}</div>` : nothing}
         ${under ? html`<div class="story-under">${under}</div>` : nothing}
       `,
     };
@@ -167,6 +174,7 @@ export const work = (
 export const storyStyles = [
   sceneStyles,
   objectStyles,
+  doorStyles,
   css`
     .story {
       position: relative;
@@ -283,6 +291,13 @@ export const storyStyles = [
       gap: 8px;
       height: var(--row);
       padding: 0 6px 0 var(--side);
+      box-sizing: border-box;
+    }
+
+    .story-rows {
+      position: absolute;
+      inset: auto 0 0;
+      height: var(--ground);
       box-sizing: border-box;
     }
 

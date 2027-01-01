@@ -66,6 +66,12 @@ export function formatClock(hass: HomeAssistant | undefined, date: Date): string
   }).format(date);
 }
 
+/** "5 PM" or "17:00": an hour on the hour. */
+export function formatHour(hass: HomeAssistant | undefined, date: Date): string {
+  const twelve = new Intl.DateTimeFormat(locale(hass), { hour: 'numeric', hour12: hour12(hass) }).resolvedOptions().hour12;
+  return twelve ? new Intl.DateTimeFormat(locale(hass), { hour: 'numeric', hour12: true }).format(date) : formatClock(hass, date);
+}
+
 /** 30 → "30 sec", 150 → "2.5 min", 3600 → "1 hour". */
 export function shortTime(seconds: number): string {
   if (seconds < 60) return t('{n} sec', { n: seconds });

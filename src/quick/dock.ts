@@ -110,6 +110,8 @@ const TILE_ICONS: Partial<Record<GridTileType, IconName>> = {
   todo: 'list',
   room: 'room',
   laundry: 'washer',
+  lights: 'bulb',
+  'live-weather': 'sun',
 };
 
 /** The icon in the dock: the item's own, its entity's, or one for its kind. */

@@ -18,6 +18,8 @@ interface Widget {
   icon: IconName;
   sub: string;
   tile: GridTileConfig;
+  /** Shows nothing until it's been set up, so that's next. */
+  setUp?: boolean;
   needs?: {
     domains: string[];
     prompt: string;
@@ -33,7 +35,7 @@ const forDevice = (
   label: string,
   iconName: IconName,
   sub: string,
-  type: 'switch' | 'camera' | 'button' | 'sensor' | 'alarm' | 'timer' | 'vacuum' | 'number' | 'select',
+  type: 'switch' | 'camera' | 'button' | 'sensor' | 'alarm' | 'lock' | 'timer' | 'vacuum' | 'number' | 'select',
   domains: string[],
   prompt: string,
   none: string,
@@ -49,6 +51,7 @@ const forDevice = (
 const WIDGETS: Widget[] = [
   forDevice(msg('Light switch'), 'bulb', msg('Tap to turn on and off; drag up or down to dim'), 'switch',
     ['light', 'switch', 'fan', 'input_boolean'], msg('Which light or switch?'), msg('No lights or switches in Home Assistant.')),
+  { label: msg('Lights'), icon: 'bulb', sub: msg('A few lights in one tile, each with its own switch'), tile: { type: 'lights' }, setUp: true },
   forDevice(msg('Action button'), 'tap', msg('Runs a script, scene or button with one tap'), 'button',
     ['script', 'scene', 'button', 'input_button', 'automation'], msg('What should it run?'), msg('No scripts, scenes or buttons in Home Assistant.')),
   forDevice(msg('Camera'), 'camera', msg('A camera’s picture; a tap shows it live'), 'camera',
@@ -57,6 +60,8 @@ const WIDGETS: Widget[] = [
     ['sensor'], msg('Which sensor?'), msg('No sensors with numbers in Home Assistant.'), isNumeric),
   forDevice(msg('Alarm panel'), 'shield', msg('Armed or not; arm and disarm with the keypad'), 'alarm',
     ['alarm_control_panel'], msg('Which alarm panel?'), msg('No alarm panels in Home Assistant.')),
+  forDevice(msg('Door lock'), 'lock', msg('Locked or not, over a picture of the door; lock and unlock it'), 'lock',
+    ['lock'], msg('Which lock?'), msg('No locks in Home Assistant.')),
   forDevice(msg('Timer'), 'timer', msg('A countdown ring with start and pause'), 'timer',
     ['timer'], msg('Which timer?'), msg('No timers in Home Assistant. Add one under Settings → Devices & services → Helpers.')),
   { label: msg('People'), icon: 'person', sub: msg('Who’s home, and where everyone else is'), tile: { type: 'people' } },
@@ -68,9 +73,11 @@ const WIDGETS: Widget[] = [
     ['input_select', 'select'], msg('Which choice?'), msg('No choice helpers in Home Assistant.')),
   { label: msg('Washer and dryer'), icon: 'washer', sub: msg('What each is doing, and when a load is done'), tile: { type: 'laundry' } },
   { label: msg('Energy now'), icon: 'bolt', sub: msg('Power flowing between solar, the grid, a battery and home'), tile: { type: 'energy' } },
+  { label: msg('Live weather'), icon: 'sun', sub: msg('The weather as it is, moving, with the hours to drag through'), tile: { type: 'live-weather' } },
   { label: msg('Clock'), icon: 'clock', sub: msg('The time and date'), tile: { type: 'clock' } },
   { label: msg('Analog clock'), icon: 'clock', sub: msg('A clock face on the background'), tile: { type: 'analog-clock' } },
   { label: msg('Up next'), icon: 'list', sub: msg('Coming events from every calendar'), tile: { type: 'calendar' } },
+  { label: msg('Week'), icon: 'calendar', sub: msg('The days ahead side by side, with what’s on each'), tile: { type: 'calendar', view: 'week', size: 'l' } },
   { label: msg('Month'), icon: 'calendar', sub: msg('This month, with busy days marked'), tile: { type: 'calendar', view: 'month' } },
   { label: msg('Now playing'), icon: 'music', sub: msg('Whichever speaker is playing'), tile: { type: 'now-playing' } },
   { label: msg('Photos'), icon: 'photo', sub: msg('A slideshow from a media folder or an Immich album'), tile: { type: 'photo' } },
@@ -147,7 +154,7 @@ export class LuxFramePicker extends LitElement {
   }
 
   private _choose(w: Widget): void {
-    if (!w.needs) return this._pick(w.tile);
+    if (!w.needs) return this._pick(w.tile, w.setUp);
     this._widget = w;
     this._query = '';
   }

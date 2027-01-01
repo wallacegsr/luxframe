@@ -101,7 +101,7 @@ const THERE = new Set(['on', 'home', 'occupied', 'asleep', 'sleeping', 'in_bed']
 export const isOn = (s: HassEntity | undefined): boolean => s?.state === 'on';
 
 /** How bright a light that's on is, 0 to 1; a plain switch is all the way on. */
-const brightness = (s: HassEntity): number => Math.max(0.05, (levelOf(s) ?? 100) / 100);
+export const brightness = (s: HassEntity): number => Math.max(0.05, (levelOf(s) ?? 100) / 100);
 
 /** The room's lights that are on, the brightest first. */
 export function litLights(hass: HomeAssistant | undefined, lights: string[]): HassEntity[] {
@@ -132,7 +132,7 @@ export function isAsleep(hass: HomeAssistant | undefined, config: RoomTileConfig
 }
 
 /** A light's own color, for the glow it gives; undefined for one that's just white. */
-function colorOf(s: HassEntity | undefined): string | undefined {
+export function colorOf(s: HassEntity | undefined): string | undefined {
   const rgb = s?.attributes.rgb_color;
   return Array.isArray(rgb) && rgb.length === 3 && s?.attributes.color_mode !== 'color_temp' ? `rgb(${rgb.map(Number).join(' ')})` : undefined;
 }

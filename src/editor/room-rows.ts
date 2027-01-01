@@ -37,22 +37,28 @@ export function choices(hass: HomeAssistant | undefined, could: (s: HassEntity) 
   return set && !found.some((c) => c.value === set) ? [{ value: set, label: resolve(hass, set).name }, ...found] : found;
 }
 
+/** The area something's in, or none. */
+export function areaRow(hass: HomeAssistant | undefined, chosen: string | undefined, set: (area?: string) => void) {
+  const areas = Object.values(hass?.areas ?? {}).sort((a, b) => a.name.localeCompare(b.name));
+  const area = chosen ? findArea(hass, chosen) : undefined;
+  return selectRow(
+    t('Area'),
+    [
+      { value: '', label: t('None') },
+      ...(chosen && !area ? [{ value: chosen, label: chosen }] : []),
+      ...areas.map((a) => ({ value: a.area_id, label: a.name })),
+    ],
+    area?.area_id ?? chosen ?? '',
+    (id) => set(id || undefined),
+  );
+}
+
 /** Which area it is, and what kind of room. */
 export function roomRows(hass: HomeAssistant | undefined, tile: RoomTileConfig, set: Set) {
-  const areas = Object.values(hass?.areas ?? {}).sort((a, b) => a.name.localeCompare(b.name));
   const area = tile.area ? findArea(hass, tile.area) : undefined;
   const guessed = guessRoom(area?.name ?? tile.area ?? '');
   return html`<div class="group">
-    ${selectRow(
-      t('Area'),
-      [
-        { value: '', label: t('None') },
-        ...(tile.area && !area ? [{ value: tile.area, label: tile.area }] : []),
-        ...areas.map((a) => ({ value: a.area_id, label: a.name })),
-      ],
-      area?.area_id ?? tile.area ?? '',
-      (id) => set({ area: id || undefined }),
-    )}
+    ${areaRow(hass, tile.area, (id) => set({ area: id }))}
     ${selectRow(
       t('Kind of room'),
       [

@@ -140,6 +140,9 @@ const initial: HassEntity[] = [
   }),
   entity('calendar.family', 'off', { friendly_name: 'Family' }),
   entity('calendar.work', 'off', { friendly_name: 'Work' }),
+  entity('calendar.holidays', 'off', { friendly_name: 'Holidays' }),
+  entity('calendar.birthdays', 'off', { friendly_name: 'Birthdays' }),
+  entity('calendar.chores', 'off', { friendly_name: 'Chores' }),
   entity('camera.front_door', 'idle', { friendly_name: 'Front Door Camera', entity_picture: './camera.svg' }),
   entity('todo.shopping', '3', { friendly_name: 'Shopping', supported_features: 15 }),
   entity('sun.sun', 'above_horizon', {
@@ -253,6 +256,43 @@ const machine = (id: string, name: string, doing: string, minutes: number, cycle
   entity(`input_boolean.${id}_needs_unloading`, doing === 'done' ? 'on' : 'off', { friendly_name: `${name} needs unloading` }),
 ];
 initial.push(...machine('washer', 'Washer', washing, 32, 'Cotton'), ...machine('dryer', 'Dryer', drying, 84, 'Towels'));
+/** Two rooms' lights that are in no area, each in a tile of its own. */
+const light = (id: string, name: string, brightness = 0, more = {}) =>
+  entity(`light.${id}`, brightness ? 'on' : 'off', { friendly_name: name, ...(brightness ? { brightness } : {}), ...DIMMABLE, ...more });
+initial.push(
+  light('iceland', 'Iceland Light'),
+  light('queen', 'Queen Light'),
+  light('ladder', 'Ladder Light'),
+  light('living_motion', 'Living Room Motion Lights', 220),
+  light('couch', 'Couch Light', 150),
+  light('tv_light', 'TV Light', 200, { color_mode: 'hs', rgb_color: [120, 150, 255] }),
+  light('buffet', 'Buffet Light', 90),
+  light('tv_motion', 'TV Room Motion Lights', 255),
+  entity('light.tv_room', 'on', { friendly_name: 'TV Room', brightness: 180, entity_id: ['light.couch', 'light.tv_light', 'light.buffet', 'light.tv_motion'], ...DIMMABLE }),
+);
+/** Doors with a lock: each with a sensor for whether it's open, and some with a battery that's low. */
+const LOCKS: Array<[id: string, name: string, state: string, hours: number, open: boolean, battery?: number]> = [
+  ['front_door', 'Front Door', 'locked', 10, false, 84], ['back_door', 'Back door', 'unlocked', 0.3, true, 62], ['patio', 'Patio door', 'locked', 30, false, 12],
+  ['garage_lock', 'Garage', 'unlocked', 2, false], ['garden_gate', 'Garden gate', 'locked', 50, true], ['shed', 'Shed', 'locked', 200, false],
+  ['car', 'Car', 'unlocked', 1, false], ['gun_safe', 'Safe', 'locked', 700, false, 8], ['cellar', 'Cellar', 'jammed', 0.1, false],
+];
+const hoursAgo = (hours: number) => new Date(Date.now() - hours * 3600_000).toISOString();
+for (const [id, friendly_name, state, hours, open, battery] of LOCKS) {
+  if (id !== 'front_door') initial.push(entity(`lock.${id}`, state, { friendly_name }));
+  initial.find((s) => s.entity_id === `lock.${id}`)!.last_changed = hoursAgo(hours);
+  initial.push(entity(`binary_sensor.${id}_contact`, open ? 'on' : 'off', { friendly_name: `${friendly_name} sensor`, device_class: 'door' }));
+  if (battery) initial.push(entity(`sensor.${id}_battery`, String(battery), { friendly_name: `${friendly_name} battery`, device_class: 'battery', unit_of_measurement: '%' }));
+}
+/** The other kinds of weather, to see them move. */
+const KINDS: Record<string, [temperature: number, humidity: number, wind: number]> = {
+  sunny: [24, 40, 8], partlycloudy: [19, 52, 12], cloudy: [13, 70, 14], rainy: [11, 86, 18], pouring: [10, 94, 30], lightning_rainy: [17, 90, 34],
+  snowy: [-2, 88, 12], snowy_rainy: [1, 91, 20], hail: [5, 80, 26], fog: [6, 98, 3], windy: [14, 50, 52], exceptional: [12, 60, 10],
+};
+for (const [kind, [temperature, humidity, wind_speed]] of Object.entries(KINDS)) {
+  initial.push(entity(`weather.try_${kind}`, kind.replace('_', '-'), {
+    friendly_name: kind, supported_features: 3, temperature, apparent_temperature: temperature - 2, temperature_unit: '°C', humidity, wind_speed, wind_speed_unit: 'km/h', precipitation_unit: 'mm',
+  }));
+}
 /** In no area. */
 initial.push(entity('light.attic', 'on', { friendly_name: 'Attic Lamp', brightness: 180, ...DIMMABLE }));
 for (const added of Object.values(ROOMS)) initial.push(...added);
@@ -509,6 +549,9 @@ const FLIP: Record<string, string> = {
   heat: 'off',
 };
 
+/** The lock an entity is part of, if it is of one. */
+const lockOf = (id: string) => LOCKS.find(([lock]) => [`lock.${lock}`, `binary_sensor.${lock}_contact`, `sensor.${lock}_battery`].includes(id))?.[0];
+
 export function createMockHass(onChange: (hass: HomeAssistant) => void): HomeAssistant {
   const states: Record<string, HassEntity> = Object.fromEntries(initial.map((s) => [s.entity_id, s]));
   const entities: Record<string, HassEntityRegistryEntry> = Object.fromEntries(
@@ -518,7 +561,7 @@ export function createMockHass(onChange: (hass: HomeAssistant) => void): HomeAss
         entity_id: s.entity_id,
         area_id: AREA_OF[s.entity_id] ?? null,
         platform: PLATFORM[s.entity_id] ?? 'demo',
-        device_id: DEVICE_OF[s.entity_id] ?? null,
+        device_id: DEVICE_OF[s.entity_id] ?? lockOf(s.entity_id) ?? null,
         translation_key: TRANSLATION_KEY[s.entity_id],
       },
     ]),
@@ -531,7 +574,7 @@ export function createMockHass(onChange: (hass: HomeAssistant) => void): HomeAss
   };
 
   const update = (id: string, state: string, attributes: Record<string, any>) => {
-    states[id] = { ...states[id], state, attributes: { ...states[id].attributes, ...attributes } };
+    states[id] = { ...states[id], state, ...(state === states[id].state ? {} : { last_changed: new Date().toISOString() }), attributes: { ...states[id].attributes, ...attributes } };
     // HA hands cards a fresh hass object on every change.
     onChange({ ...hass, states: { ...states } });
   };
@@ -621,7 +664,9 @@ export function createMockHass(onChange: (hass: HomeAssistant) => void): HomeAss
         const { entity_id: _, ...choice } = data!;
         update(id, current.state, choice);
       } else if (kind === 'lock.lock' || kind === 'lock.unlock') {
-        update(id, service === 'lock' ? 'locked' : 'unlocked', {});
+        // A motor takes a moment.
+        update(id, service === 'lock' ? 'locking' : 'unlocking', {});
+        setTimeout(() => update(id, service === 'lock' ? 'locked' : 'unlocked', {}), 1200);
       } else if (domain === 'alarm_control_panel') {
         const mode = service.replace('alarm_', '');
         if (data!.code !== undefined && data!.code !== '1234') {

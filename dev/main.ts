@@ -119,6 +119,12 @@ function picturesPage(): LuxFrameConfig['pages'] {
   ];
 }
 
+/** More lights than a small tile has rows for. */
+const DOWNSTAIRS = ['light.floor_lamp', 'light.reading', 'light.couch', 'light.tv_light', 'light.buffet', 'light.kitchen', 'light.island', 'light.study', 'light.porch', 'light.deck'];
+
+/** Every kind of weather, each a pretend weather entity. */
+const WEATHERS = ['sunny', 'partlycloudy', 'cloudy', 'rainy', 'pouring', 'lightning_rainy', 'snowy', 'snowy_rainy', 'hail', 'fog', 'windy', 'exceptional'];
+
 /**
  * ?card_theme=storybook (or nothing, luxframe or ha): that theme, with three pages of
  * rooms first, everything in them going. ?rooms=quiet has it all off.
@@ -159,6 +165,55 @@ function roomPages(): LuxFrameConfig['pages'] {
         'sensor.bedroom_temperature',
         'vacuum.robbie',
       ],
+    },
+    {
+      type: 'grid',
+      title: 'Lights',
+      tiles: [
+        { type: 'lights', name: 'Living Room', lights: ['light.iceland', 'light.queen', 'light.ladder', 'light.living_motion'] },
+        { type: 'lights', lights: 'light.tv_room' },
+        { type: 'lights', area: 'living_room', size: 's' },
+        { type: 'lights', name: 'TV Room', lights: 'light.tv_room', size: 's' },
+        { type: 'lights', name: 'Downstairs', lights: DOWNSTAIRS, size: 's' },
+      ],
+    },
+    {
+      type: 'grid',
+      title: 'Lights, other sizes',
+      tiles: [
+        { type: 'lights', lights: 'light.tv_room', size: 'm' },
+        { type: 'lights', name: 'Living Room', lights: ['light.iceland', 'light.queen', 'light.ladder', 'light.living_motion'], size: 'w' },
+        { type: 'lights', name: 'Downstairs', lights: DOWNSTAIRS, size: 'w' },
+        { type: 'lights', name: 'Downstairs', lights: DOWNSTAIRS, size: 'l' },
+      ],
+    },
+    {
+      type: 'grid',
+      title: 'Live weather',
+      tiles: [{ type: 'live-weather', size: 'm' }, { type: 'live-weather', size: '1x2' }, { type: 'live-weather' , size: 's', name: 'Garden' }, 'lock.front_door', { type: 'live-weather', size: 'w' }],
+    },
+    {
+      type: 'grid',
+      title: 'Calendars',
+      tiles: [
+        { type: 'calendar', view: 'week', size: 'l', entities: ['calendar.holidays', { entity: 'calendar.chores', color: '#ff453a' }, 'calendar.birthdays'] },
+        { type: 'calendar', view: 'week', size: 'm', weather: 'weather.home' },
+        { type: 'calendar', view: 'week', size: 's' },
+        { type: 'calendar', view: 'week', size: '1x2' },
+      ],
+    },
+    {
+      type: 'grid',
+      title: 'Locks',
+      tiles: [
+        { type: 'lock', entity: 'lock.front_door', size: 'm' },
+        ...['back_door', 'patio', 'garage_lock', 'garden_gate', 'shed', 'car', 'gun_safe', 'cellar'].map((id) => ({ type: 'lock' as const, entity: `lock.${id}`, size: 's' as const })),
+      ],
+    },
+    {
+      type: 'grid',
+      title: 'Every weather',
+      tiles: WEATHERS.map((kind) => ({ type: 'live-weather', entity: `weather.try_${kind}`, size: 's' })),
     },
     {
       type: 'grid',
@@ -733,6 +788,16 @@ const EVENTS: Record<string, Array<Record<string, unknown>>> = {
     { summary: 'Team offsite', start: { date: day(8) }, end: { date: day(10) } },
   ],
 };
+// A week like a family's: some days with nothing on them, and one with too much.
+EVENTS['calendar.holidays'] = [{ summary: "New Year's Day", start: { date: day(0) }, end: { date: day(1) } }];
+EVENTS['calendar.birthdays'] = [{ summary: 'Robin’s birthday', start: { date: day(6) }, end: { date: day(7) } }];
+EVENTS['calendar.chores'] = [
+  { summary: 'Coffee with Sam', start: { dateTime: at(0, 23, 30) }, end: { dateTime: at(0, 23, 50) }, location: 'The corner café' },
+  { summary: 'Museum trip', start: { dateTime: at(1, 9) }, end: { dateTime: at(1, 12) } },
+  { summary: 'Wax the skis', start: { dateTime: at(5, 20, 30) }, end: { dateTime: at(5, 21) } },
+  { summary: 'Water the ferns', start: { dateTime: at(6, 19) }, end: { dateTime: at(6, 19, 10) } },
+  { summary: 'Return the library books', start: { dateTime: at(6, 19, 30) }, end: { dateTime: at(6, 20) } },
+];
 hass.callApi = (async (_method: string, path: string) => {
   const match = /^calendars\/([^?]+)\?start=([^&]+)&end=(.+)$/.exec(path);
   if (!match) throw new Error(`Unknown API ${path}`);
@@ -741,20 +806,30 @@ hass.callApi = (async (_method: string, path: string) => {
   return (EVENTS[match[1]] ?? []).filter((e: any) => date(e.end) > start && date(e.start) < end);
 }) as typeof hass.callApi;
 
-const CONDITIONS = ['sunny', 'partlycloudy', 'cloudy', 'rainy', 'partlycloudy', 'sunny', 'pouring'];
+// Hours that start as the weather is, dry up, and turn to rain in the evening; and a mixed week.
+const LATER = ['cloudy', 'partlycloudy', 'partlycloudy', 'sunny', 'cloudy', 'rainy', 'rainy', 'pouring', 'rainy', 'cloudy'];
+const WEEK = ['sunny', 'partlycloudy', 'cloudy', 'rainy', 'partlycloudy', 'sunny', 'pouring'];
+const CHANCE: Record<string, number> = { cloudy: 20, partlycloudy: 5, sunny: 0, rainy: 70, pouring: 95, snowy: 80, 'lightning-rainy': 85, 'snowy-rainy': 75, hail: 60 };
 hass.connection = {
   async subscribeMessage<T>(callback: (message: T) => void, message: Record<string, unknown>) {
     const hourly = message.forecast_type === 'hourly';
-    const forecast = Array.from({ length: hourly ? 24 : 7 }, (_, i) => {
+    const current = hass.states[String(message.entity_id)];
+    const warm = Number(current?.attributes.temperature ?? 16);
+    const forecast = Array.from({ length: hourly ? 48 : 7 }, (_, i) => {
       const t = new Date();
       if (hourly) t.setHours(t.getHours() + i, 0, 0, 0);
       else t.setDate(t.getDate() + i);
+      const condition = hourly ? (i < 4 ? current.state : LATER[(i - 4) % LATER.length]) : WEEK[i % WEEK.length];
+      const wet = CHANCE[condition] ?? 10;
       return {
         datetime: t.toISOString(),
-        condition: CONDITIONS[(i + (hourly ? 1 : 0)) % CONDITIONS.length],
-        temperature: hourly ? 18 - Math.abs(i - 4) * 0.6 : 16 + ((i * 3) % 7),
-        templow: hourly ? undefined : 8 + ((i * 2) % 5),
-        precipitation_probability: [0, 10, 40, 80, 20, 0, 90][i % 7],
+        condition,
+        temperature: hourly ? warm + 4 * (Math.cos(((t.getHours() - 15) * Math.PI) / 12) - Math.cos(((new Date().getHours() - 15) * Math.PI) / 12)) : warm + ((i * 3) % 7) - 2,
+        templow: hourly ? undefined : warm - 8 + ((i * 2) % 5),
+        precipitation_probability: wet,
+        precipitation: wet > 90 ? 6 : wet > 50 ? 1.4 : 0,
+        wind_speed: 10 + ((i * 5) % 17),
+        humidity: 55 + Math.round(wet * 0.4),
       };
     });
     setTimeout(() => callback({ forecast } as T), 100);

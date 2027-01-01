@@ -52,7 +52,7 @@ export interface HomeAssistant {
   ): Promise<unknown>;
   locale?: { language: string; time_format?: '12' | '24' | 'language' | 'system' };
   themes?: { darkMode?: boolean };
-  config?: { unit_system?: { temperature?: string; length?: string } };
+  config?: { unit_system?: { temperature?: string; length?: string }; latitude?: number };
   formatEntityState?(stateObj: HassEntity, state?: string): string;
   formatEntityAttributeValue?(stateObj: HassEntity, attribute: string, value?: unknown): string;
   /** Sends a websocket command; used to read and save the dashboard. */
@@ -298,16 +298,45 @@ export interface WeatherTileConfig extends GridTileBase {
   entity?: string;
 }
 
+/** What's put up for a time of the year, over the weather. */
+export type Season = 'christmas' | 'new-year' | 'halloween';
+
+/**
+ * The weather as it is, moving: its sky by the time of day, and the hours
+ * ahead to drag through.
+ */
+export interface LiveWeatherTileConfig extends GridTileBase {
+  type: 'live-weather';
+  /** Defaults to the first weather entity in Home Assistant. */
+  entity?: string;
+  /** Where it is, such as "Garden". Default: nothing. */
+  name?: string;
+  /** Sensors of one's own, in place of what the weather entity says it is now. */
+  temperature?: string;
+  feels_like?: string;
+  humidity?: string;
+  wind?: string;
+  /** `false` leaves out what's put up for a time of the year; or one of them, whatever the date, to see it. */
+  seasonal?: boolean | Season;
+}
+
 export interface ClockTileConfig extends GridTileBase {
   type: 'clock' | 'analog-clock';
 }
 
+/** A calendar, and its color when it isn't to be one of LuxFrame's. */
+export type CalendarRef = string | { entity: string; color?: string };
+
 export interface CalendarTileConfig extends GridTileBase {
   type: 'calendar';
   /** Calendars to show; all of them when left out. */
-  entities?: string[];
-  /** Coming events (default), or this month with marked days. */
-  view?: 'upcoming' | 'month';
+  entities?: CalendarRef[];
+  /** Coming events (default), this month with marked days, or the days ahead side by side. */
+  view?: 'upcoming' | 'month' | 'week';
+  /** For a week: how many days, from today. Default 7. */
+  days?: number;
+  /** For a week: a weather entity, to say each day's. */
+  weather?: string;
 }
 
 export interface NowPlayingTileConfig extends GridTileBase {
@@ -380,6 +409,22 @@ export type RoomKind =
   | 'master'
   | 'washroom'
   | 'plain';
+
+/** One of a tile's lights, and a name of its own for it there. */
+export type GroupLightRef = string | { entity: string; name?: string };
+
+/**
+ * A few lights in one tile: each with its own switch, and one for all of them.
+ */
+export interface LightsTileConfig extends GridTileBase {
+  type: 'lights';
+  /** Default: the area's name, the group's, or "Lights". */
+  name?: string;
+  /** An area id or name, for every light in it. */
+  area?: string;
+  /** The lights, in order, in place of the area's. A light group on its own shows the lights in it. */
+  lights?: GroupLightRef | GroupLightRef[];
+}
 
 /**
  * A washer and a dryer, side by side: what each is doing, and when a load is
@@ -469,6 +514,17 @@ export interface AlarmTileConfig extends GridTileBase {
   name?: string;
 }
 
+/** A door's lock: locked or not and since when, with buttons for both. */
+export interface LockTileConfig extends GridTileBase, Drawable {
+  type: 'lock';
+  entity: string;
+  name?: string;
+  /** What says the door's open: a sensor on the same device, or this one; `false` for none. */
+  door?: string | false;
+  /** Its battery, found the same way. */
+  battery?: string | false;
+}
+
 /** A timer helper, counting down in a ring. */
 export interface TimerTileConfig extends GridTileBase {
   type: 'timer';
@@ -547,6 +603,9 @@ export type GridTileConfig =
   | TodoTileConfig
   | RoomTileConfig
   | LaundryTileConfig
+  | LightsTileConfig
+  | LiveWeatherTileConfig
+  | LockTileConfig
   | ButtonTileConfig
   | SensorTileConfig
   | AlarmTileConfig
@@ -654,7 +713,7 @@ export interface CalendarPageConfig extends BadgeLook {
   title?: string;
   badges?: Badge[];
   /** Calendars to show; all of them when left out. */
-  entities?: string[];
+  entities?: CalendarRef[];
   /** How many days ahead. Default 7. */
   days?: number;
 }

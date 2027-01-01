@@ -5,10 +5,12 @@ import { PageFeed } from '../src/frame/feed';
 import { LayerGuard } from '../src/frame/layers';
 import { editingLocked } from '../src/frame/lock';
 import { QuickPull, type PullFrame } from '../src/frame/pull';
+import '../src/luxframe-card';
+import type { LuxFrameCard } from '../src/luxframe-card';
 import { tooSlow } from '../src/perf';
 import { gapsOf } from '../src/pages/xbloom-studio/brewlog';
 import type { HomeAssistant, LuxFrameConfig } from '../src/types';
-import { fakeHost, finger } from './helpers';
+import { fakeHost, finger, hassWith } from './helpers';
 
 const grid = { type: 'grid', title: 'Home', tiles: [], badges: ['sensor.a'] };
 const configOf = (over: Record<string, unknown> = {}) =>
@@ -167,6 +169,45 @@ describe('config', () => {
     expect(editingLocked(configOf(), false)).toBe(false);
     expect(editingLocked(configOf({ lock_editing: true }), false)).toBe(true);
     expect(editingLocked(configOf({ lock_editing: true }), true)).toBe(false);
+  });
+});
+
+describe('the page behind Nothing’s cards', () => {
+  afterEach(() => document.body.replaceChildren());
+
+  async function frame(over: Record<string, unknown> = {}) {
+    const card = document.createElement('luxframe-card') as LuxFrameCard;
+    card.setConfig(configOf({ card_theme: 'nothing', theme: 'light', ...over }));
+    card.hass = hassWith().hass;
+    document.body.append(card);
+    await card.updateComplete;
+    const has = (what: string) => [...card.renderRoot.querySelectorAll(what)].map((el) => el.classList.contains('paper'));
+    return { card, backdrop: getComputedStyle(card).getPropertyValue('--lf-backdrop'), frame: has('.frame')[0], pages: has('.page') };
+  }
+
+  test('is white in the light and black in the dark, with no gradient', async () => {
+    const light = await frame();
+    expect(light.backdrop).toContain('#fff');
+    expect([light.frame, light.pages]).toEqual([true, [true]]);
+    const dark = await frame({ theme: 'dark' });
+    expect(dark.backdrop).toContain('#000');
+    expect([dark.frame, dark.pages]).toEqual([false, [false]]);
+    for (const { backdrop } of [light, dark]) expect(backdrop).not.toContain('gradient');
+  });
+
+  test('is as it was in the other themes', async () => {
+    for (const card_theme of ['luxframe', 'storybook']) {
+      const { card, backdrop, frame: paper } = await frame({ card_theme });
+      expect(card.hasAttribute('nothing-theme'), card_theme).toBe(false);
+      expect(backdrop, card_theme).toContain('gradient');
+      expect(paper, card_theme).toBe(false);
+    }
+  });
+
+  test('has white type again over a wallpaper, and on pages that are a picture', async () => {
+    expect((await frame({ background: '/local/wall.jpg' })).pages).toEqual([false]);
+    const { frame: first, pages } = await frame({ pages: [grid, { ...grid, background: '#123' }, { type: 'night' }] });
+    expect([first, pages]).toEqual([true, [true, false, false]]);
   });
 });
 

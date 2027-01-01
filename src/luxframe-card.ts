@@ -36,7 +36,7 @@ import './quick/panel';
 import { readBrightness, veilOpacity, writeBrightness } from './screen';
 import { deviceScreen } from './screens';
 import './santa/scene';
-import { controls, cssUrl, tokens } from './theme';
+import { controls, cssUrl, paper, tokens } from './theme';
 import type { GotoTarget } from './tiles/goto';
 import { averageColor, backgroundUrl } from './tint';
 import type { HomeAssistant, LuxFrameConfig, PageConfig, XBloomPageConfig } from './types';
@@ -79,6 +79,8 @@ const UPDATE_CHECK_MS = 30 * 60_000;
 const TOAST_MS = 4500;
 /** How often to check where the card starts on the screen, while Home Assistant's updates come in. */
 const MEASURE_MS = 1000;
+/** Pages with a picture of their own, or the dark, all over them. */
+const PICTURED = new Set<PageConfig['type']>(['photos', 'night', 'santa']);
 
 /**
  * The frame: a full-height, horizontally swipeable row of pages with dots.
@@ -377,6 +379,7 @@ export class LuxFrameCard extends LitElement implements EditorHost {
     if (this.lang !== speaking()) this.lang = speaking();
     this.toggleAttribute('dark', this._isDark);
     this.toggleAttribute('ha-theme', cardTheme(this._shown) === 'ha');
+    this.toggleAttribute('nothing-theme', cardTheme(this._shown) === 'nothing');
     useCardTheme(cardTheme(this._shown));
     if (hasPageBar(this._shown)) this.setAttribute('page-bar', this._shown!.navigation!);
     else this.removeAttribute('page-bar');
@@ -405,6 +408,15 @@ export class LuxFrameCard extends LitElement implements EditorHost {
       wallpaper(this.hass, page && pickBackground(this.hass, page.background, page.backgrounds), this) ??
       wallpaper(this.hass, config && pickBackground(this.hass, config.background, config.backgrounds), this)
     );
+  }
+
+  /**
+   * Whether a page with no wallpaper is white, and what's on it dark: Nothing's
+   * in its light look, unless the Home Assistant theme has a background for it.
+   */
+  private get _white(): boolean {
+    if (cardTheme(this._shown) !== 'nothing' || this._isDark) return false;
+    return !getComputedStyle(this).getPropertyValue('--luxframe-backdrop').trim();
   }
 
   /** With `tint: artwork`, the artwork of what's playing, while something plays. */
@@ -995,12 +1007,16 @@ export class LuxFrameCard extends LitElement implements EditorHost {
     const scale = frameScale(config.scale);
     const camera = this._camera;
     const alerts = this._editing ? [] : this._banners(config, camera);
-    const backdrop = wallpaper(this.hass, pickBackground(this.hass, config.background, config.backgrounds), this);
+    const wallOf = ({ background, backgrounds }: Pick<PageConfig, 'background' | 'backgrounds'>) =>
+      wallpaper(this.hass, pickBackground(this.hass, background, backgrounds), this);
+    const backdrop = wallOf(config);
     // Every wallpaper that may come, loaded ahead.
     preloadBackgrounds(this.hass, config.backgrounds, this);
     for (const { page } of visible) preloadBackgrounds(this.hass, page.backgrounds, this);
     // What's playing with no artwork shows this, everywhere a player is drawn.
     const mediaImage = pictureUrl(this.hass, config.media_image, this);
+    const white = !backdrop && this._white;
+    const isPaper = (page?: PageConfig) => white && !(page && (PICTURED.has(page.type) || wallOf(page)));
     const style = [
       // Zoomed, the frame is laid out smaller or larger and then fills the same space.
       scale === 1 ? `height: ${height}` : `zoom: ${scale}; height: calc((${height}) / ${scale})`,
@@ -1015,7 +1031,7 @@ export class LuxFrameCard extends LitElement implements EditorHost {
       .join('; ');
 
     return html`
-      <div class="frame" style=${style} tabindex="0">
+      <div class=${isPaper(visible[this._index]?.page) ? 'frame paper' : 'frame'} style=${style} tabindex="0">
         <div
           class="track"
           @scroll=${this._onScroll}
@@ -1034,9 +1050,9 @@ export class LuxFrameCard extends LitElement implements EditorHost {
           ${visible.map(
             ({ page, i }, n) => html`
               <section
-                class="page"
+                class=${isPaper(page) ? 'page paper' : 'page'}
                 aria-label=${t('Page {n} of {count}', { n: n + 1, count: visible.length })}
-                style=${pageStyle(page, config, wallpaper(this.hass, pickBackground(this.hass, page.background, page.backgrounds), this), this._inView(n))}
+                style=${pageStyle(page, config, wallOf(page), this._inView(n))}
                 @luxframe-item-edit=${(e: CustomEvent<ItemDetail>) => this._editor.onItem(i, e)}
                 @luxframe-item-add=${(e: CustomEvent<ItemDetail>) => this._editor.onItem(i, e)}
                 @luxframe-item-remove=${(e: CustomEvent<ItemDetail>) => this._editor.onItem(i, e)}
@@ -1198,7 +1214,7 @@ export class LuxFrameCard extends LitElement implements EditorHost {
     `;
   }
 
-  static styles = [tokens, controls, frameStyles];
+  static styles = [tokens, controls, frameStyles, paper];
 }
 
 define('luxframe-card', LuxFrameCard);

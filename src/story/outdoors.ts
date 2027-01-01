@@ -9,37 +9,37 @@ import type { Scene } from './stage';
 // words, and what matters is beside them.
 
 /** A hill's line across a card `w` wide, and everything under it. */
-function hills(tone: 'soft' | 'main' | 'leaf' | 'floor' | 'deep', w: number, high: number, swell: number, long: number, along: number) {
+export function hills(tone: 'soft' | 'main' | 'leaf' | 'floor' | 'deep', w: number, high: number, swell: number, long: number, along: number) {
   const at = (x: number) => (FLOOR - high - swell * Math.sin(x / long + along)).toFixed(1);
   const xs = Array.from({ length: Math.ceil((w + 40) / 16) + 1 }, (_, i) => i * 16 - 20);
   return shape(tone, `M-20 ${FLOOR + 2}L${xs.map((x) => `${x} ${at(x)}`).join('L')}V${FLOOR + 2}z`);
 }
 
 /** Stars, always the same ones, but for where words are. */
-const stars = (w: number, from: number) => svg`<g>${Array.from({ length: Math.round(w / 12) }, (_, i) => {
+export const stars = (w: number, from: number) => svg`<g>${Array.from({ length: Math.round(w / 12) }, (_, i) => {
   const [x, y] = [(i * 61.8 + 23) % w, 74 + ((i * 37.7) % 84)];
   return x < from && y < 142 ? nothing : svg`<circle class="star" style="--i: ${i % 4}" cx=${x.toFixed(1)} cy=${y.toFixed(1)} r=${i % 3 ? 0.9 : 1.5} />`;
 })}</g>`;
 
-const cloud = (x: number, y: number, k: number, tone: 'pale' | 'grey' | 'storm', drift: number) => svg`<g
+export const cloud = (x: number, y: number, k: number, tone: 'pale' | 'grey' | 'storm', drift: number) => svg`<g
   class="cloud ${tone}" style="--drift: ${drift}px; --slow: ${28 + Math.abs(drift)}s"
   ><path transform="translate(${x} ${y}) scale(${k})" d="M-30 12A12 12 0 0 1-27-11 19 19 0 0 1 8-15 15 15 0 0 1 29-7 10 10 0 0 1 32 12z" /></g>`;
 
-const sunDisc = (x: number, y: number, r: number) => svg`
+export const sunDisc = (x: number, y: number, r: number) => svg`
   <circle class="halo" cx=${x} cy=${y} r=${r * 1.55} /><circle class="sun" cx=${x} cy=${y} r=${r} />`;
 const moon = (x: number, y: number, r: number) => svg`
   <circle class="halo" cx=${x} cy=${y} r=${r * 1.6} />
   <path class="moon" transform="translate(${x} ${y}) scale(${r / 20})" d="M4-19A20 20 0 1 0 19 8 16 16 0 0 1 4-19z" />`;
 
 /** A round tree, its trunk at `x`. */
-const tree = (x: number, k: number, tone: 'leaf' | 'deep' = 'deep') => svg`
+export const tree = (x: number, k: number, tone: 'leaf' | 'deep' = 'deep') => svg`
   ${pole('main', x, FLOOR - 26 * k, 4 * k, 26 * k)}${disc(tone, x, FLOOR - 36 * k, 15 * k, 18 * k)}`;
 /** A fir, for the snow. */
-const fir = (x: number, k: number) => svg`${pole('main', x, FLOOR - 9 * k, 5 * k, 9 * k)}
+export const fir = (x: number, k: number) => svg`${pole('main', x, FLOOR - 9 * k, 5 * k, 9 * k)}
   ${shape('deep', `M${x} ${FLOOR - 58 * k}L${x + 13 * k} ${FLOOR - 33 * k}H${x - 13 * k}zM${x} ${FLOOR - 44 * k}L${x + 18 * k} ${FLOOR - 8 * k}H${x - 18 * k}z`)}`;
 
 /** A cottage, 62 wide, smoke from its chimney while `warm`, light in its windows by night. */
-const cottage = (x: number, warm: boolean) => svg`
+export const cottage = (x: number, warm: boolean) => svg`
   ${box('main', x + 43, FLOOR - 58, 9, 22)}
   ${warm ? svg`<g class="smoke"><circle style="--i: 0" cx=${x + 48} cy=${FLOOR - 62} r="4" /><circle style="--i: 1" cx=${x + 48} cy=${FLOOR - 62} r="5" /><circle style="--i: 2" cx=${x + 48} cy=${FLOOR - 62} r="6" /></g>` : nothing}
   ${box('pale', x + 4, FLOOR - 34, 54, 36)}

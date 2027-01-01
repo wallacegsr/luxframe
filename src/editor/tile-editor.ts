@@ -7,6 +7,7 @@ import { energySensors, SOURCES } from '../energy';
 import { domainOf, resolve } from '../entity';
 import { WORKED } from '../guard';
 import { withPhone } from '../screens';
+import { doorOf } from '../locks';
 import { MAX_ROWS, sizeFor, sizeOf, spanOf } from '../sizes';
 import { findArea } from '../data';
 import { wallOf } from '../story/card';
@@ -14,6 +15,7 @@ import type { DrawingName } from '../story/drawings';
 import { thingFor } from '../story/things';
 import type {
   ButtonTileConfig,
+  CalendarTileConfig,
   CameraTileConfig,
   CardTileConfig,
   EnergyTileConfig,
@@ -21,6 +23,9 @@ import type {
   GridTileConfig,
   HomeAssistant,
   LaundryTileConfig,
+  LightsTileConfig,
+  LiveWeatherTileConfig,
+  LockTileConfig,
   NowPlayingTileConfig,
   NumberTileConfig,
   PageConfig,
@@ -45,12 +50,16 @@ import type { PhotoSettings } from './photo-settings';
 /** What a tap on a device's tile does: open its controls, or work it like a switch. */
 const SWITCHABLE = new Set(['light', 'switch', 'fan', 'input_boolean']);
 /** Tile kinds Storybook guesses a drawing for, so that another can be chosen. */
-const DRAWN = new Set(['entity', 'switch', 'button', 'sensor', 'number']);
-type DrawnTile = EntityTileConfig | SwitchTileConfig | ButtonTileConfig | SensorTileConfig | NumberTileConfig;
+const DRAWN = new Set(['entity', 'switch', 'button', 'sensor', 'number', 'lock']);
+type DrawnTile = EntityTileConfig | SwitchTileConfig | ButtonTileConfig | SensorTileConfig | NumberTileConfig | LockTileConfig;
 /** Tile kinds that show one entity under a name of their own. */
-const NAMED = new Set(['entity', 'switch', 'thermostat', 'button', 'sensor', 'alarm', 'timer', 'vacuum', 'number', 'select', 'room', 'laundry']);
+const NAMED = new Set(['entity', 'switch', 'thermostat', 'button', 'sensor', 'alarm', 'timer', 'vacuum', 'number', 'select', 'room', 'laundry', 'lights', 'lock', 'live-weather']);
 import { LIVE_NOTE, rowStyles, switchRow } from './rows';
+import { calendarRows } from './calendar-rows';
 import { laundryRows } from './laundry-rows';
+import { lightsRows } from './lights-rows';
+import { liveWeatherRows } from './live-weather-rows';
+import { lockRows } from './lock-rows';
 import { roomDeviceRows, roomRows, roomSleepRows } from './room-rows';
 import { santaRows } from './santa-rows';
 import { editorStyles } from './sheet';
@@ -315,7 +324,7 @@ export class LuxFrameTileEditor extends LitElement {
     // On a room or scenes page each has its own color, rather than its room's.
     const room = s ? wallOf(this.hass, s.entity_id) : undefined;
     const button = tile.type === 'button';
-    const likely = s ? thingFor(s, resolve(this.hass, { entity: s.entity_id, name: tile.name }).name, button ? undefined : room) : 'other';
+    const likely = tile.type === 'lock' ? doorOf(this.hass, tile) : s ? thingFor(s, resolve(this.hass, { entity: s.entity_id, name: tile.name }).name, button ? undefined : room) : 'other';
     return html`
       <h3>${t('Drawing')}</h3>
       <luxframe-drawing-input
@@ -628,7 +637,8 @@ export class LuxFrameTileEditor extends LitElement {
     const switchable = !this.listed && (kind === 'entity' || kind === 'switch') && !!entity && SWITCHABLE.has(domainOf(entity));
     // Ones with a choice of what a tap does have the rest beside it.
     const tapped = kind === 'entity' || kind === 'switch' || kind === 'button';
-    const fallbackName = entity ? resolve(this.hass, entity).name : tileLabel(this.hass, { ...tile, name: undefined } as GridTileConfig);
+    // The live weather has no name unless it's given one.
+    const fallbackName = kind === 'live-weather' ? t('None') : entity ? resolve(this.hass, entity).name : tileLabel(this.hass, { ...tile, name: undefined } as GridTileConfig);
 
     return html`
       ${this.listed ? nothing : this._renderSize(size, w, h)}
@@ -676,6 +686,16 @@ export class LuxFrameTileEditor extends LitElement {
       ${kind === 'room' ? this._renderRoom(tile as RoomTileConfig) : nothing}
 
       ${kind === 'laundry' ? laundryRows(this.hass, tile as LaundryTileConfig, (changes) => this._set(changes)) : nothing}
+
+      ${kind === 'lights' ? lightsRows(this.hass, tile as LightsTileConfig, (changes) => this._set(changes)) : nothing}
+
+      ${kind === 'lock'
+        ? lockRows(this.hass, tile as LockTileConfig, doorOf(this.hass, tile as LockTileConfig), this._theme.storybook, (changes) => this._set(changes))
+        : nothing}
+
+      ${kind === 'live-weather' ? liveWeatherRows(this.hass, tile as LiveWeatherTileConfig, (changes) => this._set(changes)) : nothing}
+
+      ${kind === 'calendar' ? calendarRows(this.hass, tile as CalendarTileConfig, this._theme.nothing, (changes) => this._set(changes)) : nothing}
 
       ${kind === 'now-playing'
         ? html`<h3>${t('Picture')}</h3>
@@ -747,6 +767,32 @@ export class LuxFrameTileEditor extends LitElement {
     editorStyles,
     rowStyles,
     css`
+      /* A calendar's color, to tap for another; a ring where it has none. */
+      .calendar-color {
+        position: relative;
+        flex: none;
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        background: var(--swatch);
+        box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--lf-text) 30%, transparent);
+      }
+
+      .calendar-color input {
+        position: absolute;
+        inset: -7px;
+        width: 44px;
+        height: 44px;
+        padding: 0;
+        opacity: 0;
+        cursor: pointer;
+      }
+
+      .calendar-color:focus-within {
+        outline: 3px solid var(--lf-text);
+        outline-offset: 2px;
+      }
+
       .size {
         display: inline-flex;
         align-items: center;

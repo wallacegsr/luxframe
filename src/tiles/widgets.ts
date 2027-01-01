@@ -15,6 +15,7 @@ import { fetchSeries, formatNumber, isNumeric, type Point } from '../history';
 import { t, tn } from '../i18n';
 import { stateIcon } from '../icon';
 import { icon } from '../icons';
+import { onKey } from '../keys';
 import { DotCard, dotStyles } from '../nothing/card';
 import { figure, pictogram } from '../nothing/dots';
 import { flowDotStyles, power, powerFlow } from '../nothing/flow';
@@ -229,12 +230,6 @@ class WidgetTile extends SizedTile {
     return { ...drawn(kind, kind === likely ? now : inAnother(now)), wall: room ?? ownWall(s.entity_id, kind), mode: modeOf(s) };
   }
 }
-
-const onKey = (run: () => void) => (e: KeyboardEvent) => {
-  if (e.key !== 'Enter' && e.key !== ' ') return;
-  e.preventDefault();
-  run();
-};
 
 // ---- Action button ---------------------------------------------------------------
 

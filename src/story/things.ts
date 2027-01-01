@@ -3,6 +3,7 @@ import { climateColor } from '../climate';
 import { alarmLook } from '../detail/alarm';
 import { domainOf, levelOf } from '../entity';
 import type { IconName } from '../icons';
+import { backDoor, bolt, car, frontDoor, gate, parked, patioDoor, safe, shed } from './doors';
 import { QUIET, type StoryView } from './card';
 import type { Wall } from './palette';
 import {
@@ -50,6 +51,8 @@ export interface ThingNow extends RoomNow {
   air?: 'heating' | 'cooling';
   /** Asking for something, or on its way: it blinks. */
   busy?: boolean;
+  /** It's the lock on it that it's about, and so that's drawn too. */
+  bolted?: boolean;
 }
 
 export interface Thing {
@@ -85,7 +88,7 @@ const lamp: Thing = {
   }),
 };
 
-const nightstand = (x: number) => svg`
+export const nightstand = (x: number) => svg`
   ${box('deep', x + 4, 172, 52, 50, 3)}
   ${box('main', x + 9, 178, 42, 17, 2)}${box('main', x + 9, 199, 42, 17, 2)}
   ${box('pale', x + 26, 185, 8, 3, 1.5)}${box('pale', x + 26, 206, 8, 3, 1.5)}`;
@@ -263,15 +266,6 @@ const slats: Thing = {
   }),
 };
 
-/** A car from the front, 78 wide. */
-const car = (x: number) => svg`
-  ${box('deep', x + 6, 204, 13, 18, 3)}${box('deep', x + 59, 204, 13, 18, 3)}
-  ${shape('red', `M${x + 12} 182L${x + 20} 162Q${x + 22} 158 ${x + 27} 158H${x + 51}Q${x + 56} 158 ${x + 58} 162L${x + 66} 182z`)}
-  ${shape('water', `M${x + 19} 181L${x + 25} 164H${x + 53}L${x + 59} 181z`)}
-  ${box('red', x, 180, 78, 30, 8)}
-  ${disc('yellow', x + 13, 192, 6)}${disc('yellow', x + 65, 192, 6)}
-  ${box('deep', x + 25, 189, 28, 7, 3)}`;
-
 const garage: Thing = {
   tall: 142,
   scene: (now) => ({
@@ -293,7 +287,8 @@ const garage: Thing = {
               ${[0, 1, 2, 3].map((i) => svg`<rect class="f-pale" y=${i * 22} width="112" height="20.5" />`)}
               ${[0, 1, 2].map((i) => svg`<rect class="f-deep" x=${10 + i * 33} y="5" width="26" height="11" rx="1.5" />`)}
             </g>
-          </svg>`,
+          </svg>
+          ${now.bolted ? bolt(x + 165, 156, now) : nothing}`,
       },
       { w: 28, first: 2, draw: (x) => seedling(x) },
       {
@@ -312,7 +307,7 @@ const door: Thing = {
     gap: 24,
     pieces: [
       aSideboard(3),
-      { w: 84, first: 1, draw: (x) => doorway(x, now.level ?? (now.active ? 1 : 0)) },
+      { w: 84, first: 1, draw: (x) => svg`${doorway(x, now.level ?? (now.active ? 1 : 0))}${now.bolted ? bolt(x + 94, 146, now) : nothing}` },
       aPlant(2),
       aWindow(4),
     ],
@@ -718,6 +713,13 @@ export const THINGS = {
   slats,
   garage,
   door,
+  frontDoor,
+  backDoor,
+  patioDoor,
+  gate,
+  car: parked,
+  shed,
+  safe,
   lock,
   telly,
   speaker,
@@ -761,6 +763,8 @@ const LAMPS: Array<[RegExp, ThingKind]> = [
   [/(?:^|[^\p{L}\p{N}])(?:ceiling|pendant|chandelier|island|spots?\b|downlights?|decke|insel|plafon|suspension|îlot|techo|colgante|isla|soffitto|lampadario|isola|plafond|hanglamp|eiland)/iu, 'pendant'],
   [/(?:^|[^\p{L}\p{N}])(?:floor lamp|standing|reading|stehlamp|lese|lampadaire|lecture|lámpara de pie|lectura|piantana|lettura|staande|leeslamp)/iu, 'lamp'],
 ];
+/** The lamp a light's name says it is, if it says. */
+export const lampNamed = (name: string): ThingKind | undefined => first(name, LAMPS);
 /** The lamp a light in each room most likely is. */
 const ROOM_LAMPS: Partial<Record<RoomKind, ThingKind>> = { dining: 'pendant', kitchen: 'pendant', deck: 'stringLights', study: 'deskLamp', guest: 'bedsideLamp', master: 'bedsideLamp', foyer: 'porchLight' };
 

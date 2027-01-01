@@ -4,6 +4,7 @@ import { repeat } from 'lit/directives/repeat.js';
 import { define } from '../define';
 import { t } from '../i18n';
 import { DRAWINGS, drawingNamed, inAnother, likely, type Drawing, type DrawingName } from '../story/drawings';
+import { doorStyles } from '../story/doors';
 import { paletteStyle, sceneStyles, type Wall } from '../story/palette';
 import { drawScene, stageOf } from '../story/stage';
 import { THINGS, ownWall, type ThingKind } from '../story/things';
@@ -113,6 +114,7 @@ export class LuxFrameDrawingInput extends LitElement {
   static styles = [
     editorStyles,
     sceneStyles,
+    doorStyles,
     css`
       :host {
         display: block;

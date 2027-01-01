@@ -192,7 +192,7 @@ export const objectStyles = css`
     }
     100% {
       opacity: 0;
-      transform: translate(12px, -26px);
+      transform: translate(var(--puff, 12px), -26px);
     }
   }
 

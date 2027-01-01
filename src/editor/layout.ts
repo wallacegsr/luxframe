@@ -1,8 +1,9 @@
 import { lower, msg, t } from '../i18n';
 import { cardName } from '../tiles/card';
 import { areaName, domainOf, resolve } from '../entity';
+import { groupName } from '../lights';
 import { kindOf } from '../rooms/kinds';
-import type { CardTileConfig, GridPageConfig, GridTileConfig, HassEntity, HomeAssistant, LaundryTileConfig, PageConfig } from '../types';
+import type { CardTileConfig, GridPageConfig, GridTileConfig, HassEntity, HomeAssistant, LaundryTileConfig, LightsTileConfig, LiveWeatherTileConfig, PageConfig } from '../types';
 
 /** Domains a tablet tile makes sense for, in the order suggested pages list them. */
 const USEFUL = ['climate', 'light', 'fan', 'cover', 'lock', 'switch', 'media_player', 'scene', 'script'];
@@ -21,8 +22,12 @@ export function tileLabel(hass: HomeAssistant | undefined, raw: GridTileConfig |
       return t('Analog clock');
     case 'weather':
       return 'entity' in tile && tile.entity ? resolve(hass, tile.entity).name : t('Weather');
+    case 'live-weather': {
+      const { entity, name } = tile as LiveWeatherTileConfig;
+      return name ?? (entity ? resolve(hass, entity).name : t('Live weather'));
+    }
     case 'calendar':
-      return tile.type === 'calendar' && tile.view === 'month' ? t('Month') : t('Up next');
+      return tile.type === 'calendar' && tile.view === 'month' ? t('Month') : tile.type === 'calendar' && tile.view === 'week' ? t('Week') : t('Up next');
     case 'now-playing':
       return t('Now playing');
     case 'photo':
@@ -35,6 +40,8 @@ export function tileLabel(hass: HomeAssistant | undefined, raw: GridTileConfig |
         : t('Room');
     case 'laundry':
       return (tile as LaundryTileConfig).name ?? t('Laundry');
+    case 'lights':
+      return groupName(hass, tile as LightsTileConfig);
     case 'card':
       return cardName((tile as CardTileConfig).card);
     case 'people':

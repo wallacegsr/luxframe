@@ -11,8 +11,8 @@ import { selectRow } from './rows';
 
 type Set = (changes: Partial<Record<keyof LaundryTileConfig, unknown>>) => void;
 
-/** One thing a machine is read from: what was found, another that could do, or none. */
-function row(
+/** One thing that's read from somewhere: what was found, another that could do, or none. */
+export function foundRow(
   hass: HomeAssistant | undefined,
   label: string,
   chosen: string | false | undefined,
@@ -42,13 +42,13 @@ export function laundryRows(hass: HomeAssistant | undefined, tile: LaundryTileCo
     return html`
       <h3>${machineName(machine)}</h3>
       <div class="group">
-        ${row(hass, t('What it’s doing'), chosen, usual.entity, couldTell, t('None'), (value) => set({ [machine]: value }))}
+        ${foundRow(hass, t('What it’s doing'), chosen, usual.entity, couldTell, t('None'), (value) => set({ [machine]: value }))}
         ${found.entity
-          ? html`${row(hass, t('Time left'), tile[`${machine}_time`], found.time, couldSayWhen, t('None'), (value) => set({ [`${machine}_time`]: value }))}
-              ${row(hass, t('Done while this is on'), tile[`${machine}_done`], found.done, couldSayDone, t('None, LuxFrame keeps track'), (value) =>
+          ? html`${foundRow(hass, t('Time left'), tile[`${machine}_time`], found.time, couldSayWhen, t('None'), (value) => set({ [`${machine}_time`]: value }))}
+              ${foundRow(hass, t('Done while this is on'), tile[`${machine}_done`], found.done, couldSayDone, t('None, LuxFrame keeps track'), (value) =>
                 set({ [`${machine}_done`]: value }),
               )}
-              ${row(hass, t('A tap opens'), tile[`${machine}_details`], undefined, (s) => isCalled(machine, s) && s.entity_id !== found.entity, resolve(hass, found.entity).name, (value) =>
+              ${foundRow(hass, t('A tap opens'), tile[`${machine}_details`], undefined, (s) => isCalled(machine, s) && s.entity_id !== found.entity, resolve(hass, found.entity).name, (value) =>
                 set({ [`${machine}_details`]: value }),
               )}`
           : nothing}

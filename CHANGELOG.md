@@ -6,6 +6,52 @@ All notable changes to LuxFrame are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- A tile for a few lights, `type: lights`, or **Lights** under Add tile → Widgets: a
+  switch for each, and one for all of them. Give it an area, a light group or a list
+  of lights. A tap on a light's name opens its controls, and a tap anywhere else a
+  tile for each, to dim. It's drawn for every theme:
+  - In Storybook there's a lamp for each along a wall, lit as its light is, and the
+    lamp goes by the name: a couch, a TV, a buffet, a ladder, motion lights.
+  - In Nothing a bulb in dots fills up as far as the lights are up, with how many
+    are on.
+
+- A tile with the weather as it is outside, moving: `type: live-weather`, or **Live
+  weather** under Add tile → Widgets. It rains as hard as it's raining, and the sun
+  or the moon is where it is in the sky. Drag along the hours ahead and the whole
+  tile goes to that time. It can take the temperature, humidity and wind from sensors
+  of your own, and it puts up lights at Christmas, fireworks at New Year and bats at
+  Halloween. It's drawn for every theme: over the glass, over a cottage in Storybook,
+  and on a display of dots in Nothing. The `weather` tile stays as it was.
+- A tile for a door's lock, `type: lock`, or **Door lock** under Add tile → Widgets:
+  locked or not and since when, with **Lock** and **Unlock**, which wants a second
+  tap. Its picture goes by its name (a front, back or patio door, a garage, a gate, a
+  shed, a car, a safe) or is one you choose, in every theme. With a sensor for the
+  door the picture opens when it does, and the tile warns when it's locked while open.
+  It says when the battery is low, too.
+- The week ahead on a `calendar` tile, its days side by side with what's on each:
+  `view: week`, or **Week** under Add tile → Widgets. It has as many days as it has
+  room for, in one row or two, and lists them on a small tile. It can show each day's
+  weather beside its date. It's drawn for every theme: between thin lines on the
+  glass and in Home Assistant's, as pages pegged to a string in Storybook, and under
+  dates in dots in Nothing.
+- A calendar tile has settings on the tablet: what it shows, which calendars, and a
+  color for each. In YAML a calendar can be `{entity, color}`, on the calendar page too.
+- Seven more drawings in Storybook, for any tile: `front-door`, `back-door`,
+  `patio-door`, `gate`, `shed`, `car` and `safe`.
+
+### Changed
+
+- In Nothing, pages are plain black in the dark and white in the light, as the cards
+  are, in place of the blue and purple gradient, and the glass is gray. A wallpaper
+  of your own stays, as does a Home Assistant theme's `luxframe-backdrop`. On white,
+  titles, badges and the page dots are dark.
+
+### Fixed
+
+- Enter and the space bar open the calendar from its tile in the glass, as a tap does.
+
 ## [0.38.2] - 2027-01-01
 
 ### Fixed

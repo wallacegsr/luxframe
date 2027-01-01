@@ -11,9 +11,10 @@ import { decimal, lower, rich, t, tn } from '../i18n';
 import { icon } from '../icons';
 import '../santa/scene';
 import { controls, glass } from '../theme';
+import { groupLight, groupName, lightsOf, switchAll } from '../lights';
 import { roomDevices, roomKind } from '../rooms/devices';
 import { kindOf } from '../rooms/kinds';
-import type { CalendarTileConfig, EnergyTileConfig, GridTileConfig, HassEntity, HomeAssistant, RoomTileConfig } from '../types';
+import type { CalendarTileConfig, EnergyTileConfig, GridTileConfig, HassEntity, HomeAssistant, LightsTileConfig, RoomTileConfig } from '../types';
 
 /** A widget's fuller view, for widgets that aren't one entity. */
 export function renderWidgetView(hass: HomeAssistant | undefined, tile: GridTileConfig) {
@@ -22,6 +23,8 @@ export function renderWidgetView(hass: HomeAssistant | undefined, tile: GridTile
       return html`<luxframe-energy-view .hass=${hass} .config=${tile}></luxframe-energy-view>`;
     case 'room':
       return html`<luxframe-room-view .hass=${hass} .config=${tile}></luxframe-room-view>`;
+    case 'lights':
+      return html`<luxframe-lights-view .hass=${hass} .config=${tile}></luxframe-lights-view>`;
     case 'calendar':
       return html`<luxframe-calendar-page embedded .hass=${hass}
         .config=${{ type: 'calendar', entities: (tile as CalendarTileConfig).entities, days: 14 }}></luxframe-calendar-page>`;
@@ -175,6 +178,15 @@ export class LuxFrameEnergyView extends LitElement {
   ];
 }
 
+/** A button that turns off those that are on, or else all of them on. */
+function allLights(hass: HomeAssistant | undefined, lights: HassEntity[]) {
+  const on = lights.filter((s) => s.state === 'on');
+  return html`<button class="chip ${on.length ? 'on' : ''}"
+      @click=${() => switchAll(hass, (on.length ? on : lights).map((s) => s.entity_id), !on.length)}>
+      ${icon('bulb', 20)} ${on.length ? tn('Turn off the light', 'Turn off {n} lights', on.length) : t('Turn on the lights')}
+    </button>`;
+}
+
 /** Domains a room's view shows as tiles, in this order. */
 const ROOM_KINDS = ['light', 'switch', 'fan', 'cover', 'climate', 'lock', 'media_player', 'vacuum', 'scene', 'script', 'input_boolean'];
 
@@ -207,8 +219,6 @@ export class LuxFrameRoomView extends LitElement {
       (s) => domainOf(s.entity_id) === 'sensor' && s.attributes.unit_of_measurement && Number.isFinite(Number(s.state)),
     );
     const lights = states(lamps);
-    const on = lights.filter((s) => s.state === 'on');
-    const worked = lights.every((s) => domainOf(s.entity_id) === 'light') ? 'light' : 'homeassistant';
 
     return html`
       ${readings.length || lights.length
@@ -219,15 +229,7 @@ export class LuxFrameRoomView extends LitElement {
                 ${decimal(Number(s.state))} ${s.attributes.unit_of_measurement}
               </button>`,
             )}
-            ${lights.length
-              ? html`<button class="chip ${on.length ? 'on' : ''}"
-                  @click=${() =>
-                    act(this.hass, worked, on.length ? 'turn_off' : 'turn_on', {
-                      entity_id: (on.length ? on : lights).map((s) => s.entity_id),
-                    })}>
-                  ${icon('bulb', 20)} ${on.length ? tn('Turn off the light', 'Turn off {n} lights', on.length) : t('Turn on the lights')}
-                </button>`
-              : nothing}
+            ${lights.length ? allLights(this.hass, lights) : nothing}
           </div>`
         : nothing}
       ${devices.length
@@ -270,6 +272,32 @@ export class LuxFrameRoomView extends LitElement {
       }
     `,
   ];
+}
+
+/** A few lights from one tile: all of them at once, and a tile for each, to dim. */
+export class LuxFrameLightsView extends LitElement {
+  static properties = {
+    hass: { attribute: false },
+    config: { attribute: false },
+  };
+
+  declare hass?: HomeAssistant;
+  declare config?: LightsTileConfig;
+
+  protected render() {
+    const { hass, config } = this;
+    if (!config) return nothing;
+    const refs = lightsOf(hass, config).filter((ref) => groupLight(hass, ref).state);
+    if (!refs.length) return html`<div class="muted empty">${t('No lights in {name}', { name: groupName(hass, config) })}</div>`;
+    return html`
+      <div class="row">${allLights(hass, refs.map((ref) => groupLight(hass, ref).state!))}</div>
+      <div class="tiles">
+        ${refs.map((ref) => html`<luxframe-tile subtitle="state" .hass=${hass} .entity=${ref}></luxframe-tile>`)}
+      </div>
+    `;
+  }
+
+  static styles = LuxFrameRoomView.styles;
 }
 
 /**
@@ -356,3 +384,4 @@ export class LuxFrameCountView extends LitElement {
 define('luxframe-energy-view', LuxFrameEnergyView);
 define('luxframe-count-view', LuxFrameCountView);
 define('luxframe-room-view', LuxFrameRoomView);
+define('luxframe-lights-view', LuxFrameLightsView);

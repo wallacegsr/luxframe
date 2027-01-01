@@ -49,6 +49,48 @@ export function ring(fraction: number, { count = 48, going = false, size = 4.4, 
   </svg>`;
 }
 
+/** A light bulb, and its rays: 1 for glass, 2 for its base, 3 for a ray. */
+const BULB = [
+  '0000000003000000000',
+  '0030000003000000300',
+  '0003000000000003000',
+  '0000000111110000000',
+  '0000001111111000000',
+  '0000011111111100000',
+  '0000011111111100000',
+  '3330011111111100333',
+  '0000011111111100000',
+  '0000011111111100000',
+  '0000001111111000000',
+  '0000001111111000000',
+  '0003000111110003000',
+  '0030000111110000300',
+  '0000000000000000000',
+  '0000000222220000000',
+  '0000000022200000000',
+];
+/** Its glass, from the lowest row up. */
+const GLASS = BULB.flatMap((line, y) => (line.includes('1') ? [y] : [])).reverse();
+export const BULB_SHAPE = BULB[0].length / BULB.length;
+
+/** A bulb in dots, full as far as the lights are up, 0 to 1; its rays are out while they're all off. */
+export function bulb(level: number) {
+  const full = level > 0 ? Math.max(1, Math.round(between(0, level, 1) * GLASS.length)) : 0;
+  const lit = new Set(GLASS.slice(0, full));
+  let [hot, unlit, base] = ['', '', ''];
+  BULB.forEach((line, y) =>
+    [...line].forEach((cell, x) => {
+      const at = dot(x * 10 + 5, y * 10 + 5);
+      if (cell === '2') base += at;
+      else if (cell === '3' ? full : cell === '1' && lit.has(y)) hot += at;
+      else if (cell !== '0') unlit += at;
+    }),
+  );
+  return html`<svg class="matrix bulb" viewBox="0 0 ${BULB[0].length * 10} ${BULB.length * 10}" aria-hidden="true">
+    <path class="unlit" d=${unlit} /><path class="hot" d=${hot} /><path d=${base} />
+  </svg>`;
+}
+
 /** A clock's face in dots: its hands at these hours and minutes, the second going round from `began`. */
 export function face(hours: number, minutes: number, began: number | undefined) {
   const hand = (turn: number, from: number, to: number, each: number) => {

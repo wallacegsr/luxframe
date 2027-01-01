@@ -30,7 +30,7 @@ export function toBackground(value: string | undefined): string | undefined {
 // `tint` option (--lf-tint-config), else a theme's luxframe-tint, else the
 // average color of the background image (--lf-tint-auto), else a default
 // matched to the built-in gradient, or under `card_theme: ha` the theme's own
-// background color.
+// background color. Nothing's page is black or white, and its glass gray.
 export const tokens = css`
   :host {
     --lf-backdrop: var(
@@ -134,6 +134,16 @@ export const tokens = css`
     --lf-sheet: var(--luxframe-sheet, color-mix(in srgb, var(--lf-tint) 22%, rgb(16 16 18)));
   }
 
+  /* card_theme: nothing has nothing behind its cards either: white or black, as they are, and no color in the glass. */
+  :host([nothing-theme]) {
+    --lf-tint: var(--lf-tint-config, var(--luxframe-tint, var(--lf-tint-auto, #404040)));
+    --lf-backdrop: var(--luxframe-backdrop, #fff);
+  }
+
+  :host([nothing-theme][dark]) {
+    --lf-backdrop: var(--luxframe-backdrop, #000);
+  }
+
   /* card_theme: ha borrows the active Home Assistant theme's own variables. */
   :host([ha-theme]) {
     /* The theme's own background, not LuxFrame's, for the dimming behind a popover or sheet. */
@@ -185,6 +195,42 @@ export const tokens = css`
     --lf-font: var(--luxframe-font, var(--ha-font-family-body, Roboto, sans-serif));
 
     color-scheme: normal;
+  }
+`;
+
+/**
+ * What goes straight on a white page, or floats over one: dark on light, where
+ * the glass is white on a darker background. Sheets and pop-ups have a dark
+ * glass of their own, and stay as they are.
+ */
+export const paper = css`
+  .page.paper,
+  :where(.frame.paper > :is(.dots, .page-bar, .edge, .editbar, .toast)) {
+    --lf-surface: var(--luxframe-surface, rgb(226 226 226 / 74%));
+    --lf-surface-active: var(--luxframe-surface-active, #171717);
+    --lf-sheet: var(--luxframe-sheet, #f6f6f6);
+    --lf-shadow: var(--luxframe-shadow, inset 0 0 0 1px rgb(23 23 23 / 6%));
+    --lf-text: var(--luxframe-text, #171717);
+    --lf-muted: var(--luxframe-muted, rgb(23 23 23 / 70%));
+    --lf-faint: var(--luxframe-faint, rgb(23 23 23 / 38%));
+    --lf-text-active: var(--luxframe-text-active, #f5f5f5);
+    --lf-muted-active: var(--luxframe-muted-active, rgb(245 245 245 / 72%));
+    --lf-control: var(--luxframe-control, rgb(23 23 23 / 9%));
+    --lf-control-row: var(--luxframe-control-row, rgb(23 23 23 / 6%));
+    /* The bulb's yellow is too pale to see on white. */
+    --lf-color-light: var(--luxframe-color-light, #b88700);
+    color: var(--lf-text);
+    color-scheme: light;
+  }
+
+  /* What a device's details are on, dark enough for white type with a white page under it. */
+  .frame.paper > luxframe-detail {
+    --lf-scrim: rgb(20 20 20 / 78%);
+  }
+
+  :host([flat]) .page.paper,
+  :host([flat]) .frame.paper > :is(.dots, .page-bar, .editbar) {
+    --lf-surface: var(--luxframe-surface, #e9e9e9);
   }
 `;
 

@@ -235,7 +235,7 @@ export class LuxFrameDetail extends LitElement {
     .backdrop {
       position: absolute;
       inset: 0;
-      background: color-mix(in srgb, var(--lf-tint, #000) 30%, rgb(0 0 0 / 38%));
+      background: var(--lf-scrim, color-mix(in srgb, var(--lf-tint, #000) 30%, rgb(0 0 0 / 38%)));
       -webkit-backdrop-filter: var(--lf-blur-strong);
       backdrop-filter: var(--lf-blur-strong);
       animation: fade var(--lf-move) ease-out;
