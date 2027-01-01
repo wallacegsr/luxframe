@@ -6,6 +6,8 @@ All notable changes to LuxFrame are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.36.1] - 2027-01-01
+
 ### Added
 
 - In Storybook, a tile's drawing can be chosen: tap the tile while editing and
@@ -1256,7 +1258,8 @@ All notable changes to LuxFrame are recorded here. The format follows
 - The editor adds the new tiles (Widgets and Rooms) and pages (Weather,
   Calendar, Cameras, Photos, Night, Clock).
 
-[Unreleased]: https://github.com/wallacegsr/luxframe/compare/v0.36.0...HEAD
+[Unreleased]: https://github.com/wallacegsr/luxframe/compare/v0.36.1...HEAD
+[0.36.1]: https://github.com/wallacegsr/luxframe/compare/v0.36.0...v0.36.1
 [0.36.0]: https://github.com/wallacegsr/luxframe/compare/v0.35.1...v0.36.0
 [0.35.1]: https://github.com/wallacegsr/luxframe/compare/v0.35.0...v0.35.1
 [0.35.0]: https://github.com/wallacegsr/luxframe/compare/v0.34.0...v0.35.0
