@@ -1778,11 +1778,11 @@ grain, lettered in dots. Whatever is on is red.
 - **Light or dark** goes by `theme`, as in the glass.
 
 Taps, holds and drags do what they do in the glass, and [a picture of your
-own](#pictures-on-tiles) goes behind the card's words. Red is the only color, so
-`accent` doesn't change the cards, and `tile_style` doesn't apply; of the
-`luxframe-*` variables, they take the radius and the font. Page backgrounds,
-titles, badges, pop-ups and the quick panel stay glass. Movement stops on devices
-set to reduce motion.
+own](#pictures-on-tiles) goes behind the card's words. Page backgrounds, titles,
+badges, pop-ups and the quick panel stay glass. Red is the cards' only color, so
+`accent` changes what stays glass and not them, and `tile_style` doesn't apply; of
+the `luxframe-*` variables, they take the radius and the font. Movement stops on
+devices set to reduce motion.
 
 The look is that of [nothing-card](https://github.com/messtt/nothing-card) by
 messtt, as are most of the letters and pictograms, under the [MIT

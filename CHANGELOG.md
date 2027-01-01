@@ -6,6 +6,11 @@ All notable changes to LuxFrame are recorded here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- In Nothing, the ring around what a keyboard is on is red, or white on a red card,
+  instead of the accent color. A card with a picture shows one too.
+
 ### Security
 
 - The tools LuxFrame is built and tested with have a fixed `ws`, after two

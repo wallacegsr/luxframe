@@ -220,9 +220,12 @@ export class DotCard extends ThemedCard {
   }
 }
 
+/** The only red there is, for what's in Nothing without being one of its cards. */
+export const RED = css`#e01f26`;
+
 export const dotStyles = css`
   .nt {
-    --red: #e01f26;
+    --red: ${RED};
     --card: #f0efeb;
     --fg: #171717;
     --dim: #57544e;
@@ -231,6 +234,8 @@ export const dotStyles = css`
     --face: #171717;
     --on-face: #f0efeb;
     --hot: var(--red);
+    /* Not the one that's set: that's for what stays glass. */
+    --lf-accent: var(--hot);
     --lf-text: var(--fg);
     --lf-muted: var(--dim);
     position: relative;
@@ -300,6 +305,16 @@ export const dotStyles = css`
 
   .nt:focus-visible {
     box-shadow: inset 0 0 0 3px var(--lf-accent);
+  }
+
+  /* Again over its picture, which covers the card's own. */
+  .nt.pictured:focus-visible::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: inherit;
+    pointer-events: none;
   }
 
   .nt.missing,
@@ -935,7 +950,6 @@ export const dotStyles = css`
     padding: 0;
     --lf-radius: var(--lf-page-radius, var(--luxframe-radius, 28px));
     --lf-control: var(--plate);
-    --lf-accent: var(--red);
     --lf-sheet: var(--card);
     cursor: auto;
     user-select: auto;

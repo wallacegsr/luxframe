@@ -234,7 +234,6 @@ export class LuxFrameCalendarTile extends LitElement {
     dotStyles,
     css`
       .nt {
-        --lf-accent: var(--red);
         --lf-surface-active: var(--red);
         --lf-text-active: #fff;
       }

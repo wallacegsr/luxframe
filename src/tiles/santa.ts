@@ -3,6 +3,7 @@ import { define } from '../define';
 import { openView } from '../entity';
 import { t } from '../i18n';
 import { CardThemeWatch } from '../card-theme';
+import { RED } from '../nothing/card';
 import '../santa/scene';
 import { tileBase } from '../theme';
 import type { SantaTileConfig } from '../types';
@@ -50,6 +51,7 @@ export class LuxFrameSantaTile extends SizedTile {
       }
 
       .rounded {
+        --lf-accent: ${RED};
         border-radius: var(--lf-page-radius, var(--luxframe-radius, 28px));
       }
 
