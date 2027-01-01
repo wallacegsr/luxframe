@@ -6,6 +6,20 @@ All notable changes to LuxFrame are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.39.3] - 2027-01-01
+
+### Fixed
+
+- Dragging along the hours on a `live-weather` tile moves all of the times together,
+  as far apart as ever. The one being dragged used to push its neighbors out, and was
+  left between two gaps.
+- Holding still on those hours, or on a slider on a tile, no longer starts editing in
+  the middle of a drag.
+- The hours on the weather page and in the weather's details can be dragged along with
+  a mouse, which couldn't get to the last of them before.
+- In Safari before 27.3, on an iPad as well, dragging no longer selects the text under
+  it.
+
 ## [0.39.2] - 2027-01-01
 
 ### Fixed
@@ -1402,7 +1416,8 @@ All notable changes to LuxFrame are recorded here. The format follows
 - The editor adds the new tiles (Widgets and Rooms) and pages (Weather,
   Calendar, Cameras, Photos, Night, Clock).
 
-[Unreleased]: https://github.com/wallacegsr/luxframe/compare/v0.39.2...HEAD
+[Unreleased]: https://github.com/wallacegsr/luxframe/compare/v0.39.3...HEAD
+[0.39.3]: https://github.com/wallacegsr/luxframe/compare/v0.39.2...v0.39.3
 [0.39.2]: https://github.com/wallacegsr/luxframe/compare/v0.39.1...v0.39.2
 [0.39.1]: https://github.com/wallacegsr/luxframe/compare/v0.39.0...v0.39.1
 [0.39.0]: https://github.com/wallacegsr/luxframe/compare/v0.38.2...v0.39.0
