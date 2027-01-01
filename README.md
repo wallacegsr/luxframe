@@ -179,7 +179,7 @@ views:
     type: panel
     cards:
       - type: custom:luxframe-card
-        card_theme: luxframe # luxframe | storybook | ha
+        card_theme: luxframe # luxframe | storybook | nothing | ha
         theme: auto          # auto | light | dark
         home_after: 120      # seconds idle before returning to the start page; 0 = off
         language: auto       # as Home Assistant's, or en, de, es, fr, it or nl
@@ -716,7 +716,7 @@ tiles:
 | `sun`          | `entity` (default `sun.sun`). Next sunrise or sunset; an arc on bigger tiles. A tap opens the day from dawn to dusk. | `s` |
 | `todo`         | `entity` (a `todo.*`). Tap a circle to tick an item off; tap the tile to add items and see the done ones. | `m` |
 | `room`         | `area` (id or name), `room`, `name`, its devices, `image`, `image_off`, `images`. The room's lights and fan to switch, its temperature, and what's going on in it; a tap opens the page with the room's name, or the room in a sheet when there isn't one. In [Storybook](#storybook) it's a drawing of the room. See [Rooms](#rooms). | `s` |
-| `laundry`      | `washer`, `dryer`, and for each its `_time`, `_done` and `_details`; `name`. What each is doing and how long it has left; a load that's done says so until its machine is held. In [Storybook](#storybook) they're drawn, side by side. See [Washer and dryer](#washer-and-dryer). | `m` |
+| `laundry`      | `washer`, `dryer`, and for each its `_time`, `_done` and `_details`; `name`. What each is doing and how long it has left; a load that's done says so until its machine is held. In [Storybook](#storybook) they're drawn, side by side, and in [Nothing](#nothing) each is a drum of dots. See [Washer and dryer](#washer-and-dryer). | `m` |
 | `button`       | `entity` (a script, scene, button or automation) or `action` (a service, such as `light.turn_off`) with `data`; `name`, `icon`, [`drawing`](#storybook), `confirm` (`true` asks for a second tap). Runs it, and says when it last ran. | `s` |
 | `sensor`       | `entity`, `name`, [`drawing`](#storybook), `hours` (default 24). The value over a graph of its recent past. | `s` |
 | `alarm`        | `entity` (an `alarm_control_panel.*`), `name`. Armed or not on a shield. | `s` |
@@ -778,7 +778,9 @@ Every kind of room has a drawing of its own, with more in it on a wider card.
 A `laundry` tile shows a washer and a dryer side by side, each with what it's
 doing, how long it has left and when it will be done. A tap opens the machine's
 details. In [Storybook](#storybook) the washing turns behind the door while a
-machine runs, and the lamp over them is lit until both have been seen to.
+machine runs, and the lamp over them is lit until both have been seen to. In
+[Nothing](#nothing) each is a ring of dots, lit for as much of an hour as it has
+left.
 
 Once a load is done, its machine says **Done** with a green check until you hold
 it, which clears it, or start the next one.
@@ -1583,7 +1585,7 @@ Nor does anything while you're editing.
 | Option       | Default                                    | Notes                                               |
 | ------------ | ------------------------------------------ | --------------------------------------------------- |
 | `pages`      | (required)                                 | At least one page.                                  |
-| `card_theme` | `luxframe`                                 | `luxframe`, `storybook` or `ha`: how cards are drawn. See [Theming](#theming). Also under Customize → Look → Theme. |
+| `card_theme` | `luxframe`                                 | `luxframe`, `storybook`, `nothing` or `ha`: how cards are drawn. See [Theming](#theming). Also under Customize → Look → Theme. |
 | `theme`      | `auto`                                     | `auto`, `light` or `dark`. (`ha`, from before `card_theme`, still means `card_theme: ha`.) Also under Customize → Look → Theme, as **Appearance**. |
 | `language`   | `auto`                                     | `auto` follows Home Assistant; `en`, `de`, `es`, `fr`, `it` or `nl` sets one for LuxFrame alone. See [Languages](#languages). Also under Customize → Look → Theme. |
 | `background` | a soft gradient                            | A picture's address, such as `/local/wall.jpg` or one in the media folder, or any CSS background, e.g. `center / cover url('/local/wall.jpg')`. A page's own [`background`](#a-pages-wallpaper) wins. |
@@ -1605,10 +1607,10 @@ Nor does anything while you're editing.
 | `badge_style` | `pill`                                    | `plain` shows badges with no background. A page's own `badge_style` wins. |
 | `assist`     | `true`                                     | `false` hides Ask; `{agent_id}` picks the conversation agent. |
 | `style`      | `auto`                                     | `glass`, or `flat` for solid tiles with no blur. `auto` goes flat on a device that can't blur, or blurs below 30 frames a second: checked once for each LuxFrame version, and as pages are swiped. |
-| `tile_style` | `center`                                   | `corner` lays tiles out as Apple's Home app does: the icon in a circle at the top left, the name and state at the bottom left. `state` puts the icon in a chip at the top left, where it is (or what it is, on a room page) over its name, and its state in large type at the bottom; something that's on glows in its color, brighter for a brighter light. Not used by [Storybook](#storybook). Also under Customize → Look. |
+| `tile_style` | `center`                                   | `corner` lays tiles out as Apple's Home app does: the icon in a circle at the top left, the name and state at the bottom left. `state` puts the icon in a chip at the top left, where it is (or what it is, on a room page) over its name, and its state in large type at the bottom; something that's on glows in its color, brighter for a brighter light. Not used by [Storybook](#storybook) or [Nothing](#nothing). Also under Customize → Look. |
 | `media_style` | `standard`                                 | `cassette` shows what's playing, in the quick panel and a speaker's details, as a tape: the artwork is its label with the title written across the top, and the reels turn while it plays, the tape winding from one to the other as the song goes on. Under it, a readout shows whether it's playing, the time and the speaker; in the details, the counter under that is the bar to seek with. The speakers and library are as before. Also under Customize → Look → Tiles. |
 | `media_image` | none: a speaker                           | A picture shown in place of the artwork when a speaker has none, or nothing is playing: on what's-playing tiles, in the quick panel and a speaker's details, and as the cassette's label. A picture's address, as for [pictures on tiles](#pictures-on-tiles). A now-playing tile's own `image` wins. Also under Customize → Look → Tiles, as **When there's no artwork**. |
-| `corner_radius` | the theme's                             | Corner radius of tiles, panels and sheets in pixels; `0` is square. Unset, it's 22, with `card_theme: ha` the HA theme's card radius, and 6 on Storybook's drawings. Also under Customize → Look. |
+| `corner_radius` | the theme's                             | Corner radius of tiles, panels and sheets in pixels; `0` is square. Unset, it's 22, with `card_theme: ha` the HA theme's card radius, 6 on Storybook's drawings and 28 on Nothing's cards. Also under Customize → Look. |
 
 ### Languages
 
@@ -1659,6 +1661,8 @@ Scenes, scripts and everything else use the accent.
 - `card_theme: luxframe`, the default, is the glass.
 - `card_theme: storybook` draws them as flat, animated scenes. [More
   below](#storybook).
+- `card_theme: nothing` draws them in dot-matrix type on black or off-white, with
+  red for what's on. [More below](#nothing).
 - `card_theme: ha` drops LuxFrame's colors and borrows the active Home Assistant
   theme instead: `lovelace-background`, `ha-card-background`,
   `ha-card-backdrop-filter`, `ha-card-box-shadow`, `ha-card-border-radius`,
@@ -1667,7 +1671,7 @@ Scenes, scripts and everything else use the accent.
   [visionOS theme](https://github.com/Nezz/homeassistant-visionos-theme), carry
   straight over.
 
-In the first two, `theme: auto` picks light or dark from Kiosk Satellite, then
+In the first three, `theme: auto` picks light or dark from Kiosk Satellite, then
 Home Assistant, then the device; `light` and `dark` force one.
 
 Whichever you pick, any Home Assistant theme can fine-tune LuxFrame by setting
@@ -1756,6 +1760,35 @@ smart plug warms up while the plug's on. They are:
 - scenes: `candles`, `dinner`, `bedtime`, `sunrise`, `leaving`
 - readings: `gauge`, `thermometer`, `water`, `battery`
 
+### Nothing
+
+With `card_theme: nothing`, tiles are near-black or off-white cards with a faint
+grain, lettered in dots. Whatever is on is red.
+
+- **Names and figures** are in dot-matrix type, in capitals and without accents. A
+  name it has no letters for, such as one in Chinese or Cyrillic, or that's too
+  long for its card, is in LuxFrame's usual type, as are states, lists and
+  sentences.
+- **Lights, fans and covers** show how far they're up on a bar, in steps or as slats
+  down the side of the card. Drag up or down anywhere on the card to change it.
+- **Controls** are round buttons and pills: the thermostat's modes from medium up,
+  and on large tiles an alarm's modes, or **Disarm** while it's armed. A panel that
+  wants its code opens to ask for it.
+- **The weather** has the hours and days ahead on it from medium up.
+- **Light or dark** goes by `theme`, as in the glass.
+
+Taps, holds and drags do what they do in the glass, and [a picture of your
+own](#pictures-on-tiles) goes behind the card's words. Red is the only color, so
+`accent` doesn't change the cards, and `tile_style` doesn't apply; of the
+`luxframe-*` variables, they take the radius and the font. Page backgrounds,
+titles, badges, pop-ups and the quick panel stay glass. Movement stops on devices
+set to reduce motion.
+
+The look is that of [nothing-card](https://github.com/messtt/nothing-card) by
+messtt, as are most of the letters and pictograms, under the [MIT
+license](src/nothing/font.ts). LuxFrame isn't affiliated with or endorsed by
+Nothing Technology.
+
 ## Kiosk Satellite
 
 [Kiosk Satellite](https://github.com/jxlarrea/kiosk-satellite) handles the
@@ -1788,7 +1821,7 @@ Add `?wall` to the dev URL to put a sample wallpaper behind the pages, `?dark`
 to preview dark mode, `?icons` to draw icons where Home Assistant would
 (outside it, entity icons fall back to a first letter), `?slow` to hold the
 states back four seconds and see tiles load, `?nav=bar` (or `?nav=icons`) to show the page bar, `?theme=ha` to preview against
-a stand-in Home Assistant theme, `?card_theme=storybook` (or `luxframe`, or `ha`) for that
+a stand-in Home Assistant theme, `?card_theme=storybook` (or `nothing`, `luxframe` or `ha`) for that
 theme with pages of [rooms](#rooms) and devices first, everything in the rooms on (`&rooms=quiet` leaves it off), `?lang=de` for a Home Assistant in German, `?santa` to put
 [Santa](#santa) first (`?santa=preview` flies the whole route in 25 minutes, and
 `?santa=world` or `village` shows that), or `?override` to see a `luxframe-*` variable

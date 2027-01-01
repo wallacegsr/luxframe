@@ -800,7 +800,8 @@ export interface LuxFrameConfig {
   pages: PageConfig[];
   /**
    * How cards are drawn: `luxframe` (default), its glass; `storybook`,
-   * illustrated scenes; or `ha`, the active Home Assistant theme.
+   * illustrated scenes; `nothing`, dot-matrix type on black or off-white; or
+   * `ha`, the active Home Assistant theme.
    */
   card_theme?: CardTheme;
   /**
@@ -851,7 +852,7 @@ export interface LuxFrameConfig {
    * is: on the player, its details and the cassette's label.
    */
   media_image?: string;
-  /** How round the corners of tiles, panels and sheets are, in px; 0 is square. Defaults to the theme's: 22, or the HA theme's card radius. */
+  /** How round the corners of tiles, panels and sheets are, in px; 0 is square. Defaults to the theme's: 22, 28 on Nothing's cards, 6 on Storybook's, or the HA theme's card radius. */
   corner_radius?: number;
   /**
    * Lights dim as you drag on them. Default true; false sends the brightness
@@ -891,7 +892,7 @@ export interface LuxFrameConfig {
 
 export type MediaStyle = 'standard' | 'cassette';
 
-export type CardTheme = 'luxframe' | 'storybook' | 'ha';
+export type CardTheme = 'luxframe' | 'storybook' | 'nothing' | 'ha';
 
 export interface QuickPanelConfig {
   /** Defaults to whichever speaker is playing, Music Assistant's first. */

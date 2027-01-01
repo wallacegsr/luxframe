@@ -120,7 +120,7 @@ function picturesPage(): LuxFrameConfig['pages'] {
 }
 
 /**
- * ?card_theme=storybook (or luxframe, or ha): that theme, with three pages of
+ * ?card_theme=storybook (or nothing, luxframe or ha): that theme, with three pages of
  * rooms first, everything in them going. ?rooms=quiet has it all off.
  */
 function roomPages(): LuxFrameConfig['pages'] {

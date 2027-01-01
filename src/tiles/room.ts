@@ -10,6 +10,9 @@ import { Pending } from '../pending';
 import { pickRoomPicture, pictureStyles, renderPictures } from '../picture';
 import { doing, litLights, roomDevices, roomKind, roomNow, type RoomDevices, type RoomNow } from '../rooms/devices';
 import { kindOf } from '../rooms/kinds';
+import { DotCard, dotStyles } from '../nothing/card';
+import { pictogram } from '../nothing/dots';
+import type { DotGlyph } from '../nothing/glyphs';
 import { Story } from '../story/card';
 import { paletteStyle, sceneStyles } from '../story/palette';
 import { renderScene } from '../story/rooms';
@@ -47,6 +50,7 @@ export class LuxFrameRoomTile extends SizedTile {
   declare config?: RoomTileConfig;
 
   private _story = new Story(this, true);
+  private _dots = new DotCard(this);
   /** What a button was just pressed to do, until the device says it has. */
   private _lights = new Pending<boolean>(this);
   private _fan = new Pending<boolean>(this);
@@ -91,7 +95,7 @@ export class LuxFrameRoomTile extends SizedTile {
   }
 
   /** A button for the fan and one for the lights, for a room that has them. */
-  private _renderButtons(view: View, fanIcon: IconName = 'fan', bulbIcon: IconName = 'bulb', size = 24) {
+  private _renderButtons(view: View, face = (what: 'fan' | 'bulb'): unknown => icon(what, 24)) {
     const { name, devices, now } = view;
     const gone = (ids: string[]) => ids.every((id) => (this._state(id)?.state ?? 'unavailable') === 'unavailable');
     const fan = !!now.fan;
@@ -100,12 +104,12 @@ export class LuxFrameRoomTile extends SizedTile {
       ${devices.fan
         ? html`<button class="work fan" aria-pressed=${fan} ?disabled=${gone([devices.fan])}
             aria-label=${fan ? t('Turn off the {name} fan', { name }) : t('Turn on the {name} fan', { name })}
-            @click=${(e: Event) => this._toggleFan(e, view)}>${icon(fanIcon, size)}</button>`
+            @click=${(e: Event) => this._toggleFan(e, view)}>${face('fan')}</button>`
         : nothing}
       ${devices.lights.length
         ? html`<button class="work light" aria-pressed=${lights} ?disabled=${gone(devices.lights)}
             aria-label=${lights ? t('Turn off the {name} lights', { name }) : t('Turn on the {name} lights', { name })}
-            @click=${(e: Event) => this._toggleLights(e, view)}>${icon(bulbIcon, size)}</button>`
+            @click=${(e: Event) => this._toggleLights(e, view)}>${face('bulb')}</button>`
         : nothing}
     </div>`;
   }
@@ -178,15 +182,43 @@ export class LuxFrameRoomTile extends SizedTile {
         ${degrees ? html`<span class="temp">${degrees}</span>` : nothing}
       </div>
       <div class="story-works" style="--button: ${button}px; padding: 0 6px ${Math.floor((ground - button) / 2)}px">
-        ${this._renderButtons(view, 'story-fan', 'story-bulb', mark)}
+        ${this._renderButtons(view, (what) => icon(`story-${what}` as IconName, mark))}
       </div>
     `;
+  }
+
+  /** In Nothing: its badge, its temperature in dots, and its buttons. */
+  private _renderDots(view: View, pictures: unknown, open: () => void) {
+    const { name, kind, devices, now, words } = view;
+    const { dense, key, low, roomy } = this._dots.size;
+    const works = devices.fan || devices.lights.length ? this._renderButtons(view, (what: DotGlyph) => pictogram(what, key * 0.48, dense)) : undefined;
+    const degrees = now.temperature === undefined ? undefined : `${decimal(now.temperature)}°`;
+    return this._dots.tile(
+      this._dots.front({
+        badge: html`<span class="nt-badge ${now.on ? 'on' : ''}">${icon(kindOf(kind).icon)}</span>`,
+        corner: low ? undefined : works,
+        topHigh: works ? key : undefined,
+        works: low ? works : undefined,
+        keys: low ? (devices.fan ? 1 : 0) + (devices.lights.length ? 1 : 0) : 0,
+        big: low ? undefined : degrees,
+        aside: now.climate
+          ? html`<span class="nt-air ${now.climate}">${pictogram(now.climate === 'heating' ? 'flame' : 'flake', roomy ? 35 : 21, dense)}</span>`
+          : undefined,
+        name,
+        state: low && degrees ? degrees : words,
+        pictures: pictures === nothing ? undefined : pictures,
+      }),
+      [name, words].filter(Boolean).join(', '),
+      open,
+      pictures === nothing ? '' : 'pictured',
+    );
   }
 
   protected render() {
     const config = this.config;
     if (!config) return nothing;
     const area = config.area ? findArea(this.hass, config.area) : undefined;
+    if (config.area && !area && this._dots.on) return this._dots.message(t('No room “{name}”', { name: config.area }));
     if (config.area && !area) return html`<div class="tile glass message muted">${t('No room “{name}”', { name: config.area })}</div>`;
     const kind = roomKind(this.hass, config);
     const devices = roomDevices(this.hass, config);
@@ -201,6 +233,7 @@ export class LuxFrameRoomTile extends SizedTile {
     const pictures = picked.all.length ? renderPictures(this.hass, this, picked) : nothing;
     const open = () =>
       goTo(this, { title: area?.name ?? name }) || openView(this, { title: name, tile: config });
+    if (this._dots.on) return this._renderDots(view, pictures, open);
     return html`
       <div class="tile ${story ? 'story room' : 'glass'} ${now.on ? (story ? 'lit' : 'active') : ''} ${picked.all.length ? 'pictured' : ''}"
         style=${story ? paletteStyle(kind) : nothing} role="button" tabindex="0" aria-label=${[name, words].filter(Boolean).join(', ')}
@@ -216,7 +249,16 @@ export class LuxFrameRoomTile extends SizedTile {
     controls,
     pictureStyles,
     sceneStyles,
+    dotStyles,
     css`
+      .nt-air {
+        color: var(--red);
+      }
+
+      .nt-air.cooling {
+        color: #4da3ff;
+      }
+
       .tile {
         display: flex;
         flex-direction: column;

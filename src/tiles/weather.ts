@@ -3,6 +3,8 @@ import { define } from '../define';
 import { conditionLabel } from '../data';
 import { openDetail } from '../entity';
 import { t } from '../i18n';
+import { DotCard, dotStyles } from '../nothing/card';
+import { ForecastWatch, weatherCard, weatherDotStyles } from '../nothing/weather';
 import { Story, storyStyles } from '../story/card';
 import { weather } from '../story/outdoors';
 import { glass, tileBase } from '../theme';
@@ -21,6 +23,9 @@ export class LuxFrameWeatherTile extends LitElement {
   declare size: TileSize;
 
   private _story = new Story(this);
+  private _dots = new DotCard(this);
+  /** Only Nothing's has the hours and days ahead on it. */
+  private _ahead = new ForecastWatch(this);
 
   constructor() {
     super();
@@ -33,9 +38,14 @@ export class LuxFrameWeatherTile extends LitElement {
     return Object.keys(this.hass?.states ?? {}).find((id) => id.startsWith('weather.'));
   }
 
+  protected willUpdate(): void {
+    this._ahead.follow(this.hass, this._dots.on && this.size !== 's' ? this._entityId : undefined);
+  }
+
   protected render() {
     const id = this._entityId;
     const stateObj = id ? this.hass?.states[id] : undefined;
+    if (!stateObj && this._dots.on) return this._dots.message(t('No weather'));
     if (!stateObj) return this._story.on ? this._story.message(t('No weather')) : html`<div class="tile glass empty muted">${t('No weather')}</div>`;
 
     const a = stateObj.attributes;
@@ -48,7 +58,7 @@ export class LuxFrameWeatherTile extends LitElement {
       typeof a.wind_speed === 'number'
         ? t('Wind {speed}', { speed: `${Math.round(a.wind_speed)} ${a.wind_speed_unit ?? ''}`.trim() })
         : undefined,
-    ].filter(Boolean);
+    ].filter((d): d is string => !!d);
 
     if (this._story.on) {
       const night = this.hass?.states['sun.sun']?.state === 'below_horizon';
@@ -63,6 +73,15 @@ export class LuxFrameWeatherTile extends LitElement {
           place: roomy ? undefined : details[1],
         },
         [label, temperature, ...details].join(', '),
+        () => openDetail(this, stateObj.entity_id),
+      );
+    }
+
+    if (this._dots.on) {
+      const label = conditionLabel(this.hass, stateObj);
+      return this._dots.tile(
+        weatherCard(this._dots, this.hass, stateObj, label, details, this._ahead),
+        [label, `${typeof a.temperature === 'number' ? Math.round(a.temperature) : '–'}°`, ...details].join(', '),
         () => openDetail(this, stateObj.entity_id),
       );
     }
@@ -88,6 +107,8 @@ export class LuxFrameWeatherTile extends LitElement {
     tileBase,
     glass,
     storyStyles,
+    dotStyles,
+    weatherDotStyles,
     css`
       .tile {
         display: flex;

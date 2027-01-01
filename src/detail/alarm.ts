@@ -36,6 +36,21 @@ export function armModes(s: HassEntity) {
   return ARM_MODES.filter((m) => features & m.bit);
 }
 
+/** Whether a panel asks for its code before it's armed this way, or disarmed. */
+export function needsCode(s: HassEntity, action: Mode | 'disarm'): boolean {
+  if (!s.attributes.code_format) return false;
+  return action === 'disarm' || s.attributes.code_arm_required !== false;
+}
+
+/** Arms a panel this way, or disarms it. */
+export function setAlarm(hass: HomeAssistant | undefined, s: HassEntity, action: Mode | 'disarm', code?: string): void {
+  const service = action === 'disarm' ? 'alarm_disarm' : `alarm_arm_${action}`;
+  void act(hass, 'alarm_control_panel', service, { entity_id: s.entity_id, ...(code ? { code } : {}) });
+}
+
+/** Whether what there is to do with it is disarm it. */
+export const isArmed = (s: HassEntity): boolean => s.state.startsWith('armed') || ['triggered', 'arming', 'pending'].includes(s.state);
+
 /**
  * An alarm panel: its state on a large shield, a button for each arm mode it
  * offers, and Disarm while armed. A panel that wants a code asks for it on a
@@ -60,14 +75,8 @@ export class LuxFrameAlarmDetail extends LitElement {
     this._code = '';
   }
 
-  private _needsCode(action: Mode | 'disarm'): boolean {
-    const a = this.stateObj?.attributes ?? {};
-    if (!a.code_format) return false;
-    return action === 'disarm' || a.code_arm_required !== false;
-  }
-
   private _choose(action: Mode | 'disarm'): void {
-    if (this._needsCode(action)) {
+    if (needsCode(this.stateObj!, action)) {
       this._asking = action;
       this._code = '';
     } else {
@@ -76,11 +85,7 @@ export class LuxFrameAlarmDetail extends LitElement {
   }
 
   private _send(action: Mode | 'disarm', code?: string): void {
-    const service = action === 'disarm' ? 'alarm_disarm' : `alarm_arm_${action}`;
-    act(this.hass, 'alarm_control_panel', service, {
-      entity_id: this.stateObj!.entity_id,
-      ...(code ? { code } : {}),
-    });
+    setAlarm(this.hass, this.stateObj!, action, code);
     this._asking = undefined;
     this._code = '';
   }
@@ -124,7 +129,7 @@ export class LuxFrameAlarmDetail extends LitElement {
     const s = this.stateObj;
     if (!s) return nothing;
     const look = alarmLook(s.state);
-    const armed = s.state.startsWith('armed') || s.state === 'triggered' || s.state === 'arming' || s.state === 'pending';
+    const armed = isArmed(s);
     const unavailable = s.state === 'unavailable';
 
     return html`

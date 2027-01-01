@@ -31,6 +31,7 @@ describe('the theme', () => {
   test('LuxFrame’s unless another is chosen', () => {
     expect(cardTheme(configOf({}))).toBe('luxframe');
     expect(cardTheme(configOf({ card_theme: 'storybook' }))).toBe('storybook');
+    expect(cardTheme(configOf({ card_theme: 'nothing' }))).toBe('nothing');
   });
 
   test('`theme: ha` still means Home Assistant’s, unless a card_theme says otherwise', () => {
@@ -46,7 +47,7 @@ describe('the theme', () => {
 
   test('one there isn’t is refused', () => {
     expect(() => checkConfig(configOf({ card_theme: 'comic' as 'ha' }))).toThrow('Unknown card_theme "comic"');
-    expect(() => checkConfig(configOf({ card_theme: 'storybook', theme: 'light' }))).not.toThrow();
+    for (const card_theme of ['storybook', 'nothing'] as const) expect(() => checkConfig(configOf({ card_theme, theme: 'light' }))).not.toThrow();
   });
 });
 
@@ -269,7 +270,7 @@ describe('drawing a room', () => {
   });
 });
 
-describe.each(['luxframe', 'storybook'] as const)('its card, in %s', (theme) => {
+describe.each(['luxframe', 'storybook', 'nothing'] as const)('its card, in %s', (theme) => {
   beforeEach(() => useCardTheme(theme));
   afterEach(() => {
     document.body.replaceChildren();
@@ -283,14 +284,15 @@ describe.each(['luxframe', 'storybook'] as const)('its card, in %s', (theme) => 
     tile.config = config;
     document.body.append(tile);
     await tile.updateComplete;
+    const name = () => tile.renderRoot.querySelector('.name, .nt-name')?.textContent?.trim();
     const button = (which: string) => tile.renderRoot.querySelector(`.work.${which}`) as HTMLButtonElement | null;
-    return { tile, callService, button };
+    return { tile, callService, button, name };
   }
 
   test('is drawn only in Storybook', async () => {
-    const { tile } = await tileOf(room(), entity('light.a', 'off'));
+    const { tile, name } = await tileOf(room(), entity('light.a', 'off'));
     expect(!!tile.renderRoot.querySelector('.scene')).toBe(theme === 'storybook');
-    expect(tile.renderRoot.querySelector('.name')!.textContent).toBe('Guest Room');
+    expect(name()).toBe('Guest Room');
   });
 
   test('a picture of its own wins', async () => {
@@ -334,6 +336,6 @@ describe.each(['luxframe', 'storybook'] as const)('its card, in %s', (theme) => 
 
   test('an area there isn’t says so; one with none is named for its kind', async () => {
     expect((await tileOf(room({ area: 'attic' }))).tile.renderRoot.textContent).toContain('No room “attic”');
-    expect((await tileOf({ type: 'room', room: 'deck' })).tile.renderRoot.querySelector('.name')!.textContent).toBe('Deck');
+    expect((await tileOf({ type: 'room', room: 'deck' })).name()).toBe('Deck');
   });
 });

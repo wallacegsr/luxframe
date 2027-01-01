@@ -179,7 +179,7 @@ export class LuxFrameHomePage extends LitElement {
         : nothing}
       ${open
         ? html`<h3>${open.label}</h3>
-            <div class="grid ${this._theme.storybook ? 'drawn' : ''}">
+            <div class="grid ${this._theme.drawn ? 'drawn' : ''}">
               ${open.entities.map(
                 (s) => html`<luxframe-tile .hass=${this.hass} .entity=${s.entity_id}></luxframe-tile>`,
               )}
@@ -187,7 +187,7 @@ export class LuxFrameHomePage extends LitElement {
         : nothing}
       ${areas.length
         ? html`<h3>${t('Rooms')}</h3>
-            <div class="grid rooms ${this._theme.storybook ? 'drawn' : ''}">
+            <div class="grid rooms ${this._theme.drawn ? 'drawn' : ''}">
               ${areas.map(
                 (a) => html`<luxframe-room-tile .hass=${this.hass} .config=${{ type: 'room', area: a!.area_id }}></luxframe-room-tile>`,
               )}

@@ -270,7 +270,7 @@ describe('a tile in Storybook', () => {
   });
 });
 
-describe.each(['luxframe', 'storybook'] as const)('every other kind, in %s', (theme) => {
+describe.each(['luxframe', 'storybook', 'nothing'] as const)('every other kind, in %s', (theme) => {
   beforeEach(() => useCardTheme(theme));
   afterEach(() => {
     document.body.replaceChildren();
@@ -315,10 +315,11 @@ describe.each(['luxframe', 'storybook'] as const)('every other kind, in %s', (th
     { type: 'number', entity: 'input_number.a' },
     { type: 'select', entity: 'input_select.a' },
     { type: 'energy', solar: 'sensor.solar_power' },
-  ])('$type is a drawing only in Storybook, at every size', async (config) => {
+  ])('$type is a drawing only in Storybook, and in dots only in Nothing, at every size', async (config) => {
     for (const size of ['s', 'w', 'm', 'l']) {
       const tile = await widget(config, hassWith(...states).hass, size);
       expect(!!tile.renderRoot.querySelector('.story .scene'), size).toBe(theme === 'storybook');
+      expect(!!tile.renderRoot.querySelector('.nt :is(.dots, .nt-face)'), size).toBe(theme === 'nothing');
     }
   });
 

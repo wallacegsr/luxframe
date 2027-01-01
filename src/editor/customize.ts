@@ -45,6 +45,7 @@ import type { PhotoSettings } from './photo-settings';
 const THEMES: Array<{ value: CardTheme; label: string }> = [
   { value: 'luxframe', label: 'LuxFrame' },
   { value: 'storybook', label: 'Storybook' },
+  { value: 'nothing', label: 'Nothing' },
   { value: 'ha', label: 'Home Assistant' },
 ];
 
@@ -989,7 +990,7 @@ export class LuxFrameCustomize extends LitElement {
     if (part === 'tiles') {
       return html`${segments}
         <div class="group">
-          ${theme === 'storybook'
+          ${theme === 'storybook' || theme === 'nothing'
             ? nothing
             : this._select(t('Layout'), labeled(TILE_STYLES), config.tile_style ?? 'center', (v) =>
                 this._set({ tile_style: v === 'center' ? undefined : (v as LuxFrameConfig['tile_style']) }))}

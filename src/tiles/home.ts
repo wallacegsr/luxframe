@@ -5,6 +5,8 @@ import { define } from '../define';
 import { openDetail } from '../entity';
 import { t, tn } from '../i18n';
 import { icon } from '../icons';
+import { DotCard, dotStyles } from '../nothing/card';
+import { arc } from '../nothing/gauges';
 import { Story, storyStyles } from '../story/card';
 import { bare, clipboard } from '../story/objects';
 import { daylight } from '../story/outdoors';
@@ -16,6 +18,7 @@ import { SizedTile } from './sized';
 const shared = [
   controls,
   storyStyles,
+  dotStyles,
   css`
     .tile {
       display: flex;
@@ -56,11 +59,13 @@ export class LuxFrameSunTile extends SizedTile {
   declare config?: SunTileConfig;
 
   private _story = new Story(this);
+  private _dots = new DotCard(this);
 
   protected render() {
     const s = this.hass?.states[this.config?.entity ?? 'sun.sun'];
     if (!s?.attributes.next_rising || !s.attributes.next_setting) {
       if (this._story.on) return this._story.message(t('No sun entity'));
+      if (this._dots.on) return this._dots.message(t('No sun entity'));
       return html`<div class="tile glass message muted">${t('No sun entity')}</div>`;
     }
     const rising = new Date(s.attributes.next_rising);
@@ -84,6 +89,24 @@ export class LuxFrameSunTile extends SizedTile {
         { ...daylight(progress), name: first.label, big: formatClock(this.hass, first.at), state: `${second.label} ${formatClock(this.hass, second.at)}` },
         label,
         () => openDetail(this, s.entity_id),
+      );
+    }
+
+    if (this._dots.on) {
+      // "6:42 PM" has its PM small, and the time the larger for it.
+      const [, time, half] = /^(\S+)\s(\D+)$/.exec(formatClock(this.hass, first.at)) ?? [undefined, formatClock(this.hass, first.at), ''];
+      return this._dots.tile(
+        this._dots.front({
+          big: time,
+          unit: half,
+          marks: ':',
+          gauge: this._dots.size.low ? undefined : (w, h) => arc(progress, w, Math.min(h, w * 0.55)),
+          name: first.label,
+          state: `${second.label} ${formatClock(this.hass, second.at)}`,
+        }),
+        label,
+        () => openDetail(this, s.entity_id),
+        'deep',
       );
     }
 
@@ -184,6 +207,7 @@ export class LuxFrameTodoTile extends SizedTile {
 
   private _seen = '';
   private _story = new Story(this);
+  private _dots = new DotCard(this);
 
   protected willUpdate(): void {
     // The entity's state is the open count; it changes whenever the list does.
@@ -216,10 +240,14 @@ export class LuxFrameTodoTile extends SizedTile {
 
   protected render() {
     const s = this.config ? this.hass?.states[this.config.entity] : undefined;
+    if (!s && this._dots.on) return this._dots.message(t('No to-do list'));
     if (!s) return this._story.on ? this._story.message(t('No to-do list')) : html`<div class="tile glass message muted">${t('No to-do list')}</div>`;
     const open = (this._items ?? []).filter((i) => i.status === 'needs_action');
     const count = this._items ? open.length : Number(s.state) || 0;
-    const shown = open.slice(0, TODO_SHOWN[this.size] ?? 0);
+    const dots = this._dots.on ? this._dots.size : undefined;
+    // In Nothing, as many as there's the height for, and one of those lines for the rest.
+    const fits = dots ? Math.floor((dots.h - dots.pad * 2 - 36) / 40) : 0;
+    const shown = open.slice(0, dots && this.size !== 's' ? (open.length > fits ? fits - 1 : fits) : (TODO_SHOWN[this.size] ?? 0));
     const name = s.attributes.friendly_name ?? s.entity_id;
     const list = html`<ul>
       ${shown.map(
@@ -241,6 +269,18 @@ export class LuxFrameTodoTile extends SizedTile {
         `${name}, ${words}`,
         () => openDetail(this, s.entity_id),
         this.size,
+      );
+    }
+
+    if (dots) {
+      const words = !count && this._items ? t('All done') : tn('item left', 'items left', count);
+      const total = this._dots.name(String(count), 80);
+      return this._dots.tile(
+        this.size === 's' || dots.low || !shown.length
+          ? this._dots.front({ badge: this._dots.badge(icon('list')), corner: this._dots.lamp(count > 0), big: count ? String(count) : undefined, name, state: words })
+          : html`<div class="nt-main"><div class="nt-top">${this._dots.name(name, dots.w - dots.pad * 2 - 90).words}${total.words}</div>${list}</div>`,
+        `${name}, ${count} ${words}`,
+        () => openDetail(this, s.entity_id),
       );
     }
 
@@ -355,6 +395,23 @@ export class LuxFrameTodoTile extends SizedTile {
       :host([size='w']) .paper li {
         min-height: 0;
         flex: 0 1 44px;
+      }
+
+      .nt ul,
+      :host([size='w']) .nt ul {
+        flex: 1;
+        flex-direction: column;
+        gap: 0;
+        margin: 0;
+      }
+
+      .nt li {
+        min-height: 40px;
+        border-top: 1px solid var(--faint);
+      }
+
+      .nt .check {
+        color: var(--red);
       }
 
       .more {

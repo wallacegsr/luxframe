@@ -2,7 +2,7 @@ import { css, html, nothing, type PropertyValues } from 'lit';
 import { act } from '../act';
 import { runService } from '../actions';
 import '../chart';
-import { alarmLook } from '../detail/alarm';
+import { alarmLook, armModes, isArmed, needsCode, setAlarm } from '../detail/alarm';
 import { numberRange, optionLabel, selectOption, setNumber } from '../detail/helpers';
 import { avatar, avatarStyles, whereLabel } from '../detail/person';
 import { measureColor } from '../detail/sensor';
@@ -15,6 +15,10 @@ import { fetchSeries, formatNumber, isNumeric, type Point } from '../history';
 import { t, tn } from '../i18n';
 import { stateIcon } from '../icon';
 import { icon } from '../icons';
+import { DotCard, dotStyles } from '../nothing/card';
+import { figure, pictogram } from '../nothing/dots';
+import { flowDotStyles, power, powerFlow } from '../nothing/flow';
+import { cells, matrix, pips, ring } from '../nothing/gauges';
 import { OnScreen } from '../on-screen';
 import { Pending } from '../pending';
 import '../slider';
@@ -49,6 +53,7 @@ const widgetStyles = [
   glass,
   controls,
   storyStyles,
+  dotStyles,
   css`
     .tile {
       display: flex;
@@ -204,12 +209,14 @@ const widgetStyles = [
   `,
 ];
 
-/** A tile that can draw itself as Storybook does. */
+/** A tile that can draw itself as Storybook does, and lay itself out as Nothing does. */
 class WidgetTile extends SizedTile {
   protected _story = new Story(this);
+  protected _dots = new DotCard(this);
 
   /** What it shows with nothing to show, and why. */
   protected _missing(what: string) {
+    if (this._dots.on) return this._dots.message(what);
     return this._story.on ? this._story.message(what) : html`<div class="tile glass missing"><span class="muted">${what}</span></div>`;
   }
 
@@ -339,6 +346,22 @@ export class LuxFrameButtonTile extends WidgetTile {
       );
     }
 
+    if (this._dots.on) {
+      const { badge, dense } = this._dots.size;
+      const lit = this._done || this._asking;
+      return this._dots.tile(
+        this._dots.front({
+          badge: this._dots.badge(this._done ? pictogram('check', badge * 0.44, dense) : c.icon || s ? glyph : icon('tap')),
+          corner: this._dots.lamp(lit),
+          name,
+          state: sub,
+        }),
+        c.confirm ? t('{name}, asks before running', { name }) : name,
+        () => this._run(),
+        `pushed ${lit ? 'red' : ''}`,
+      );
+    }
+
     return html`
       <div class="tile glass ${this._asking || this._done ? 'active' : ''}" role="button" tabindex="0"
         aria-label=${c.confirm ? t('{name}, asks before running', { name }) : name}
@@ -361,6 +384,13 @@ export class LuxFrameButtonTile extends WidgetTile {
 
       .pushed {
         transition: transform var(--lf-fast);
+      }
+
+      .nt.pushed {
+        transition:
+          transform var(--lf-fast),
+          background-color var(--lf-move),
+          color var(--lf-move);
       }
 
       .pushed:active {
@@ -396,6 +426,25 @@ function hillsOf(points: Point[]): Array<[number, number]> {
   return kept.map((p) => [round((p.t - from) / (to - from || 1)), round(most > least ? (p.v - least) / (most - least) : 0.5)]);
 }
 const round = (n: number): number => Math.round(n * 1000) / 1000;
+
+/** The same in this many columns, each 0 to 1: the average of what's in it, or what it still was. */
+function columnsOf(points: Point[], count: number): Array<number | undefined> {
+  const empty = Array.from({ length: count }, () => undefined);
+  if (points.length < 2) return empty;
+  const [from, to] = [points[0].t, points[points.length - 1].t];
+  const sums = Array.from({ length: count }, () => [0, 0]);
+  for (const p of points) {
+    const at = sums[Math.min(count - 1, Math.floor(((p.t - from) / (to - from || 1)) * count))];
+    at[0] += p.v;
+    at[1]++;
+  }
+  let was = points[0].v;
+  const values = sums.map(([sum, n]) => (was = n ? sum / n : was));
+  // Now, rather than what it's been this last while.
+  values[count - 1] = points[points.length - 1].v;
+  const [least, most] = [Math.min(...values), Math.max(...values)];
+  return values.map((v) => (most > least ? (v - least) / (most - least) : 0.4));
+}
 
 /** Where a sensor is, for under its drawing. */
 const wordsOf = (hass: HomeAssistant | undefined, s: HassEntity): string | undefined => areaName(hass, s.entity_id);
@@ -448,6 +497,25 @@ export class LuxFrameSensorTile extends WidgetTile {
           state: numeric ? undefined : stateLabel(this.hass, s),
           place: numeric ? wordsOf(this.hass, s) : undefined,
         },
+        `${name}, ${stateLabel(this.hass, s)}`,
+        () => openDetail(this, s.entity_id),
+      );
+    }
+
+    if (this._dots.on) {
+      const { roomy } = this._dots.size;
+      const sign = shortUnit(unit);
+      const inDots = sign === '°' || sign === '%';
+      const cell = roomy ? 12 : 9;
+      const value = numeric ? formatNumber(this.hass, Number(s.state), s.state) : stateLabel(this.hass, s);
+      return this._dots.tile(
+        this._dots.front({
+          big: numeric && inDots ? `${value}${sign}` : value,
+          unit: numeric && !inDots ? sign : undefined,
+          name,
+          place: wordsOf(this.hass, s),
+          gauge: numeric ? (w, h) => matrix(columnsOf(this._points ?? [], Math.floor(w / cell)), w, h, cell) : undefined,
+        }),
         `${name}, ${stateLabel(this.hass, s)}`,
         () => openDetail(this, s.entity_id),
       );
@@ -549,6 +617,36 @@ export class LuxFrameAlarmTile extends WidgetTile {
         s.state === 'triggered' ? 'triggered' : '',
       );
     }
+    if (this._dots.on) {
+      const label = stateLabel(this.hass, s);
+      const { roomy, low, w } = this._dots.size;
+      const armed = isArmed(s);
+      const unavailable = s.state === 'unavailable';
+      // One that wants its code is asked for it where there's a keypad.
+      const choose = (action: Parameters<typeof setAlarm>[2]) => (needsCode(s, action) ? open() : setAlarm(this.hass, s, action));
+      const pill = (words: string, action: Parameters<typeof setAlarm>[2]) =>
+        html`<button class="work" ?disabled=${unavailable} @click=${(e: Event) => {
+          e.stopPropagation();
+          choose(action);
+        }}>${words}</button>`;
+      return this._dots.tile(
+        this._dots.front({
+          badge: this._dots.badge(icon(look.icon), armed),
+          corner: this._dots.lamp(armed),
+          big: low ? undefined : label,
+          name,
+          state: low ? label : areaName(this.hass, s.entity_id),
+          under: roomy
+            ? html`<div class="pills ${w < 400 ? 'wrap' : ''}">${armed ? pill(t('Disarm'), 'disarm') : armModes(s).map((m) => pill(t(m.label), m.mode))}</div>`
+            : undefined,
+          // Three rows of them on a narrow card, and two on one that isn't as wide as most.
+          underHigh: armed || w >= 400 ? 44 : w < 300 ? 148 : 96,
+        }),
+        `${name}, ${label}`,
+        open,
+        `${s.state === 'triggered' ? 'red' : ''} ${look.busy ? 'busy' : ''}`,
+      );
+    }
     return html`
       <div class="tile glass ${s.state === 'triggered' ? 'alarm' : ''}" role="button" tabindex="0"
         aria-label="${name}, ${stateLabel(this.hass, s)}" @click=${open} @keydown=${onKey(open)}>
@@ -573,6 +671,15 @@ export class LuxFrameAlarmTile extends WidgetTile {
         --floor: #b8452a !important;
       }
 
+      .nt.busy .nt-badge > svg {
+        animation: none;
+      }
+
+      .nt.busy .nt-lamp {
+        animation: pulse 0.7s steps(1) infinite;
+        animation-play-state: var(--lf-play, running);
+      }
+
       .busy svg {
         animation: pulse 1.4s ease-in-out infinite;
         animation-play-state: var(--lf-play, running);
@@ -591,7 +698,8 @@ export class LuxFrameAlarmTile extends WidgetTile {
       }
 
       @media (prefers-reduced-motion: reduce) {
-        .busy svg {
+        .busy svg,
+        .nt.busy .nt-lamp {
           animation: none;
         }
       }
@@ -654,6 +762,29 @@ export class LuxFrameTimerTile extends WidgetTile {
         open,
       );
     }
+    if (this._dots.on) {
+      const { roomy, wide, low, dense } = this._dots.size;
+      const share = total ? left / total : 0;
+      const key = this._dots.key(active ? 'pause' : 'play', active ? t('Pause {name}', { name }) : t('Start {name}', { name }), (e) => this._toggle(s, e), {
+        on: active,
+        disabled: s.state === 'unavailable',
+      });
+      const round = (roomy || wide) && !low;
+      const digits = formatDuration(left);
+      const view = { name, state: status, works: key };
+      return this._dots.tile(
+        round
+          ? this._dots.dialed(
+              (size) => html`${ring(share, { count: size > 200 ? 60 : 40, size: size > 200 ? 3.2 : 4.4, cls: active ? '' : 'resting' })}
+                <div class="within">${figure(digits, size * 0.68, size * 0.24, dense, { marks: active ? ':' : '' })}</div>`,
+              view,
+            )
+          : this._dots.front({ ...view, big: digits, marks: active ? ':' : '', gauge: () => cells(share, 20, active ? '' : 'resting') }),
+        t('{name}, {time} left, {status}', { name, time: digits, status }),
+        open,
+        'deep',
+      );
+    }
     return html`
       <div class="tile glass" role="button" tabindex="0" aria-label=${t('{name}, {time} left, {status}', { name, time: formatDuration(left), status })}
         @click=${open} @keydown=${onKey(open)}>
@@ -679,6 +810,15 @@ export class LuxFrameTimerTile extends WidgetTile {
     css`
       .tile {
         gap: 8px;
+      }
+
+      /* Nothing counting down. */
+      .nt .ring.resting .lit {
+        stroke: var(--dim);
+      }
+
+      .nt .cells.resting i.on {
+        background: var(--dim);
       }
 
       .dial {
@@ -754,6 +894,41 @@ export class LuxFramePeopleTile extends WidgetTile {
     return ids.map((id) => states[id]).filter((s): s is HassEntity => !!s);
   }
 
+  /** In Nothing: on a small one how many are home, under their faces; on the rest, everyone with their name in dots. */
+  private _renderDots(people: HassEntity[], home: HassEntity[]) {
+    const { w, h, pad, low, badge } = this._dots.size;
+    const label = t('{n} of {count} home', { n: home.length, count: people.length });
+    const away = people.length - home.length;
+    if (this.size === 's') {
+      return this._dots.tile(
+        this._dots.front({
+          badge: html`<div class="nt-faces">${people.slice(0, low ? 1 : 3).map((p) => avatar(p, Math.round(badge * 1.1)))}</div>`,
+          corner: this._dots.lamp(!!home.length),
+          name: home.length ? tn('{n} home', '{n} home', home.length) : t('Nobody home'),
+          state: away ? tn('{n} away', '{n} away', away) : t('Everyone'),
+        }),
+        label,
+        () => openDetail(this, (home[0] ?? people[0]).entity_id),
+      );
+    }
+    // As many to a row as keeps the faces largest.
+    const [across, down] = [w - pad * 2, h - pad * 2];
+    const words = low ? 0 : 46;
+    const faces = (columns: number) => Math.min(across / columns - 16, down / Math.ceil(people.length / columns) - words - 8, 132);
+    const columns = people.map((_, i) => i + 1).reduce((best, n) => (faces(n) > faces(best) ? n : best), 1);
+    const face = Math.round(Math.max(32, faces(columns)));
+    return this._dots.tile(
+      html`<div class="nt-people" style="grid-template-columns: repeat(${columns}, minmax(0, 1fr))">${people.map((p) => {
+        const first = (p.attributes.friendly_name ?? p.entity_id).split(' ')[0];
+        return html`<button class="person" data-face aria-label="${first}, ${whereLabel(this.hass, p)}" @click=${() => openDetail(this, p.entity_id)}>
+          ${avatar(p, face)}
+          ${low ? nothing : html`${this._dots.name(first, across / columns - 8).words}<span class="nt-says">${whereLabel(this.hass, p)}</span>`}
+        </button>`;
+      })}</div>`,
+      label,
+    );
+  }
+
   protected render() {
     const people = this._people;
     if (!people.length) return this._missing(t('No people'));
@@ -780,6 +955,7 @@ export class LuxFramePeopleTile extends WidgetTile {
         small ? () => openDetail(this, (home[0] ?? people[0]).entity_id) : undefined,
       );
     }
+    if (this._dots.on) return this._renderDots(people, home);
     if (this.size === 's') {
       return html`
         <div class="tile glass" role="button" tabindex="0" aria-label=${t('{n} of {count} home', { n: home.length, count: people.length })}
@@ -811,6 +987,50 @@ export class LuxFramePeopleTile extends WidgetTile {
     avatarStyles,
     portraitStyles,
     css`
+      .nt-faces {
+        display: flex;
+        padding: 3px;
+      }
+
+      .nt-faces .avatar + .avatar {
+        margin-left: -10px;
+      }
+
+      .nt .avatar {
+        color: var(--fg);
+        background: var(--plate);
+        box-shadow: 0 0 0 3px var(--card);
+      }
+
+      .nt .avatar.home {
+        box-shadow: 0 0 0 3px var(--red);
+      }
+
+      .nt .avatar:not(.home) > * {
+        filter: grayscale(1);
+        opacity: 0.6;
+      }
+
+      .nt-people {
+        flex: 1;
+        display: grid;
+        align-items: center;
+        gap: 8px 0;
+        min-width: 0;
+      }
+
+      .nt .person {
+        gap: 0;
+        max-width: none;
+        padding: 3px;
+        color: inherit;
+      }
+
+      .nt .person .lettering {
+        align-items: center;
+        margin: 12px 0 4px;
+      }
+
       .stack {
         display: flex;
       }
@@ -902,6 +1122,26 @@ export class LuxFrameVacuumTile extends WidgetTile {
         open,
       );
     }
+    if (this._dots.on) {
+      const { roomy, low } = this._dots.size;
+      const charge = battery !== undefined ? `${Math.round(battery)}%` : undefined;
+      return this._dots.tile(
+        this._dots.front({
+          badge: html`<span class="nt-badge ${cleaning ? 'on spin' : ''}" style="--spin: 3s">${icon('robot')}</span>`,
+          corner: charge && !roomy ? this._dots.name(charge, 90).words : undefined,
+          big: roomy ? charge : undefined,
+          gauge: battery !== undefined ? () => cells(battery / 100, roomy ? 20 : 10, battery <= 20 ? 'hot' : '') : undefined,
+          name,
+          state: low && charge ? sub : stateLabel(this.hass, s),
+          works: this._dots.key(s.state === 'cleaning' ? 'pause' : 'play', does, () => startOrPause(this.hass, s), {
+            on: cleaning,
+            disabled: s.state === 'unavailable',
+          }),
+        }),
+        `${name}, ${sub}`,
+        open,
+      );
+    }
     return html`
       <div class="tile glass ${cleaning ? 'active' : ''}" role="button" tabindex="0" aria-label="${name}, ${sub}"
         @click=${open} @keydown=${onKey(open)}>
@@ -922,6 +1162,11 @@ export class LuxFrameVacuumTile extends WidgetTile {
   static styles = [
     widgetStyles,
     css`
+      /* A battery that isn't low is no alarm. */
+      .nt .cells:not(.hot) i.on {
+        background: var(--fg);
+      }
+
       .active .icon {
         color: var(--lf-accent);
       }
@@ -990,6 +1235,26 @@ export class LuxFrameNumberTile extends WidgetTile {
         open,
       );
     }
+    if (this._dots.on) {
+      const level = Number.isFinite(value) && max > min ? (value - min) / (max - min) : 0;
+      const inDots = !unit || unit === '%' || shortUnit(unit) === '°';
+      const { roomy, low } = this._dots.size;
+      const slides = this.size !== 's' && !low;
+      return this._dots.tile(
+        this._dots.front({
+          big: inDots || !Number.isFinite(value) ? shown : formatNumber(this.hass, value, String(step)),
+          unit: inDots || !Number.isFinite(value) ? undefined : unit,
+          name,
+          place: areaName(this.hass, s.entity_id),
+          gauge: slides ? undefined : () => cells(level, 16),
+          under: slides ? slider : undefined,
+          underHigh: roomy ? 64 : 48,
+        }),
+        `${name}, ${shown}`,
+        open,
+        'deep',
+      );
+    }
     return html`
       <div class="tile glass" role="button" tabindex="0" aria-label="${name}, ${shown}" @click=${open} @keydown=${onKey(open)}>
         <div class="words">
@@ -1026,6 +1291,10 @@ export class LuxFrameNumberTile extends WidgetTile {
 
       luxframe-slider {
         height: 44px;
+      }
+
+      .nt luxframe-slider {
+        height: 100%;
       }
     `,
   ];
@@ -1068,6 +1337,34 @@ export class LuxFrameSelectTile extends WidgetTile {
         },
         `${name}, ${label}`,
         open,
+      );
+    }
+    if (this._dots.on) {
+      const label = optionLabel(this.hass, s, chosen);
+      const { roomy, low } = this._dots.size;
+      const choices = this.size !== 's' && !low && options.length > 0;
+      return this._dots.tile(
+        this._dots.front({
+          big: label,
+          name,
+          place: choices ? undefined : areaName(this.hass, s.entity_id),
+          gauge: choices || !options.length ? undefined : () => pips(options.length, options.indexOf(chosen)),
+          under: choices
+            ? html`<div class="pills ${roomy ? 'wrap' : ''}" role="radiogroup" aria-label=${name}>
+                ${options.map(
+                  (o) => html`<button class="work" role="radio" aria-checked=${o === chosen} ?disabled=${s.state === 'unavailable'}
+                    @click=${(e: Event) => {
+                      e.stopPropagation();
+                      this._chosen.release(o, selectOption(this.hass, s, o));
+                    }}>${optionLabel(this.hass, s, o)}</button>`,
+                )}
+              </div>`
+            : undefined,
+          underHigh: roomy ? 148 : 44,
+        }),
+        `${name}, ${label}`,
+        open,
+        'deep',
       );
     }
     return html`
@@ -1181,6 +1478,26 @@ export class LuxFrameEnergyTile extends WidgetTile {
       );
     }
 
+    if (this._dots.on) {
+      const size = this._dots.size;
+      const { wide, low, w } = size;
+      const label = t('Energy now: home {power}', { power: formatPower(flow.home) });
+      if (size.roomy) return this._dots.tile(powerFlow(this._dots, flow, sensors), label, open);
+      const beside = wide && !low && parts.length > 0;
+      return this._dots.tile(
+        this._dots.front({
+          badge: this._dots.badge(pictogram('bolt', size.badge * 0.56, size.dense)),
+          ...power(flow.home),
+          name: t('Energy now'),
+          state: t('Home now'),
+          side: beside ? html`<div class="nt-parts">${parts.map((part) => html`<span>${part}</span>`)}</div>` : undefined,
+          sideWide: Math.round(w * 0.36),
+        }),
+        label,
+        open,
+      );
+    }
+
     return html`
       <div class="tile glass ${roomy ? 'roomy' : ''}" role="button" tabindex="0" aria-label=${t('Energy now: home {power}', { power: formatPower(flow.home) })}
         @click=${open} @keydown=${onKey(open)}>
@@ -1198,7 +1515,28 @@ export class LuxFrameEnergyTile extends WidgetTile {
   static styles = [
     widgetStyles,
     flowStyles,
+    flowDotStyles,
     css`
+      .nt-parts {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .nt-parts span {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        min-height: 0;
+        padding: 0 12px;
+        border-radius: 14px;
+        background: var(--plate);
+        white-space: nowrap;
+        font-size: 14px;
+        font-weight: 500;
+        font-variant-numeric: tabular-nums;
+      }
+
       .tile.roomy {
         padding: 30px 48px;
       }

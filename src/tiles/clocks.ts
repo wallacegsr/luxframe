@@ -1,6 +1,9 @@
 import { LitElement, css, html, svg } from 'lit';
 import { define } from '../define';
 import { OnScreen } from '../on-screen';
+import { DotCard, dotStyles } from '../nothing/card';
+import { figure } from '../nothing/dots';
+import { face } from '../nothing/gauges';
 import { Story, storyStyles } from '../story/card';
 import { analog, digital } from '../story/objects';
 import { glass, tileBase } from '../theme';
@@ -18,6 +21,7 @@ class MinuteTile extends LitElement {
   declare size: TileSize;
 
   protected _story = new Story(this);
+  protected _dots = new DotCard(this);
   private _off?: () => void;
 
   constructor() {
@@ -67,6 +71,10 @@ export class LuxFrameAnalogClockTile extends MinuteTile {
       return this._story.tile({ wall: 'kids', ...analog(hours, minutes, this._began, this.size === 's') }, formatTime(this.hass, now));
     }
 
+    if (this._dots.on) {
+      return this._dots.tile(html`<div class="nt-face">${face(hours, minutes, this._began)}</div>`, formatTime(this.hass, now), undefined, 'deep still');
+    }
+
     return html`
       <div class="tile" role="img" aria-label=${formatTime(this.hass, now)}>
         <svg viewBox="0 0 100 100">
@@ -89,6 +97,7 @@ export class LuxFrameAnalogClockTile extends MinuteTile {
   static styles = [
     tileBase,
     storyStyles,
+    dotStyles,
     css`
       /*
        * One cell exactly the tile's size, so the face fits whichever side is
@@ -122,6 +131,41 @@ export class LuxFrameAnalogClockTile extends MinuteTile {
 
       .minute {
         stroke-width: 3;
+      }
+
+      .nt-face {
+        flex: 1;
+        min-width: 0;
+      }
+
+      .nt-face svg {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+
+      .nt-face path {
+        fill: none;
+        stroke: var(--fg);
+        stroke-width: 4.6;
+        stroke-linecap: round;
+      }
+
+      .nt-face .minutes {
+        stroke: var(--faint);
+        stroke-width: 2;
+      }
+
+      .nt-face .hours {
+        stroke-width: 3;
+      }
+
+      .nt-face .long {
+        stroke-width: 3.4;
+      }
+
+      .nt-face .second path {
+        stroke: var(--red);
       }
 
       .second {
@@ -168,6 +212,21 @@ export class LuxFrameClockTile extends MinuteTile {
       const time = formatTime(this.hass, now);
       return this._story.tile({ wall: 'guest', ...digital(time), state: date }, `${time}, ${date}`);
     }
+    if (this._dots.on) {
+      const time = formatTime(this.hass, now);
+      const { w, h, pad, dense, low, roomy } = this._dots.size;
+      const across = w - pad * 2;
+      const day = this._dots.name(date, low ? across * 0.4 : across, low ? 1 : 2);
+      // One over the other, on a card higher than it's wide.
+      const parts = roomy && w < h * 0.9 ? time.split(':') : [time];
+      const high = low ? h - pad * 2 : h - pad * 2 - day.high - (roomy ? 28 : 16);
+      return this._dots.tile(
+        html`<div class="nt-main ${low ? 'low' : ''}"><div class="nt-time">${parts.map((part) => figure(part, low ? across * 0.55 : across, (high - 18 * (parts.length - 1)) / parts.length, dense, { marks: ':' }))}</div>${day.words}</div>`,
+        `${time}, ${date}`,
+        undefined,
+        'deep still',
+      );
+    }
     return html`
       <div class="tile glass">
         <div class="time">${formatTime(this.hass, now)}</div>
@@ -180,6 +239,7 @@ export class LuxFrameClockTile extends MinuteTile {
     tileBase,
     glass,
     storyStyles,
+    dotStyles,
     css`
       .tile {
         display: flex;
@@ -189,6 +249,12 @@ export class LuxFrameClockTile extends MinuteTile {
         gap: 4px;
         padding: 12px;
         text-align: center;
+      }
+
+      .nt-time {
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
       }
 
       .time {

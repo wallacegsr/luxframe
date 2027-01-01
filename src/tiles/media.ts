@@ -6,6 +6,7 @@ import { define } from '../define';
 import { openDetail, resolve } from '../entity';
 import { t } from '../i18n';
 import { VideoTurn } from '../live-video';
+import { DotCard, dotStyles } from '../nothing/card';
 import '../now-playing';
 import '../slideshow';
 import { OnScreen } from '../on-screen';
@@ -27,7 +28,7 @@ export class LuxFrameNowPlayingTile extends SizedTile {
   protected render() {
     // Its own picture for no artwork, over the frame's.
     const own = pictureUrl(this.hass, this.config?.image, this);
-    if (this._theme.storybook) {
+    if (this._theme.drawn) {
       return html`<luxframe-now-playing drawn class="whole" .hass=${this.hass} .entity=${this.config?.entity} .size=${this.size} .image=${own}>
       </luxframe-now-playing>`;
     }
@@ -87,6 +88,7 @@ export class LuxFrameCameraTile extends SizedTile {
   });
   private _turn = new VideoTurn(this);
   private _story = new Story(this);
+  private _dots = new DotCard(this);
   /** It's to play live here, and Home Assistant could show it. */
   private _live = false;
 
@@ -130,6 +132,7 @@ export class LuxFrameCameraTile extends SizedTile {
 
   protected render() {
     const s = this._camera;
+    if (!s && this._dots.on) return this._dots.message(t('No camera'));
     if (!s) return this._story.on ? this._story.message(t('No camera')) : html`<div class="tile glass message muted">${t('No camera')}</div>`;
     const { name } = resolve(this.hass, s.entity_id);
     const still = s.state === 'unavailable' ? undefined : cameraStill(s, this._tick);
@@ -154,6 +157,15 @@ export class LuxFrameCameraTile extends SizedTile {
         <div class="plate">${playing ? html`<span class="dot"></span>` : nothing}${name}</div>
       </div>`;
     }
+    // In Nothing, a rounded one, with its name in dots and a red light while it's live.
+    if (this._dots.on) {
+      return this._dots.tile(
+        html`<div class="view">${view}</div><div class="nt-plate">${playing ? this._dots.lamp(true) : nothing}${this._dots.name(name, this._dots.size.w - (playing ? 92 : 62), 1, 0.9).words}</div>`,
+        label,
+        () => openDetail(this, s.entity_id),
+        'framed',
+      );
+    }
     return html`
       <div class="tile glass ${playing ? 'playing' : ''}" role="button" tabindex="0" aria-label=${label}
         @click=${() => openDetail(this, s.entity_id)}>
@@ -167,6 +179,7 @@ export class LuxFrameCameraTile extends SizedTile {
     tileBase,
     glass,
     storyStyles,
+    dotStyles,
     css`
       .tile {
         cursor: pointer;
@@ -233,15 +246,18 @@ export class LuxFramePhotoTile extends SizedTile {
   declare config?: PhotoTileConfig;
 
   private _story = new Story(this);
+  private _dots = new DotCard(this);
 
   protected render() {
     const story = this._story.on;
-    const photos = html`<luxframe-slideshow class=${story ? 'view' : 'tile'} .hass=${this.hass} .folder=${this.config?.folder}
+    const dots = this._dots.on;
+    const photos = html`<luxframe-slideshow class=${story || dots ? 'view' : 'tile'} .hass=${this.hass} .folder=${this.config?.folder}
       .album=${this.config?.album} .interval=${this.config?.interval ?? 30}></luxframe-slideshow>`;
+    if (dots) return this._dots.tile(photos, t('Photos'), undefined, 'framed still');
     return story ? html`<div class="story hung" style=${paletteStyle('plain')}>${photos}</div>` : photos;
   }
 
-  static styles = [tileBase, storyStyles];
+  static styles = [tileBase, storyStyles, dotStyles];
 }
 
 define('luxframe-now-playing-tile', LuxFrameNowPlayingTile);

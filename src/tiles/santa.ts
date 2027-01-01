@@ -21,7 +21,7 @@ export class LuxFrameSantaTile extends SizedTile {
 
   protected render() {
     return html`<div
-      class="tile ${this._theme.storybook ? 'square' : ''}"
+      class="tile ${this._theme.storybook ? 'square' : this._theme.nothing ? 'rounded' : ''}"
       role="button"
       tabindex="0"
       aria-label=${t('Santa')}
@@ -44,9 +44,13 @@ export class LuxFrameSantaTile extends SizedTile {
         outline: none;
       }
 
-      /* In Storybook, corners like the other cards'. */
+      /* In Storybook and Nothing, corners like the other cards'. */
       .square {
         border-radius: var(--lf-page-radius, var(--luxframe-radius, 6px));
+      }
+
+      .rounded {
+        border-radius: var(--lf-page-radius, var(--luxframe-radius, 28px));
       }
 
       .tile:focus-visible {

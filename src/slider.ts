@@ -177,6 +177,18 @@ export class LuxFrameSlider extends LitElement {
       transition: height var(--lf-fast) ease-out;
     }
 
+    /* A grip at its end, for a theme that colors one; still there with nothing filled. */
+    :host([filled]:not([vertical])) .fill::after {
+      content: '';
+      position: absolute;
+      top: 26%;
+      bottom: 26%;
+      left: max(6px, calc(100% - 11px));
+      width: 5px;
+      border-radius: 3px;
+      background: var(--slider-grip, none);
+    }
+
     /* Horizontal and filled: a wide pill filling from the left. */
     :host([filled]:not([vertical])) {
       height: 56px;

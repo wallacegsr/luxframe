@@ -1,6 +1,7 @@
 import { LitElement, css, html } from 'lit';
 import { define } from './define';
 import { t } from './i18n';
+import { DotCard, dotStyles } from './nothing/card';
 import { EMPTY, Story, storyStyles } from './story/card';
 import { glass, tileBase } from './theme';
 import type { HomeAssistant } from './types';
@@ -79,11 +80,20 @@ export const boneLineStyles = [
 /** A tile still loading: an icon's place and two lines of text, in the tile's glass, shimmering. */
 export class LuxFrameSkeleton extends LitElement {
   private _story = new Story(this);
+  private _dots = new DotCard(this);
 
   protected render() {
     if (this._story.on) {
       const lines = html`<div class="words"><div class="bone name"></div><div class="bone state"></div></div>`;
       return this._story.tile({ wall: 'plain', scene: () => EMPTY, tall: 100, key: ['loading'], page: lines }, t('Loading'));
+    }
+    if (this._dots.on) {
+      return this._dots.tile(
+        html`<div class="nt-main"><div class="nt-bone chip"></div><div class="words"><div class="nt-bone name"></div><div class="nt-bone state"></div></div></div>`,
+        t('Loading'),
+        undefined,
+        'still',
+      );
     }
     return html`<div class="tile glass" role="img" aria-label=${t('Loading')}>
       <div class="bone chip"></div>
@@ -99,6 +109,7 @@ export class LuxFrameSkeleton extends LitElement {
     glass,
     shimmer,
     storyStyles,
+    dotStyles,
     css`
       /* At least a tile's height, so it holds its place where nothing else
          sets its height, as in a room's list. */
@@ -115,6 +126,39 @@ export class LuxFrameSkeleton extends LitElement {
 
       .story {
         --lf-text: var(--ink);
+      }
+
+      /* Rows of dots still to be lit, brightening in turn. */
+      .nt-bone {
+        background: radial-gradient(circle, var(--faint) 2px, transparent 2.5px) 0 0 / 6px 6px;
+        animation: nt-breathe 1.6s ease-in-out infinite;
+        animation-play-state: var(--lf-play, running);
+      }
+
+      .nt-bone.chip {
+        border-radius: 50%;
+      }
+
+      .nt-bone.name {
+        height: 18px;
+        animation-delay: 0.2s;
+      }
+
+      .nt-bone.state {
+        height: 12px;
+        animation-delay: 0.4s;
+      }
+
+      @keyframes nt-breathe {
+        50% {
+          opacity: 0.35;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .nt-bone {
+          animation: none;
+        }
       }
 
       .chip {

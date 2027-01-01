@@ -12,6 +12,7 @@ import {
   openDetail,
   resolve,
   runScene,
+  shortUnit,
   stateLabel,
   tapAction,
   tapActs,
@@ -23,8 +24,10 @@ import { t } from './i18n';
 import { stateIcon } from './icon';
 import { icon as glyph } from './icons';
 import { LevelSetter } from './live';
+import { DotCard, dotStyles, type Front } from './nothing/card';
+import { bar, slats, steps } from './nothing/gauges';
 import { Pending } from './pending';
-import { pickPicture, pictureStyles, renderPictures } from './picture';
+import { pickPicture, pictureStyles, renderPictures, type Picked } from './picture';
 import { isLoading } from './skeleton';
 import { EMPTY, Story, storyStyles, wallOf } from './story/card';
 import { drawingNamed, inAnother } from './story/drawings';
@@ -36,6 +39,12 @@ import type { EntityRef, HassEntity, HomeAssistant, TileAction, TileSize } from 
 const PRESS_MS = 120;
 
 type Region = 'icon' | 'body';
+
+/** What lights a whole card up in Nothing while it's on. The rest are always something: someone's somewhere, a robot's on its dock. */
+const LIGHTS_UP = new Set(['light', 'switch', 'fan', 'input_boolean', 'automation', 'lock', 'binary_sensor', 'media_player', 'climate', 'humidifier', 'siren', 'valve', 'water_heater', 'remote', 'script', 'scene']);
+
+/** The fewest and the most steps a fan's bar is in, rather than one that fills. */
+const STEPS = [2, 10];
 
 /**
  * One entity as a glass tile: icon centered over the name and its area.
@@ -97,6 +106,7 @@ export class LuxFrameTile extends LitElement {
   });
   private _taps = new Taps();
   private _story = new Story(this);
+  private _dots = new DotCard(this);
   /** The level being dragged to, then held until the device reports it. */
   private _level = new LevelSetter(this, () => this.hass);
   /** On or off as just tapped, until the device says so. */
@@ -125,7 +135,7 @@ export class LuxFrameTile extends LitElement {
     if (e.button !== 0 || this._press?.dragging) return;
     if (!this._hold.down(e, this._own?.hold_action ? ACT_MS : undefined)) return this._cancel();
     this._taps.press();
-    const icon = this.renderRoot.querySelector('.icon, .work');
+    const icon = this.renderRoot.querySelector('.icon, .work, button.nt-badge');
     const tile = e.currentTarget as HTMLElement;
     this._pressed = true;
     this._press = {
@@ -254,6 +264,53 @@ export class LuxFrameTile extends LitElement {
     this._tap(region);
   }
 
+  /** In Nothing: a badge, its name in dots, and a bar or slats for what can be set; red for on. */
+  private _renderDots(stateObj: HassEntity | undefined, look: { name: string; face: unknown; words: string; status: string; level: number | null; active: boolean; spin: string; picked: Picked; does: string }) {
+    const { name, face, words, status, level, active, spin, picked, does } = look;
+    const { low, wide, roomy, w, h, pad } = this._dots.size;
+    const domain = stateObj ? domainOf(stateObj.entity_id) : '';
+    const a = stateObj?.attributes ?? {};
+    const acts = tapActs(stateObj);
+    const cutout = this._own?.image_fit === 'contain';
+    const pictured = !!picked.all.length;
+    const reading = !!stateObj && isReading(stateObj);
+    const lit = active && LIGHTS_UP.has(domain);
+
+    let side: unknown;
+    if (pictured) side = cutout && !low ? html`<div class="nt-cutout">${renderPictures(this.hass, this, picked, 'contain')}</div>` : undefined;
+    else if (domain === 'cover') side = slats(level ?? (active ? 100 : 0), a.device_class === 'curtain');
+    else if (level !== null) {
+      const count = domain === 'fan' && a.percentage_step ? Math.round(100 / a.percentage_step) : 0;
+      side = count >= STEPS[0] && count <= STEPS[1] ? steps(active ? level : 0, count, active) : bar(active ? level : 0, active);
+    }
+
+    // A unit in capitals says something else, so it's left to plain type.
+    const unit = reading ? shortUnit(a.unit_of_measurement) : '';
+    const apart = unit && unit !== '°' && unit !== '%' && status.endsWith(unit);
+    // A scene only says that it's one.
+    const large = reading || (!low && (wide || roomy) && !!stateObj && (active || !isMomentary(stateObj)));
+    const view: Front = {
+      badge: acts
+        ? html`<button class="nt-badge ${active ? 'on' : ''} ${spin ? 'spin' : ''}" style=${spin} aria-label=${does} aria-pressed=${isMomentary(stateObj) && !active ? nothing : active}
+            @keydown=${(e: KeyboardEvent) => this._key('icon', e)}>${face}</button>`
+        : html`<span class="nt-badge ${lit ? 'on' : ''}">${face}</span>`,
+      corner: acts && !side ? this._dots.lamp(active) : undefined,
+      name,
+      big: large ? (apart ? status.slice(0, -unit.length).trim() : status) : undefined,
+      unit: apart ? unit : undefined,
+      state: large ? words : status,
+      place: large || words === status ? undefined : words,
+      side,
+      sideWide: pictured ? Math.round(Math.min(w * 0.44, h - pad * 2)) : undefined,
+      pictures: pictured && !cutout ? renderPictures(this.hass, this, picked, 'cover') : undefined,
+    };
+    return {
+      cls: `nt ${pictured && !cutout ? 'pictured' : lit && !side ? 'red' : ''}`,
+      style: this._dots.style,
+      body: this._dots.front(view),
+    };
+  }
+
   protected render() {
     if (!this.entity) return nothing;
     // Before Home Assistant's states arrive, its shape rather than "Not found".
@@ -297,6 +354,7 @@ export class LuxFrameTile extends LitElement {
     const cutout = !!picked.all.length && fit === 'contain';
     const does = momentary ? t('Run {name}', { name }) : t('Toggle {name}', { name });
 
+    let drawnAs: { cls: string; style: string; body: unknown } | undefined;
     if (this._story.on) {
       const room = wallOf(this.hass, stateObj?.entity_id);
       const likely = thingFor(stateObj, name, room);
@@ -305,7 +363,7 @@ export class LuxFrameTile extends LitElement {
       const now = thingNow(stateObj, active, active || dragging ? level : null);
       const reading = !!stateObj && isReading(stateObj);
       const words = this.subtitle === 'state' ? '' : (area ?? '');
-      const card = this._story.card({
+      drawnAs = this._story.card({
         wall,
         mode: stateObj && modeOf(stateObj),
         ...(cutout ? { scene: () => EMPTY, tall: 100, now, key: ['cutout'], page: renderPictures(this.hass, this, picked, 'contain') } : drawn(kind, kind === likely ? now : inAnother(now))),
@@ -322,10 +380,15 @@ export class LuxFrameTile extends LitElement {
             </button>`
           : undefined,
       });
+    } else if (this._dots.on) {
+      const words = this.subtitle === 'state' ? '' : (area ?? '');
+      drawnAs = this._renderDots(stateObj, { name, face: iconTemplate, words, status: big, level, active, spin, picked, does });
+    }
+    if (drawnAs) {
       return html`
         <div
-          class="${card.cls} ${this._pressed || this._flash ? 'pressed' : ''} ${dragging ? 'dragging' : ''} ${stateObj ? '' : 'missing'}"
-          style="${card.style}; touch-action: ${levelOf(stateObj) === null ? 'pan-x pan-y' : 'pan-x'}"
+          class="${drawnAs.cls} ${this._pressed || this._flash ? 'pressed' : ''} ${dragging ? 'dragging' : ''} ${stateObj ? '' : 'missing'}"
+          style="${drawnAs.style}; touch-action: ${levelOf(stateObj) === null ? 'pan-x pan-y' : 'pan-x'}"
           role="group"
           tabindex="0"
           aria-label="${name}, ${status}"
@@ -337,7 +400,7 @@ export class LuxFrameTile extends LitElement {
           @contextmenu=${(e: Event) => e.preventDefault()}
           @keydown=${(e: KeyboardEvent) => e.target === e.currentTarget && this._key('body', e)}
         >
-          ${card.body}
+          ${drawnAs.body}
         </div>
       `;
     }
@@ -393,14 +456,31 @@ export class LuxFrameTile extends LitElement {
     glass,
     pictureStyles,
     storyStyles,
+    dotStyles,
     css`
       .story {
         min-height: 120px;
         transition: transform var(--lf-fast);
       }
 
-      .story.pressed {
+      .nt {
+        transition:
+          transform var(--lf-fast),
+          background-color var(--lf-move),
+          color var(--lf-move);
+      }
+
+      .story.pressed,
+      .nt.pressed {
         transform: scale(0.98);
+      }
+
+      .nt-cutout {
+        position: relative;
+      }
+
+      .nt.missing {
+        opacity: 0.5;
       }
 
       .tile {

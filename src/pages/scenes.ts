@@ -30,7 +30,7 @@ export class LuxFrameScenes extends LitElement {
     if (!this.config) return nothing;
     return html`
       ${titleBar(this)}
-      <div class="grid ${this._theme.storybook ? 'drawn' : ''}">
+      <div class="grid ${this._theme.drawn ? 'drawn' : ''}">
         ${(this.config.scenes ?? []).map(
           (scene, i) => html`<div class="cell" style="--i: ${i}">
             <luxframe-tile .hass=${this.hass} .entity=${scene} subtitle="state"></luxframe-tile>

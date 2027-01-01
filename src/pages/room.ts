@@ -54,7 +54,7 @@ export class LuxFrameRoom extends LitElement {
     const banner = this._banner(this.config);
     return html`
       ${titleBar(this, banner?.all.length ? renderPictures(this.hass, this, banner) : undefined)}
-      <div class="grid ${this._theme.storybook ? 'drawn' : ''}">
+      <div class="grid ${this._theme.drawn ? 'drawn' : ''}">
         ${(this.config.entities ?? []).map(
           (entity, i) => html`<div class="cell" style="--i: ${i}">
             <luxframe-tile .hass=${this.hass} .entity=${entity} subtitle="state"></luxframe-tile>

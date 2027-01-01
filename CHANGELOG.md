@@ -6,6 +6,22 @@ All notable changes to LuxFrame are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- A fourth theme, **Nothing**, under Customize → Look → Theme or `card_theme:
+  nothing`: near-black or off-white cards with names and figures in dot-matrix
+  type, and red for whatever is on. Every tile has a layout of its own for it:
+  - Lights have a bar to drag, fans a bar in steps, and blinds and curtains slats
+    that open as far as they are.
+  - The thermostat is a dial of ticks, timers and laundry are rings of dots, and
+    a sensor's past is a grid of them.
+  - The weather tile shows the hours and days ahead from medium up, and the alarm
+    can be armed and disarmed from a large tile.
+  - It follows the light or dark setting, and leaves pop-ups, badges and the quick
+    panel in glass, as Storybook does.
+  - The look and most of the letters come from
+    [nothing-card](https://github.com/messtt/nothing-card) by messtt.
+
 ## [0.37.0] - 2027-01-01
 
 ### Added

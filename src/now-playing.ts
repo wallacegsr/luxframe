@@ -7,6 +7,10 @@ import { icon, type IconName } from './icons';
 import './cassette';
 import { deckStyles, deckStatus } from './cassette';
 import { MEDIA, formatTime, mediaPosition, pickPlayer, supports } from './media';
+import { DotCard, dotStyles } from './nothing/card';
+import { pictogram } from './nothing/dots';
+import { cells } from './nothing/gauges';
+import type { DotGlyph } from './nothing/glyphs';
 import { OnScreen } from './on-screen';
 import { Pending, near } from './pending';
 import { Story, storyStyles, wallOf, work } from './story/card';
@@ -41,13 +45,14 @@ export class LuxFrameNowPlaying extends LitElement {
   declare entity?: string;
   declare size: TileSize;
   declare look?: MediaStyle;
-  /** A tile of its own, which Storybook draws a record player for. */
+  /** A tile of its own, which Storybook draws a record player for, and Nothing lays out. */
   declare drawn: boolean;
   /** The tile's own picture for when there's no artwork. */
   declare image?: string;
 
   private _volume = new Pending<number>(this);
   private _story = new Story(this);
+  private _dots = new DotCard(this);
   private _timer?: number;
   private _screen = new OnScreen(this, (shown) => shown && this._tickTape());
 
@@ -59,12 +64,12 @@ export class LuxFrameNowPlaying extends LitElement {
 
   connectedCallback(): void {
     super.connectedCallback();
-    // The tape's clock and reels move on by themselves while it plays.
+    // The tape's clock and reels move on by themselves while it plays, and so does how far along it is in dots.
     this._timer = window.setInterval(() => this._tickTape(), 1000);
   }
 
   private _tickTape(): void {
-    if (!this._screen.shown || !this._cassette) return;
+    if (!this._screen.shown || !(this._cassette || (this.drawn && this._dots.on && this.size !== 's'))) return;
     if (pickPlayer(this.hass, this.entity)?.state === 'playing') this.requestUpdate();
   }
 
@@ -96,6 +101,8 @@ export class LuxFrameNowPlaying extends LitElement {
   protected render() {
     const player = pickPlayer(this.hass, this.entity);
     const story = this.drawn && this._story.on;
+    const dots = this.drawn && this._dots.on;
+    if (!player && dots) return this._dots.message(t('No speakers'));
     if (!player) return story ? this._story.message(t('No speakers')) : html`<div class="empty muted">${t('No speakers')}</div>`;
 
     const a = player.attributes;
@@ -154,6 +161,66 @@ export class LuxFrameNowPlaying extends LitElement {
         },
         `${name}: ${title}`,
         () => openDetail(this, id),
+      );
+    }
+
+    if (dots) {
+      const { w, h, dense, low, wide, roomy, badge, small, pad } = this._dots.size;
+      const shown = art ?? this.image ?? this._fallback;
+      const picture = (size: number) => html`<span class="nt-art" style="width: ${size}px; height: ${size}px; border-radius: ${Math.round(Math.min(20, size * 0.24))}px; ${shown
+        ? `background-image: ${cssUrl(shown)}`
+        : ''}">${shown ? nothing : pictogram('note', size * 0.36, dense)}</span>`;
+      const press = (glyph: DotGlyph, label: string, service: string, usable: boolean, cls = '', size?: number) =>
+        this._dots.key(glyph, label, () => this._call(id, service), { cls, size, disabled: off || !usable });
+      const toggle = (size?: number) => press(playing ? 'pause' : 'play', playing ? t('Pause') : t('Play'), 'media_play_pause', canPlayPause, active ? 'on' : '', size);
+      const open = () => openDetail(this, id);
+      const label = `${name}: ${title}`;
+      if (this.size === 's' || low) {
+        const key = Math.max(44, badge);
+        return this._dots.tile(
+          this._dots.front({
+            badge: picture(low ? badge : Math.max(key, Math.min(h * 0.34, w * 0.34))),
+            corner: toggle(key),
+            topHigh: Math.max(key, Math.min(h * 0.34, w * 0.34)),
+            name: title,
+            state: (active && a.media_artist) || name,
+          }),
+          label,
+          open,
+          'deep',
+        );
+      }
+      const duration = typeof a.media_duration === 'number' && a.media_duration > 0 ? a.media_duration : undefined;
+      const position = active ? mediaPosition(player) : undefined;
+      const along = duration && position !== undefined ? cells(position / duration, 30, 'along') : nothing;
+      // As wide as there is for the three of them beside the artwork.
+      const beside = w > h * 1.15;
+      const share = roomy && w < 400 ? 0.4 : 0.5;
+      const keys = Math.min(this._dots.size.key, roomy ? (beside ? ((w - pad * 2) * (1 - share) - pad - 16) / 3 : 52) : Infinity);
+      const words = this._dots.name(title, w - pad * 2, 2).high + 7 + small * 2.7;
+      return this._dots.tile(
+        this._dots.dialed(
+          picture,
+          {
+            name: title,
+            state: artist || name,
+            place: artist ? name : undefined,
+            split: true,
+            works: html`${press('previous', t('Previous'), 'media_previous_track', active && supports(player, MEDIA.PREVIOUS), '', keys)}${toggle(keys)}${press(
+              'next',
+              t('Next'),
+              'media_next_track',
+              active && supports(player, MEDIA.NEXT),
+              '',
+              keys,
+            )}${wide && !roomy ? html`<div class="nt-along">${along}</div>` : nothing}`,
+            under: roomy ? html`${along}<div class="nt-volume">${pictogram('volume', 21, dense)}${volumeSlider}</div>` : undefined,
+          },
+          { share, under: words + 10 + keys + 18 + 44 + (along === nothing ? 0 : 24) },
+        ),
+        label,
+        open,
+        'deep',
       );
     }
 
@@ -241,7 +308,42 @@ export class LuxFrameNowPlaying extends LitElement {
     controls,
     deckStyles,
     storyStyles,
+    dotStyles,
     css`
+    .nt-art {
+      flex: none;
+      display: grid;
+      place-items: center;
+      box-sizing: border-box;
+      color: var(--dim);
+      background: var(--plate) center / cover no-repeat;
+    }
+
+    .nt .cells.along {
+      height: 6px;
+    }
+
+    .nt-along {
+      flex: 1;
+      min-width: 0;
+      padding-left: 10px;
+    }
+
+    .nt-rest .nt-works:has(.nt-along) {
+      align-self: stretch;
+    }
+
+    .nt-volume {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      color: var(--dim);
+    }
+
+    .nt-main > .nt-words .nt-says {
+      font-size: max(14px, var(--small));
+    }
+
     :host {
       display: flex;
       flex-direction: column;

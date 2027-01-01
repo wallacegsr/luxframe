@@ -18,6 +18,11 @@ function commit(): string {
   }
 }
 
+// Nothing's letters and pictograms are someone else's, whose license goes wherever they do; a minifier takes comments out.
+const nothingCard = readFileSync(new URL('./src/nothing/font.ts', import.meta.url), 'utf8')
+  .split('\n\n')[0]
+  .replace(/^\/\/ ?/gm, '');
+
 export default defineConfig({
   plugins: [compact(), languages(), santaArt()],
   define: {
@@ -35,7 +40,7 @@ export default defineConfig({
     outDir: 'dist',
     target: 'es2021',
     // A library build is left spaced out unless asked, for whatever bundles it next. Nothing does.
-    rolldownOptions: { output: { minify: true } },
+    rolldownOptions: { output: { minify: true, postBanner: (chunk) => (chunk.isEntry ? `/*!\n${nothingCard}\n*/` : '') } },
   },
   test: {
     include: ['test/**/*.test.ts'],

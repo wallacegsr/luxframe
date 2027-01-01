@@ -442,7 +442,7 @@ export const pageStyles = css`
     gap: var(--lf-gap);
   }
 
-  /* Tiles Storybook draws in, with room for it: two across on a phone, four on a tablet. */
+  /* Tiles Storybook draws and Nothing lays out, with room for it: two across on a phone, four on a tablet. */
   .grid.drawn {
     grid-template-columns: repeat(auto-fill, minmax(max(150px, 22%), 1fr));
     grid-auto-rows: clamp(150px, 17vw, 210px);

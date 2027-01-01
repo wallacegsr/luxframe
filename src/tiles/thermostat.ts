@@ -5,6 +5,10 @@ import { define } from '../define';
 import { openDetail, resolve, stateLabel } from '../entity';
 import { t } from '../i18n';
 import { icon } from '../icons';
+import { DotCard, dotStyles } from '../nothing/card';
+import { figure, pictogram } from '../nothing/dots';
+import { dial, scale } from '../nothing/gauges';
+import type { DotGlyph } from '../nothing/glyphs';
 import { Pending } from '../pending';
 import { Story, storyStyles, wallOf, work } from '../story/card';
 import { drawn, ownWall, thingNow } from '../story/things';
@@ -17,6 +21,9 @@ export const chevron = (up: boolean, size = 26) => svg`
       stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
   </svg>
 `;
+
+/** Each mode in dots. */
+const MODE_GLYPHS: Record<string, DotGlyph> = { off: 'power', heat: 'flame', cool: 'flake', heat_cool: 'range', auto: 'auto', dry: 'drop', fan_only: 'fan' };
 
 /**
  * A climate entity, always glass: its target large with ▼/▲, what it's doing
@@ -43,6 +50,7 @@ export class LuxFrameThermostatTile extends LitElement {
 
   private _mode = new Pending<string>(this);
   private _story = new Story(this);
+  private _dots = new DotCard(this);
 
   constructor() {
     super();
@@ -91,6 +99,7 @@ export class LuxFrameThermostatTile extends LitElement {
     const stateObj = this._stateObj;
     if (!stateObj) {
       if (this._story.on) return this._story.message(t('No thermostat'));
+      if (this._dots.on) return this._dots.message(t('No thermostat'));
       return html`<div class="tile glass empty muted">${t('No thermostat')}</div>`;
     }
 
@@ -154,6 +163,55 @@ export class LuxFrameThermostatTile extends LitElement {
       );
     }
 
+    if (this._dots.on) {
+      const { w, h, roomy, wide, low, dense } = this._dots.size;
+      const shown = /\d/.test(big) ? `${big}°` : big;
+      // Its scale runs from as low as it can be set to as high.
+      const [least, most] = [Number(a.min_temp ?? 7), Number(a.max_temp ?? 35)];
+      const along = (n: number) => Math.max(0, Math.min(1, (n - least) / (most - least || 1)));
+      const set: [number, number] | undefined =
+        mode === 'off' || unavailable ? undefined : target !== undefined ? [0, along(target)] : range ? [along(a.target_temp_low), along(a.target_temp_high)] : undefined;
+      const now = current === undefined ? undefined : along(current);
+      const key = (up: boolean) => this._dots.key(up ? 'plus' : 'minus', up ? t('Raise') : t('Lower'), (e) => this._step(up ? 1 : -1, e), { disabled: unavailable });
+      const keys = target === undefined ? undefined : html`${key(false)}${key(true)}`;
+      const heats = a.hvac_action === 'heating' || a.hvac_action === 'preheating' || (!a.hvac_action && mode === 'heat');
+      const cools = a.hvac_action === 'cooling' || (!a.hvac_action && mode === 'cool');
+      // On a card higher than it's wide, in the opening at the bottom of the dial.
+      const inDial = roomy && w <= h * 1.15;
+      const face = (size: number) => html`${dial(set, now, size > 220 ? 61 : 41)}
+        <div class="within">
+          ${size > 220 ? html`<span class="doing">${MODE_GLYPHS[mode] ? pictogram(MODE_GLYPHS[mode], 14, dense) : nothing}${status}</span>` : nothing}
+          ${figure(shown, size * 0.62, size * 0.24, dense)}
+          ${size > 220 && current !== undefined ? html`<span class="nt-says">${formatTemp(current)}°</span>` : nothing}
+        </div>
+        ${inDial && keys ? html`<div class="nt-opening">${keys}</div>` : nothing}`;
+      const choices =
+        roomy && modes.length > 1 && !unavailable
+          ? html`<div class="pills ${w > h * 1.15 ? 'wrap' : ''}" role="group" aria-label=${t('Mode')}>${modes.map((m) =>
+              this._dots.key(MODE_GLYPHS[m] ?? { face: hvacLabel(m).charAt(0) }, hvacLabel(m), (e) => this._setMode(m, e), { on: m === mode, cls: 'slim' }),
+            )}</div>`
+          : undefined;
+      return this._dots.tile(
+        html`<div class="nt-climate" style="--mode: ${heats ? 'var(--red)' : cools ? '#4da3ff' : 'var(--fg)'}">${
+          (roomy || wide) && !low
+            ? this._dots.dialed(face, { name, state: roomy ? area : status, place: roomy ? undefined : sub, works: inDial ? undefined : keys, keys: keys && !inDial ? 2 : 0, under: choices, split: (roomy && !inDial) || undefined }, { share: 0.56, under: inDial ? 52 + (choices ? 54 : 0) : undefined })
+            : this._dots.front({
+                name,
+                big: shown,
+                gauge: (w) => scale(set, now, Math.floor(w / 8)),
+                state: status,
+                side: keys && !low ? html`<div class="nt-updown">${keys}</div>` : undefined,
+                sideWide: this._dots.size.key,
+                works: low ? keys : undefined,
+                keys: low && keys ? 2 : 0,
+              })
+        }</div>`,
+        `${t('{name}, set to {temp}. Open details', { name, temp: big })}. ${status}`,
+        () => this._detail(),
+        'deep',
+      );
+    }
+
     return html`
       <div class="tile glass ${color ? 'tinted' : ''}" style=${color ? `--mode: ${color}` : ''}>
         <div class="status">${status}</div>
@@ -191,12 +249,49 @@ export class LuxFrameThermostatTile extends LitElement {
     tileBase,
     glass,
     storyStyles,
+    dotStyles,
     css`
       .tile {
         display: flex;
         flex-direction: column;
         padding: 12px 14px 14px;
         user-select: none;
+      }
+
+      .nt-climate {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        gap: var(--pad);
+      }
+
+      .nt-opening {
+        --key: 52px;
+        position: absolute;
+        inset: auto 0 -6px;
+        display: flex;
+        justify-content: center;
+        gap: 10px;
+      }
+
+      .nt-updown {
+        display: flex;
+        flex-direction: column-reverse;
+        justify-content: space-between;
+      }
+
+      .nt .doing {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        max-width: 64%;
+        padding: 7px 12px;
+        border-radius: 999px;
+        font-size: 13px;
+        font-weight: 600;
+        line-height: 1.2;
+        color: var(--mode);
+        background: var(--plate);
       }
 
       .empty {

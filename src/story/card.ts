@@ -1,11 +1,10 @@
-import { css, html, nothing, type ReactiveController, type ReactiveControllerHost } from 'lit';
+import { css, html, nothing, type ReactiveControllerHost } from 'lit';
 import { guard } from 'lit/directives/guard.js';
-import { CardThemeWatch } from '../card-theme';
 import { areaName } from '../entity';
 import type { RoomNow } from '../rooms/devices';
 import { guessRoom } from '../rooms/kinds';
+import { ThemedCard } from '../themed';
 import type { HomeAssistant, RoomKind } from '../types';
-import { zoomOf } from '../zoom';
 import { objectStyles } from './objects-styles';
 import { isSky, paletteStyle, sceneStyles, type Wall } from './palette';
 import { drawScene, floorFor, stageOf, wallFor, type Corner, type Scene } from './stage';
@@ -13,16 +12,6 @@ import { drawScene, floorFor, stageOf, wallFor, type Corner, type Scene } from '
 // A tile as Storybook draws it: its name on the wall, its drawing, and on the
 // floor how it is and its buttons. Each tile says what's in it; how large
 // everything is, and where, is worked out here.
-
-/** Where tiles keep LuxFrame's glass, whatever the theme. */
-const POPUPS = new Set(['luxframe-detail', 'luxframe-popover', 'luxframe-quick-panel']);
-
-function inPopup(host: Element): boolean {
-  for (let at: Node | null = host; at; at = at.parentNode ?? (at as ShadowRoot).host ?? null) {
-    if (POPUPS.has((at as Element).localName)) return true;
-  }
-  return false;
-}
 
 /** The wall of the room a device is in, if there's one for it. */
 export function wallOf(hass: HomeAssistant | undefined, entityId: string | undefined): RoomKind | undefined {
@@ -68,58 +57,9 @@ export interface StoryView {
 
 const between = (least: number, n: number, most: number): number => Math.round(Math.min(most, Math.max(least, n)));
 
-export class Story implements ReactiveController {
-  /** How large the card is, in pixels, and how many of the screen's own there are to each, once that's known. */
-  box?: [width: number, height: number, dense: number];
-
-  private _theme: CardThemeWatch;
-  private _sizer?: ResizeObserver;
-  private _popup = false;
-
-  constructor(
-    private readonly _host: ReactiveControllerHost & HTMLElement,
-    /** Measured in every theme, not just this one. */
-    private readonly _always = false,
-  ) {
-    this._theme = new CardThemeWatch(_host);
-    _host.addController(this);
-  }
-
-  /** Whether to draw the tile this way. */
-  get on(): boolean {
-    return this._theme.storybook && !this._popup;
-  }
-
-  hostConnected(): void {
-    this._popup = inPopup(this._host);
-  }
-
-  hostUpdate(): void {
-    if (this._sizer || !(this.on || this._always) || !this._host.isConnected || typeof ResizeObserver === 'undefined') return;
-    this._sizer = new ResizeObserver(([entry]) => this._measure(entry));
-    try {
-      // To the screen's own pixels, for edges as sharp as it can draw them.
-      this._sizer.observe(this._host, { box: 'device-pixel-content-box' });
-    } catch {
-      this._sizer.observe(this._host);
-    }
-  }
-
-  hostDisconnected(): void {
-    this._sizer?.disconnect();
-    this._sizer = undefined;
-  }
-
-  private _measure(entry: ResizeObserverEntry): void {
-    const dense = window.devicePixelRatio * zoomOf(this._host) || 1;
-    const { width, height } = entry.contentRect;
-    const exact = entry.devicePixelContentBoxSize?.[0];
-    // What the browser says it covers, unless it can't, or counts something else; then to the nearest.
-    const whole = (size: number, pixels = 0) => (Math.abs(pixels - size * dense) < 1 ? pixels : Math.round(size * dense)) / dense;
-    const box: [number, number, number] = [whole(width, exact?.inlineSize), whole(height, exact?.blockSize), dense];
-    if (!box[0] || !box[1] || box.every((n, i) => n === this.box?.[i])) return;
-    this.box = box;
-    this._host.requestUpdate();
+export class Story extends ThemedCard {
+  constructor(host: ReactiveControllerHost & HTMLElement, always = false) {
+    super(host, 'storybook', always);
   }
 
   /** The whole tile, a tap anywhere on it that isn't on something of its own doing `open`. */

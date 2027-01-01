@@ -15,6 +15,8 @@ import { openView } from '../entity';
 import { locale, t } from '../i18n';
 import { icon } from '../icons';
 import { boneLineStyles, boneLines } from '../skeleton';
+import { DotCard, dotStyles } from '../nothing/card';
+import { figure } from '../nothing/dots';
 import { Story, storyStyles } from '../story/card';
 import { bare, tearOff } from '../story/objects';
 import { glass, tileBase } from '../theme';
@@ -45,6 +47,7 @@ export class LuxFrameCalendarTile extends LitElement {
   private _poll = new Poller(this, () => this._load(), REFRESH_MS);
   private _loadedFor = '';
   private _story = new Story(this);
+  private _dots = new DotCard(this);
 
   constructor() {
     super();
@@ -111,9 +114,43 @@ export class LuxFrameCalendarTile extends LitElement {
     );
   }
 
-  private _renderUpcoming() {
+  /** In Nothing: today's date in dots, and what's next in plain type. */
+  private _renderDots(open: () => void) {
+    const { w, h, pad, dense, low, roomy } = this._dots.size;
+    const now = new Date();
+    const events = this._events ?? [];
+    const [next] = events;
+    const say = (options: Intl.DateTimeFormatOptions) => now.toLocaleDateString(locale(this.hass), options);
+    const label = [t('Calendar'), next ? `${next.summary}, ${this._when(next)}` : this._events ? t('Nothing coming up') : ''].filter(Boolean).join(', ');
+    const [across, down] = [w - pad * 2, h - pad * 2];
+    const day = String(now.getDate());
+    const date = (high: number, room: number, long: boolean) => html`<div class="nt-date">
+      ${figure(day, room * 0.45, high, dense, { cls: 'today' })}
+      <div class="nt-words">${this._dots.name(say({ weekday: long ? 'long' : 'short' }), room * 0.55 - 14).words}${this._dots.name(say({ month: long ? 'long' : 'short' }), room * 0.55 - 14).words}</div>
+    </div>`;
+    const first = next
+      ? html`<div class="nt-next"><b>${next.summary}</b><span class="nt-says">${this._when(next)}</span></div>`
+      : html`<div class="nt-next"><span class="nt-says">${this._events ? t('Nothing coming up') : ''}</span></div>`;
+    const beside = this.size === 'w' && !low;
+    const head = roomy ? 63 : Math.min(beside ? 63 : 49, (down - 50) * 0.55);
+    // As many as there's the height for.
+    const list = (high: number) => this._renderUpcoming(Math.max(1, Math.min(7, Math.floor((high + 12) / 54))));
+    const body = low
+      ? html`<div class="nt-main low">${figure(day, 90, Math.min(42, down), dense, { cls: 'today' })}${first}</div>`
+      : this._month
+        ? html`<div class="nt-main">${date(Math.min(49, h * 0.12), across, true)}${this._renderMonth()}</div>`
+        : roomy
+          ? html`<div class="nt-main nt-agenda">${date(head, across, true)}${list(down - head - 30)}</div>`
+          : beside
+            ? html`<div class="nt-main">${date(head, across * 0.42, true)}<span class="nt-says">${next ? t('Up next') : ''}</span></div>
+                <div class="nt-side nt-agenda" style="width: ${Math.round(across * 0.52)}px">${list(down)}</div>`
+            : html`<div class="nt-main">${date(head, across, false)}${first}</div>`;
+    return this._dots.tile(body, label, open);
+  }
+
+  private _renderUpcoming(count = SHOWN[this.size] ?? 1) {
     const calendars = this._calendars;
-    const events = (this._events ?? []).slice(0, SHOWN[this.size] ?? 1);
+    const events = (this._events ?? []).slice(0, count);
     if (!this._events) return boneLines(SHOWN[this.size] === 1 ? 2 : 4);
     if (!events.length) {
       return html`<div class="quiet">
@@ -122,7 +159,7 @@ export class LuxFrameCalendarTile extends LitElement {
       </div>`;
     }
     return html`
-      ${this.size === 'm' || this.size === 'l' ? html`<div class=${this._story.on ? 'binding' : 'head muted'}>${t('Up next')}</div>` : nothing}
+      ${(this.size === 'm' || this.size === 'l') && !this._dots.on ? html`<div class=${this._story.on ? 'binding' : 'head muted'}>${t('Up next')}</div>` : nothing}
       <ul>
         ${events.map(
           (e) => html`<li>
@@ -160,7 +197,7 @@ export class LuxFrameCalendarTile extends LitElement {
       }),
     );
     return html`
-      <div class=${this._story.on ? 'binding' : 'head'}>${now.toLocaleDateString(locale(this.hass), { month: 'long', year: 'numeric' })}</div>
+      ${this._dots.on ? nothing : html`<div class=${this._story.on ? 'binding' : 'head'}>${now.toLocaleDateString(locale(this.hass), { month: 'long', year: 'numeric' })}</div>`}
       <div class="month" role="grid">
         ${names.map((n) => html`<span class="muted wd">${n}</span>`)}
         ${Array.from({ length: offset }, () => html`<span></span>`)}
@@ -176,10 +213,12 @@ export class LuxFrameCalendarTile extends LitElement {
 
   protected render() {
     if (!this._calendars.length) {
+      if (this._dots.on) return this._dots.message(t('No calendar'));
       return this._story.on ? this._story.message(t('No calendar')) : html`<div class="tile glass quiet muted">${t('No calendar')}</div>`;
     }
     const open = () => void (goTo(this, { type: 'calendar' }) || openView(this, { title: t('Calendar'), tile: this.config ?? { type: 'calendar' } }));
     if (this._story.on) return this._renderStory(open);
+    if (this._dots.on) return this._renderDots(open);
     return html`
       <div class="tile glass ${this._month ? 'is-month' : ''}" role="button" tabindex="0" @click=${open}>
         ${this._month ? this._renderMonth() : this._renderUpcoming()}
@@ -192,7 +231,78 @@ export class LuxFrameCalendarTile extends LitElement {
     glass,
     storyStyles,
     boneLineStyles,
+    dotStyles,
     css`
+      .nt {
+        --lf-accent: var(--red);
+        --lf-surface-active: var(--red);
+        --lf-text-active: #fff;
+      }
+
+      .nt-date {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+
+      .nt-date .today path {
+        stroke: var(--red);
+      }
+
+      .nt-main.low > .nt-next {
+        flex: 1;
+      }
+
+      .nt-next {
+        min-width: 0;
+        flex: 0 1 auto;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+
+      .nt-next b {
+        font-size: 16px;
+        font-weight: 600;
+        line-height: 1.25;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .nt-main.nt-agenda {
+        justify-content: flex-start;
+        gap: 20px;
+      }
+
+      .nt .nt-agenda ul,
+      :host([size='w']) .nt .nt-agenda ul {
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      .nt-side.nt-agenda {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+      }
+
+      .nt-side.nt-agenda > ul {
+        width: 100%;
+        height: auto;
+      }
+
+      .nt .when {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .nt .quiet {
+        align-items: flex-start;
+        text-align: left;
+      }
+
       .tile {
         display: flex;
         flex-direction: column;

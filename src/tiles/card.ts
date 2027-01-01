@@ -2,6 +2,7 @@ import { LitElement, css, html, nothing, type PropertyValues } from 'lit';
 import { define } from '../define';
 import { t } from '../i18n';
 import '../skeleton';
+import { DotCard, dotStyles } from '../nothing/card';
 import { Story, storyStyles } from '../story/card';
 import { paletteStyle } from '../story/palette';
 import { glass, tileBase } from '../theme';
@@ -105,6 +106,7 @@ export class LuxFrameCardTile extends LitElement {
   /** The card config the current element was built from, as JSON. */
   private _built?: string;
   private _story = new Story(this);
+  private _dots = new DotCard(this);
 
   /** Watches the tile and the card, to keep a scaled card fitted. */
   private _observer?: ResizeObserver;
@@ -294,9 +296,10 @@ export class LuxFrameCardTile extends LitElement {
 
   protected render() {
     if (!this.config) return nothing;
-    // On glass, or in Storybook on paper.
+    // On glass, or in Storybook on paper, or in Nothing on a card of its own.
     const story = this._story.on;
-    const under = story ? 'story flat' : 'glass';
+    const dots = this._dots.on;
+    const under = story ? 'story flat' : dots ? 'nt flat' : 'glass';
     const colors = story ? paletteStyle('plain') : nothing;
     if (this._problem) return html`<div class="tile ${under} empty muted" style=${colors}>${this._problem}</div>`;
     // While Home Assistant builds the card, or loads a custom card's code.
@@ -305,7 +308,7 @@ export class LuxFrameCardTile extends LitElement {
     // A card in its own look draws its shadows and glows past the tile, as
     // on a dashboard. Scrolling and cover's trimming still need the edge.
     const free = !glassy && this._fit !== 'scroll' && this._fit !== 'cover';
-    return html`<div class="tile ${glassy ? `${under} themed` : story ? 'square' : ''} ${free ? 'free' : ''}" style=${glassy ? colors : nothing}>
+    return html`<div class="tile ${glassy ? `${under} themed` : story ? 'square' : dots ? 'rounded' : ''} ${free ? 'free' : ''}" style=${glassy ? colors : nothing}>
       <div class="card ${this._scaled ? 'scaled' : this._fit === 'stretch' ? 'held' : 'scrolls'}">${this._element ?? nothing}</div>
     </div>`;
   }
@@ -314,6 +317,7 @@ export class LuxFrameCardTile extends LitElement {
     tileBase,
     glass,
     storyStyles,
+    dotStyles,
     haThemed,
     css`
       .empty {
@@ -376,6 +380,15 @@ export class LuxFrameCardTile extends LitElement {
 
       .tile.square {
         --lf-radius: var(--lf-page-radius, var(--luxframe-radius, 6px));
+      }
+
+      .tile.rounded {
+        --lf-radius: var(--lf-page-radius, var(--luxframe-radius, 28px));
+      }
+
+      .tile.nt.empty {
+        display: grid;
+        padding: 12px;
       }
 
       .tile.free,

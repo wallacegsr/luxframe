@@ -306,7 +306,7 @@ describe('a finished load', () => {
   });
 });
 
-describe.each(['storybook', 'luxframe'] as const)('the tile in %s', (theme) => {
+describe.each(['storybook', 'nothing', 'luxframe'] as const)('the tile in %s', (theme) => {
   beforeEach(() => useCardTheme(theme));
   afterEach(() => useCardTheme('luxframe'));
 
