@@ -202,6 +202,52 @@ const initial: HassEntity[] = [
   ),
 ];
 
+/** The rest of the house, for its rooms: a light and a temperature in each, and what the drawn ones have. */
+const temperature = (room: string, name: string, state: string) =>
+  entity(`sensor.${room}_temperature`, state, {
+    friendly_name: `${name} Temperature`,
+    unit_of_measurement: '°C',
+    device_class: 'temperature',
+    state_class: 'measurement',
+  });
+const ROOMS: Record<string, HassEntity[]> = {
+  living_room: [entity('media_player.living_room_tv', 'off', { friendly_name: 'Living Room TV', device_class: 'tv', supported_features: 1 | 4 | 8 | 128 | 256 | 16384 })],
+  kitchen: [temperature('kitchen', 'Kitchen', '22.1')],
+  guest_room: [
+    entity('light.guest_lamp', 'off', { friendly_name: 'Guest Room Lamp', ...DIMMABLE }),
+    entity('fan.guest', 'off', { friendly_name: 'Guest Room Fan', percentage: 0, percentage_step: 25 }),
+    entity('binary_sensor.guest_bed', 'off', { friendly_name: 'Guest Room Bed', device_class: 'occupancy' }),
+    entity('cover.guest_curtains', 'open', { friendly_name: 'Guest Room Curtains', device_class: 'curtain', current_position: 100, supported_features: 15 }),
+    temperature('guest_room', 'Guest Room', '18.9'),
+  ],
+  dining_room: [entity('light.dining', 'on', { friendly_name: 'Dining Room Pendant', brightness: 170, ...DIMMABLE }), temperature('dining', 'Dining Room', '21.2')],
+  kids_room: [
+    entity('light.kids', 'off', { friendly_name: 'Kids Room Night Light', supported_color_modes: ['hs'] }),
+    entity('fan.kids', 'off', { friendly_name: 'Kids Room Fan', percentage: 0, percentage_step: 25 }),
+    temperature('kids', 'Kids Room', '20.4'),
+  ],
+  washroom: [entity('light.washroom', 'off', { friendly_name: 'Washroom Mirror', ...DIMMABLE }), temperature('washroom', 'Washroom', '23.0')],
+  study: [
+    entity('light.study', 'off', { friendly_name: 'Study Desk Lamp', brightness: 210, ...DIMMABLE }),
+    entity('fan.study', 'off', { friendly_name: 'Study Fan', percentage: 0, percentage_step: 25 }),
+    entity('climate.study', 'heat', {
+      friendly_name: 'Study Thermostat',
+      hvac_action: 'idle',
+      hvac_modes: ['off', 'heat'],
+      current_temperature: 19,
+      temperature: 21,
+      min_temp: 7,
+      max_temp: 30,
+      target_temp_step: 0.5,
+      supported_features: 1,
+    }),
+  ],
+  deck: [entity('light.deck', 'on', { friendly_name: 'Deck String Lights', brightness: 200, ...DIMMABLE })],
+};
+/** In no area. */
+initial.push(entity('light.attic', 'on', { friendly_name: 'Attic Lamp', brightness: 180, ...DIMMABLE }));
+for (const added of Object.values(ROOMS)) initial.push(...added);
+
 const TRACKS = [
   { media_title: 'Slow Harbour', media_artist: 'The Lanterns', media_album_name: 'Low Tide', media_duration: 245 },
   { media_title: 'Paper Moons', media_artist: 'Ida Fell', media_album_name: 'Northbound', media_duration: 198 },
@@ -401,6 +447,12 @@ const areas = {
   bedroom: { area_id: 'bedroom', name: 'Bedroom' },
   entry: { area_id: 'entry', name: 'Entry' },
   kitchen: { area_id: 'kitchen', name: 'Kitchen' },
+  dining_room: { area_id: 'dining_room', name: 'Dining Room' },
+  guest_room: { area_id: 'guest_room', name: 'Guest Room' },
+  kids_room: { area_id: 'kids_room', name: 'Kids Room' },
+  washroom: { area_id: 'washroom', name: 'Washroom' },
+  study: { area_id: 'study', name: 'Study' },
+  deck: { area_id: 'deck', name: 'Deck' },
 };
 
 const AREA_OF: Record<string, string> = {
@@ -429,6 +481,7 @@ const AREA_OF: Record<string, string> = {
   'timer.kitchen': 'kitchen',
   'sensor.bedroom_temperature': 'bedroom',
   'camera.front_door': 'entry',
+  ...Object.fromEntries(Object.entries(ROOMS).flatMap(([area, added]) => added.map((s) => [s.entity_id, area]))),
 };
 
 function hueToRgb(hue: number): number[] {

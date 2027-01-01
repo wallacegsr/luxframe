@@ -12,7 +12,7 @@ if (params.has('icons')) await import('./state-icon');
 
 // ?theme=ha previews against a stand-in for Home Assistant's default theme;
 // ?override shows a --luxframe-* variable winning, as an HA theme would set it.
-if (params.get('theme') === 'ha') {
+if (params.get('theme') === 'ha' || params.get('card_theme') === 'ha') {
   Object.entries({
     '--primary-background-color': '#fafafa',
     '--card-background-color': '#ffffff',
@@ -119,8 +119,53 @@ function picturesPage(): LuxFrameConfig['pages'] {
   ];
 }
 
+/**
+ * ?card_theme=storybook (or luxframe, or ha): that theme, with three pages of
+ * rooms first, everything in them going. ?rooms=quiet has it all off.
+ */
+function roomPages(): LuxFrameConfig['pages'] {
+  if (!params.has('card_theme')) return [];
+  const living = { type: 'room' as const, area: 'living_room', name: 'Living' };
+  const kitchen = { type: 'room' as const, area: 'kitchen' };
+  const guest = { type: 'room' as const, area: 'guest_room', name: 'Guest', sleep: 'sensor' as const };
+  const rest = [
+    { type: 'room' as const, area: 'study' },
+    { type: 'room' as const, area: 'bedroom', name: 'Master', sleep: 'never' as const },
+    { type: 'room' as const, area: 'dining_room', name: 'Dining' },
+    { type: 'room' as const, area: 'kids_room', name: 'Kids' },
+    { type: 'room' as const, area: 'deck' },
+    { type: 'room' as const, area: 'entry', name: 'Foyer' },
+    { type: 'room' as const, area: 'washroom' },
+    { type: 'room' as const, room: 'plain' as const, name: 'Attic', lights: ['light.attic'] },
+  ];
+  return [
+    { type: 'grid', title: 'Rooms', rows: 2, tiles: [{ ...living, size: 'w' }, kitchen, guest, rest[0], rest[1], { ...rest[7], size: 'w' }] },
+    { type: 'grid', title: 'Rooms, other sizes', rows: 3, tiles: [{ ...living, size: 'm' }, { ...kitchen, size: 'w' }, { ...guest, size: 'w' }, living, kitchen, guest, rest[7]] },
+    { type: 'grid', title: 'More rooms', rows: 3, tiles: rest },
+    {
+      type: 'grid',
+      title: 'Devices',
+      tiles: [
+        'light.study',
+        'light.dining',
+        'light.guest_lamp',
+        'light.deck',
+        'fan.study',
+        'cover.guest_curtains',
+        'media_player.living_room_tv',
+        'media_player.kitchen_speaker',
+        'climate.study',
+        'binary_sensor.front_door_person',
+        'sensor.bedroom_temperature',
+        'vacuum.robbie',
+      ],
+    },
+  ];
+}
+
 const config: LuxFrameConfig = {
   type: 'custom:luxframe-card',
+  card_theme: (params.get('card_theme') as LuxFrameConfig['card_theme']) ?? undefined,
   home_after: 0,
   theme: (params.get('theme') as LuxFrameConfig['theme']) ?? 'auto',
   // ?tiles=corner or ?tiles=state previews the other tile layouts.
@@ -156,6 +201,7 @@ const config: LuxFrameConfig = {
     ],
   },
   pages: [
+    ...roomPages(),
     ...picturesPage(),
     {
       type: 'grid',
@@ -721,6 +767,30 @@ hass.states['zone.home'] = {
 // ?xbloom adds a pretend xBloom Studio and its page, first.
 if (params.has('xbloom')) {
   addXBloomStudio(hass, (next) => (card.hass = next));
+}
+// The rooms with everything going: the television, music, the robot, and a guest in bed.
+if (params.has('card_theme') && params.get('rooms') !== 'quiet') {
+  const going: Record<string, [state: string, attributes?: Record<string, unknown>]> = {
+    'media_player.living_room_tv': ['on'],
+    'fan.ceiling': ['on', { percentage: 50 }],
+    'vacuum.robbie': ['cleaning'],
+    'media_player.living_room': ['playing'],
+    'climate.study': ['heat', { hvac_action: 'heating' }],
+    'climate.living_room': ['heat', { hvac_action: 'idle' }],
+    'light.study': ['on'],
+    'light.kitchen': ['on'],
+    'binary_sensor.guest_bed': ['on'],
+  };
+  for (const [id, [state, attributes]] of Object.entries(going)) {
+    hass.states[id] = { ...hass.states[id], state, attributes: { ...hass.states[id].attributes, ...attributes } };
+  }
+}
+// Or with everything off.
+if (params.get('rooms') === 'quiet') {
+  for (const [id, state] of Object.entries(hass.states)) {
+    if (/^(light|fan|switch)\./.test(id)) hass.states[id] = { ...state, state: 'off' };
+    if (id.startsWith('media_player.')) hass.states[id] = { ...state, state: id.endsWith('_tv') ? 'off' : 'idle' };
+  }
 }
 // ?slow holds Home Assistant's states back a few seconds, to see tiles load.
 if (params.has('doorbell')) {

@@ -1,6 +1,7 @@
 import { lower, msg, t } from '../i18n';
 import { parseYaml, toYaml, yamlError } from './yaml';
 import { LitElement, css, html, nothing, type PropertyValues } from 'lit';
+import { CardThemeWatch } from '../card-theme';
 import { define } from '../define';
 import { energySensors, SOURCES } from '../energy';
 import { domainOf, resolve } from '../entity';
@@ -37,8 +38,9 @@ import type { PhotoSettings } from './photo-settings';
 /** What a tap on a device's tile does: open its controls, or work it like a switch. */
 const SWITCHABLE = new Set(['light', 'switch', 'fan', 'input_boolean']);
 /** Tile kinds that show one entity under a name of their own. */
-const NAMED = new Set(['entity', 'switch', 'thermostat', 'button', 'sensor', 'alarm', 'timer', 'vacuum', 'number', 'select']);
+const NAMED = new Set(['entity', 'switch', 'thermostat', 'button', 'sensor', 'alarm', 'timer', 'vacuum', 'number', 'select', 'room']);
 import { LIVE_NOTE, rowStyles, switchRow } from './rows';
+import { roomDeviceRows, roomRows, roomSleepRows } from './room-rows';
 import { santaRows } from './santa-rows';
 import { editorStyles } from './sheet';
 import { canUpload } from './upload';
@@ -117,6 +119,7 @@ export class LuxFrameTileEditor extends LitElement {
   declare _noVisual?: string;
   /** What a hold or a double tap is to run, or go to, while that's still being chosen. */
   declare _choosing: Partial<Record<keyof TileActions, 'run' | 'page'>>;
+  private _theme = new CardThemeWatch(this);
   /** The card type `_noVisual` is about. */
   private _cardType?: string;
 
@@ -440,9 +443,24 @@ export class LuxFrameTileEditor extends LitElement {
     `;
   }
 
-  /** A room's tile: its own picture, over the area's in Home Assistant. */
+  /** A room's tile: which room it is, what's in it, and its picture. */
+  private _renderRoom(tile: RoomTileConfig) {
+    const set = (changes: Partial<Record<string, unknown>>) => this._set(changes);
+    return html`
+      <h3>${t('Room')}</h3>
+      ${roomRows(this.hass, tile, set)}
+      <h3>${t('In the room')}</h3>
+      ${roomDeviceRows(this.hass, tile, set)}
+      ${roomSleepRows(this.hass, tile, set)}
+      ${this._renderRoomPicture(tile)}
+    `;
+  }
+
+  /** A room's own picture, over the area's in Home Assistant. */
   private _renderRoomPicture(tile: RoomTileConfig) {
-    const theirs = findArea(this.hass, tile.area)?.picture;
+    // Storybook draws the room, unless its tile has a picture of its own.
+    const { storybook } = this._theme;
+    const theirs = tile.area && !storybook ? findArea(this.hass, tile.area)?.picture : undefined;
     return html`
       <h3>${t('Picture')}</h3>
       <div class="settings">
@@ -450,7 +468,7 @@ export class LuxFrameTileEditor extends LitElement {
           .hass=${this.hass}
           .value=${tile.image}
           label=${t('Picture')}
-          placeholder=${theirs ? t('The area’s picture in Home Assistant') : t('None')}
+          placeholder=${theirs ? t('The area’s picture in Home Assistant') : storybook ? t('None, the room is drawn') : t('None')}
           @image-change=${(e: CustomEvent<string>) => this._set({ image: e.detail })}
         ></luxframe-image-input>
         ${tile.image || theirs
@@ -464,7 +482,9 @@ export class LuxFrameTileEditor extends LitElement {
           : nothing}
       </div>
       <p class="muted hint">
-        ${theirs
+        ${storybook
+          ? t('A picture here shows in place of the drawing.')
+          : theirs
           ? t('Without one here, the room shows the picture set for its area in Home Assistant’s settings.')
           : t('Or give the area a picture in Home Assistant’s area settings, and every tile for the room shows it.')}
       </p>
@@ -577,7 +597,7 @@ export class LuxFrameTileEditor extends LitElement {
     const switchable = !this.listed && (kind === 'entity' || kind === 'switch') && !!entity && SWITCHABLE.has(domainOf(entity));
     // Ones with a choice of what a tap does have the rest beside it.
     const tapped = kind === 'entity' || kind === 'switch' || kind === 'button';
-    const fallbackName = entity ? resolve(this.hass, entity).name : tileLabel(this.hass, tile);
+    const fallbackName = entity ? resolve(this.hass, entity).name : tileLabel(this.hass, { ...tile, name: undefined } as GridTileConfig);
 
     return html`
       ${this.listed ? nothing : this._renderSize(size, w, h)}
@@ -620,7 +640,7 @@ export class LuxFrameTileEditor extends LitElement {
 
       ${kind === 'entity' || kind === 'switch' ? this._renderPictures(tile as EntityTileConfig | SwitchTileConfig) : nothing}
 
-      ${kind === 'room' ? this._renderRoomPicture(tile as RoomTileConfig) : nothing}
+      ${kind === 'room' ? this._renderRoom(tile as RoomTileConfig) : nothing}
 
       ${kind === 'now-playing'
         ? html`<h3>${t('Picture')}</h3>

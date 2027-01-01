@@ -5,6 +5,7 @@ import { isNumeric } from '../history';
 import { labeled, msg, t, tn } from '../i18n';
 import { stateIcon } from '../icon';
 import { icon, type IconName } from '../icons';
+import { ROOM_KINDS, guessRoom, kindOf } from '../rooms/kinds';
 import type { GridTileConfig, HassEntity, HomeAssistant } from '../types';
 import { cardTypes, newCard, type CardType } from './card-types';
 import { dashboardCards, type FoundCard } from './dashboard-cards';
@@ -320,6 +321,11 @@ export class LuxFramePicker extends LitElement {
       : Object.values(this.hass?.areas ?? {})
           .filter((a) => !q || a.name.toLowerCase().includes(q))
           .sort((a, b) => a.name.localeCompare(b.name));
+    // Every kind of room can be added, with an area of its own in Home Assistant or without.
+    const known = new Set(Object.values(this.hass?.areas ?? {}).map((a) => guessRoom(a.name)));
+    const others = this.entitiesOnly
+      ? []
+      : ROOM_KINDS.filter((k) => !known.has(k.value) && (!q || t(k.label).toLowerCase().includes(q)));
     const entities = this._entities();
     const scenesOnly = !!this.domains?.length && this.domains.every((d) => d === 'scene' || d === 'script');
     const useful = entities.filter(({ s }) => isUseful(s.entity_id));
@@ -360,15 +366,24 @@ export class LuxFramePicker extends LitElement {
               )}
             </ul>`
         : nothing}
-      ${rooms.length
+      ${rooms.length || others.length
         ? html`<h3>${t('Rooms')}</h3>
             <ul class="list">
               ${rooms.map(
                 (a) => html`<li>
                   <button class="item" @click=${() => this._pick({ type: 'room', area: a.area_id })}>
-                    <span class="icon">${icon('room', 24)}</span>
+                    <span class="icon">${icon(kindOf(guessRoom(a.name) ?? 'plain').icon, 24)}</span>
                     <span class="text"><span class="name">${a.name}</span>
-                      <div class="sub">${t('Temperature and lights at a glance')}</div></span>
+                      <div class="sub">${t('Its lights, fan and temperature, and what’s going on')}</div></span>
+                  </button>
+                </li>`,
+              )}
+              ${others.map(
+                (k) => html`<li>
+                  <button class="item" @click=${() => this._pick({ type: 'room', room: k.value }, true)}>
+                    <span class="icon">${icon(k.icon, 24)}</span>
+                    <span class="text"><span class="name">${t(k.label)}</span>
+                      <div class="sub">${t('Not an area in Home Assistant; choose what’s in it')}</div></span>
                   </button>
                 </li>`,
               )}
@@ -380,7 +395,7 @@ export class LuxFramePicker extends LitElement {
       ${rest.length && q
         ? html`<h3>${t('Everything else')}</h3><ul class="list">${rest.slice(0, LIMIT).map(row)}</ul>`
         : nothing}
-      ${!rest.length && !useful.length && !widgets.length && !rooms.length && !this._matchingCards(q).length
+      ${!rest.length && !useful.length && !widgets.length && !rooms.length && !others.length && !this._matchingCards(q).length
         ? html`<p class="muted">${t('Nothing matches “{query}”.', { query: this._query })}</p>`
         : nothing}
       ${rest.length && !q

@@ -165,6 +165,17 @@ export const rowStyles = css`
     appearance: none;
   }
 
+  /* A time of day, as plain as the choices are. */
+  .line input[type='time'] {
+    min-height: 44px;
+    padding: 0 8px;
+    border: 0;
+    color: var(--lf-muted);
+    background: none;
+    font: inherit;
+    font-variant-numeric: tabular-nums;
+  }
+
   .foot {
     margin: 10px 4px 0;
   }

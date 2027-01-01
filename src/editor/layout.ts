@@ -1,6 +1,7 @@
 import { lower, msg, t } from '../i18n';
 import { cardName } from '../tiles/card';
 import { areaName, domainOf, resolve } from '../entity';
+import { kindOf } from '../rooms/kinds';
 import type { CardTileConfig, GridPageConfig, GridTileConfig, HassEntity, HomeAssistant, PageConfig } from '../types';
 
 /** Domains a tablet tile makes sense for, in the order suggested pages list them. */
@@ -29,7 +30,9 @@ export function tileLabel(hass: HomeAssistant | undefined, raw: GridTileConfig |
     case 'sun':
       return t('Sunrise and sunset');
     case 'room':
-      return tile.type === 'room' ? (hass?.areas?.[tile.area]?.name ?? tile.area) : t('Room');
+      return tile.type === 'room'
+        ? (tile.name ?? (tile.area ? (hass?.areas?.[tile.area]?.name ?? tile.area) : t(kindOf(tile.room ?? 'plain').label)))
+        : t('Room');
     case 'card':
       return cardName((tile as CardTileConfig).card);
     case 'people':

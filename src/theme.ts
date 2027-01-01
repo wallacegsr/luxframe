@@ -23,13 +23,13 @@ export function toBackground(value: string | undefined): string | undefined {
 //
 // Each token resolves in this order:
 //   1. --luxframe-<name>, which any Home Assistant theme can set;
-//   2. with `theme: ha`, the matching Home Assistant theme variable;
+//   2. with `card_theme: ha`, the matching Home Assistant theme variable;
 //   3. LuxFrame's own glass look, in its light or dark variant.
 //
 // The glass takes on the background's color through --lf-tint: the card's
 // `tint` option (--lf-tint-config), else a theme's luxframe-tint, else the
 // average color of the background image (--lf-tint-auto), else a default
-// matched to the built-in gradient, or under `theme: ha` the theme's own
+// matched to the built-in gradient, or under `card_theme: ha` the theme's own
 // background color.
 export const tokens = css`
   :host {
@@ -101,6 +101,8 @@ export const tokens = css`
   }
 
   :host([dark]) {
+    /* For what's drawn rather than colored, such as a room; asked for with a style query. */
+    --lf-appearance: dark;
     --lf-backdrop: var(
       --luxframe-backdrop,
       radial-gradient(110% 80% at 18% 0%, #3a2f4d 0%, transparent 58%),
@@ -132,7 +134,7 @@ export const tokens = css`
     --lf-sheet: var(--luxframe-sheet, color-mix(in srgb, var(--lf-tint) 22%, rgb(16 16 18)));
   }
 
-  /* theme: ha borrows the active Home Assistant theme's own variables. */
+  /* card_theme: ha borrows the active Home Assistant theme's own variables. */
   :host([ha-theme]) {
     /* The theme's own background, not LuxFrame's, for the dimming behind a popover or sheet. */
     --lf-tint: var(
@@ -438,5 +440,11 @@ export const pageStyles = css`
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
     gap: var(--lf-gap);
+  }
+
+  /* Tiles Storybook draws in, with room for it: two across on a phone, four on a tablet. */
+  .grid.drawn {
+    grid-template-columns: repeat(auto-fill, minmax(max(150px, 22%), 1fr));
+    grid-auto-rows: clamp(150px, 17vw, 210px);
   }
 `;

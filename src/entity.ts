@@ -213,12 +213,20 @@ export function asIf(stateObj: HassEntity, on: boolean): HassEntity {
   return { ...stateObj, state: on ? 'on' : 'off' };
 }
 
+/** Whether tapping the icon does something there and then, rather than opening the detail view. */
+export function tapActs(stateObj: HassEntity | undefined): boolean {
+  if (!stateObj) return false;
+  const domain = domainOf(stateObj.entity_id);
+  if (domain === 'cover' && GUARDED_COVERS.has(stateObj.attributes.device_class)) return false;
+  return TOGGLES.has(domain) || MOMENTARY.has(domain);
+}
+
 /**
  * Does what tapping the icon does, and says whether it went through. Returns
  * false at once when a tap should open the detail view instead.
  */
 export function tapAction(hass: HomeAssistant, stateObj: HassEntity | undefined): Promise<boolean> | false {
-  if (!stateObj) return false;
+  if (!stateObj || !tapActs(stateObj)) return false;
   const domain = domainOf(stateObj.entity_id);
   const target = { entity_id: stateObj.entity_id };
 
@@ -228,11 +236,7 @@ export function tapAction(hass: HomeAssistant, stateObj: HassEntity | undefined)
   if (domain === 'button' || domain === 'input_button') {
     return act(hass, domain, 'press', target);
   }
-  if (domain === 'cover' && GUARDED_COVERS.has(stateObj.attributes.device_class)) return false;
-  if (TOGGLES.has(domain)) {
-    return act(hass, 'homeassistant', 'toggle', target);
-  }
-  return false;
+  return act(hass, 'homeassistant', 'toggle', target);
 }
 
 /** Whether a scene that stays on is on, by what tracks it; undefined when nothing does. */

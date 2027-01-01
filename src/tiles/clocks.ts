@@ -1,6 +1,8 @@
 import { LitElement, css, html, svg } from 'lit';
 import { define } from '../define';
 import { OnScreen } from '../on-screen';
+import { Story, storyStyles } from '../story/card';
+import { analog, digital } from '../story/objects';
 import { glass, tileBase } from '../theme';
 import { formatDate, formatTime, onMinute } from '../time';
 import type { HomeAssistant, TileSize } from '../types';
@@ -15,6 +17,7 @@ class MinuteTile extends LitElement {
   declare hass?: HomeAssistant;
   declare size: TileSize;
 
+  protected _story = new Story(this);
   private _off?: () => void;
 
   constructor() {
@@ -60,6 +63,10 @@ export class LuxFrameAnalogClockTile extends MinuteTile {
     const hours = (now.getHours() % 12) + minutes / 60;
     this._began = this._screen.shown ? (this._began ?? now.getSeconds() + now.getMilliseconds() / 1000) : undefined;
 
+    if (this._story.on) {
+      return this._story.tile({ wall: 'kids', ...analog(hours, minutes, this._began, this.size === 's') }, formatTime(this.hass, now));
+    }
+
     return html`
       <div class="tile" role="img" aria-label=${formatTime(this.hass, now)}>
         <svg viewBox="0 0 100 100">
@@ -81,6 +88,7 @@ export class LuxFrameAnalogClockTile extends MinuteTile {
 
   static styles = [
     tileBase,
+    storyStyles,
     css`
       /*
        * One cell exactly the tile's size, so the face fits whichever side is
@@ -93,18 +101,18 @@ export class LuxFrameAnalogClockTile extends MinuteTile {
         padding: 6px;
       }
 
-      svg {
+      .tile > svg {
         width: 100%;
         height: 100%;
         overflow: visible;
       }
 
-      line {
+      .tile line {
         stroke: currentColor;
         stroke-linecap: round;
       }
 
-      .tick {
+      .tile .tick {
         stroke-width: 2.6;
       }
 
@@ -156,6 +164,10 @@ export class LuxFrameClockTile extends MinuteTile {
       this.size === 's'
         ? formatDate(this.hass, now, { weekday: 'short', day: 'numeric' })
         : formatDate(this.hass, now);
+    if (this._story.on) {
+      const time = formatTime(this.hass, now);
+      return this._story.tile({ wall: 'guest', ...digital(time), state: date }, `${time}, ${date}`);
+    }
     return html`
       <div class="tile glass">
         <div class="time">${formatTime(this.hass, now)}</div>
@@ -167,6 +179,7 @@ export class LuxFrameClockTile extends MinuteTile {
   static styles = [
     tileBase,
     glass,
+    storyStyles,
     css`
       .tile {
         display: flex;

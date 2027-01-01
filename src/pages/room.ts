@@ -1,5 +1,6 @@
 import { LitElement, css, html, nothing } from 'lit';
 import { type BadgeItem } from '../badges';
+import { CardThemeWatch } from '../card-theme';
 import { entitiesInArea, findArea } from '../data';
 import { define } from '../define';
 import { domainOf, resolve } from '../entity';
@@ -29,6 +30,8 @@ export class LuxFrameRoom extends LitElement {
   declare badges?: BadgeItem[];
   declare editing?: boolean;
 
+  private _theme = new CardThemeWatch(this);
+
   /**
    * The picture across the top: the page's own, or its area's in Home
    * Assistant, dimmed while the room's lights are all off.
@@ -51,7 +54,7 @@ export class LuxFrameRoom extends LitElement {
     const banner = this._banner(this.config);
     return html`
       ${titleBar(this, banner?.all.length ? renderPictures(this.hass, this, banner) : undefined)}
-      <div class="grid">
+      <div class="grid ${this._theme.storybook ? 'drawn' : ''}">
         ${(this.config.entities ?? []).map(
           (entity, i) => html`<div class="cell" style="--i: ${i}">
             <luxframe-tile .hass=${this.hass} .entity=${entity} subtitle="state"></luxframe-tile>

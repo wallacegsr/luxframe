@@ -11,12 +11,14 @@ import { findArea } from '../data';
 import { resolve } from '../entity';
 import { setAsks, setPin } from '../frame/draft';
 import { UNLOCK } from '../frame/lock';
+import { appearance, cardTheme } from '../frame/look';
 import { pinOf } from '../frame/pin';
 import { icon, type IconName } from '../icons';
 import { hasPageBar, isHeaded, pageBarText, pageHeading, pageTitle } from '../nav';
 import type {
   BackgroundRule,
   BadgeLook,
+  CardTheme,
   GridPageConfig,
   HomeAssistant,
   QuickDockItem,
@@ -39,11 +41,17 @@ import './picture-rules';
 import './photo-settings';
 import type { PhotoSettings } from './photo-settings';
 
-const THEMES: Array<{ value: NonNullable<LuxFrameConfig['theme']>; label: string }> = [
+/** The themes, by names that are the same in every language. */
+const THEMES: Array<{ value: CardTheme; label: string }> = [
+  { value: 'luxframe', label: 'LuxFrame' },
+  { value: 'storybook', label: 'Storybook' },
+  { value: 'ha', label: 'Home Assistant' },
+];
+
+const APPEARANCES: Array<{ value: ReturnType<typeof appearance>; label: string }> = [
   { value: 'auto', label: msg('Auto') },
   { value: 'light', label: msg('Light|theme') },
   { value: 'dark', label: msg('Dark') },
-  { value: 'ha', label: msg('HA theme') },
 ];
 
 const NAVIGATION: Array<{ value: NonNullable<LuxFrameConfig['navigation']>; label: string }> = [
@@ -191,6 +199,12 @@ export class LuxFrameCustomize extends LitElement {
     const next: Record<string, unknown> = { ...this.config!, ...changes };
     for (const [key, value] of Object.entries(changes)) if (value === undefined || value === '') delete next[key];
     this._change(next as unknown as LuxFrameConfig);
+  }
+
+  /** Chooses a theme. Light or dark is kept for it, and for coming back from Home Assistant's. */
+  private _setTheme(theme: CardTheme): void {
+    const { theme: light } = this.config!;
+    this._set({ card_theme: theme === 'luxframe' ? undefined : theme, theme: light === 'ha' || light === 'auto' ? undefined : light });
   }
 
   private _setPages(pages: PageConfig[]): void {
@@ -915,7 +929,7 @@ export class LuxFrameCustomize extends LitElement {
 
   private _renderLook() {
     const config = this.config!;
-    const theme = config.theme ?? 'auto';
+    const theme = cardTheme(config);
     // In twentieths, so the stepper moves 5% at a time.
     const size = Math.round((config.scale ?? 1) * 20);
     const customAccent = !!config.accent && !ACCENTS.some((a) => a.value === config.accent);
@@ -936,8 +950,11 @@ export class LuxFrameCustomize extends LitElement {
     if (part === 'theme') {
       return html`${segments}
         <div class="group">
-          ${this._select(t('Theme'), labeled(THEMES), theme, (v) =>
-            this._set({ theme: v === 'auto' ? undefined : (v as LuxFrameConfig['theme']) }))}
+          ${this._select(t('Theme'), THEMES, theme, (v) => this._setTheme(v as CardTheme))}
+          ${theme === 'ha'
+            ? nothing
+            : this._select(t('Appearance'), labeled(APPEARANCES), appearance(config), (v) =>
+                this._set({ theme: v === 'auto' ? undefined : (v as LuxFrameConfig['theme']) }))}
           ${this._select(
             t('Language'),
             [{ value: 'auto', label: t('As Home Assistant’s') }, ...Object.entries(NAMES).map(([value, label]) => ({ value, label }))],
@@ -972,8 +989,10 @@ export class LuxFrameCustomize extends LitElement {
     if (part === 'tiles') {
       return html`${segments}
         <div class="group">
-          ${this._select(t('Layout'), labeled(TILE_STYLES), config.tile_style ?? 'center', (v) =>
-            this._set({ tile_style: v === 'center' ? undefined : (v as LuxFrameConfig['tile_style']) }))}
+          ${theme === 'storybook'
+            ? nothing
+            : this._select(t('Layout'), labeled(TILE_STYLES), config.tile_style ?? 'center', (v) =>
+                this._set({ tile_style: v === 'center' ? undefined : (v as LuxFrameConfig['tile_style']) }))}
           ${this._select(t('Corners'), corners, config.corner_radius === undefined ? '' : String(config.corner_radius), (v) =>
             this._set({ corner_radius: v === '' ? undefined : Number(v) }))}
           ${this._switch(t('Lights dim as you drag'), config.live_dimming !== false, (on) =>
@@ -1125,9 +1144,11 @@ export class LuxFrameCustomize extends LitElement {
         return [tn('{n} tab', '{n} tabs', tabs), pinned ? tn('{n} pinned', '{n} pinned', pinned) : ''].filter(Boolean).join(' · ');
       }
       case 'look': {
-        const theme = t(THEMES.find((one) => one.value === (config.theme ?? 'auto'))?.label ?? 'Auto');
+        const theme = THEMES.find((one) => one.value === cardTheme(config))?.label;
+        const light = appearance(config);
+        const shade = light === 'auto' ? '' : lower(t(APPEARANCES.find((one) => one.value === light)?.label ?? ''));
         const accent = config.accent ? lower(t(ACCENTS.find((a) => a.value === config.accent)?.label ?? 'Own accent')) : '';
-        return [theme, accent].filter(Boolean).join(' · ');
+        return [theme, shade, accent].filter(Boolean).join(' · ');
       }
       case 'alerts': {
         const n = config.alerts?.length ?? 0;

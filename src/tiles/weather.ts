@@ -3,6 +3,8 @@ import { define } from '../define';
 import { conditionLabel } from '../data';
 import { openDetail } from '../entity';
 import { t } from '../i18n';
+import { Story, storyStyles } from '../story/card';
+import { weather } from '../story/outdoors';
 import { glass, tileBase } from '../theme';
 import type { HomeAssistant, TileSize, WeatherTileConfig } from '../types';
 
@@ -18,6 +20,8 @@ export class LuxFrameWeatherTile extends LitElement {
   declare config?: WeatherTileConfig;
   declare size: TileSize;
 
+  private _story = new Story(this);
+
   constructor() {
     super();
     this.size = 's';
@@ -32,7 +36,7 @@ export class LuxFrameWeatherTile extends LitElement {
   protected render() {
     const id = this._entityId;
     const stateObj = id ? this.hass?.states[id] : undefined;
-    if (!stateObj) return html`<div class="tile glass empty muted">${t('No weather')}</div>`;
+    if (!stateObj) return this._story.on ? this._story.message(t('No weather')) : html`<div class="tile glass empty muted">${t('No weather')}</div>`;
 
     const a = stateObj.attributes;
     const roomy = this.size !== 's';
@@ -45,6 +49,23 @@ export class LuxFrameWeatherTile extends LitElement {
         ? t('Wind {speed}', { speed: `${Math.round(a.wind_speed)} ${a.wind_speed_unit ?? ''}`.trim() })
         : undefined,
     ].filter(Boolean);
+
+    if (this._story.on) {
+      const night = this.hass?.states['sun.sun']?.state === 'below_horizon';
+      const temperature = `${typeof a.temperature === 'number' ? Math.round(a.temperature) : '–'}°`;
+      const label = conditionLabel(this.hass, stateObj);
+      return this._story.tile(
+        {
+          ...weather(stateObj.state, night),
+          name: label,
+          big: temperature,
+          state: roomy ? details.join(' · ') : details[0],
+          place: roomy ? undefined : details[1],
+        },
+        [label, temperature, ...details].join(', '),
+        () => openDetail(this, stateObj.entity_id),
+      );
+    }
 
     return html`
       <div
@@ -66,6 +87,7 @@ export class LuxFrameWeatherTile extends LitElement {
   static styles = [
     tileBase,
     glass,
+    storyStyles,
     css`
       .tile {
         display: flex;

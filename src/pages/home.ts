@@ -1,5 +1,6 @@
 import { LitElement, css, html, nothing } from 'lit';
 import { type BadgeItem } from '../badges';
+import { CardThemeWatch } from '../card-theme';
 import { define } from '../define';
 import { pickable } from '../editor/layout';
 import { domainOf, resolve, runScene, trackedOn } from '../entity';
@@ -8,7 +9,7 @@ import { icon, type IconName } from '../icons';
 import { pickPicture, pictureUrl } from '../picture';
 import { controls, pageStyles, sectionLabel } from '../theme';
 import { gestures } from '../tiles/gestures';
-import '../tiles/home';
+import '../tiles/room';
 import type { EntityRef, HassEntity, HomePageConfig, HomeAssistant } from '../types';
 import { titleBar } from './head';
 
@@ -50,6 +51,8 @@ export class LuxFrameHomePage extends LitElement {
   declare editing?: boolean;
   /** The chip whose list is showing. */
   declare _open?: string;
+
+  private _theme = new CardThemeWatch(this);
 
   private _summaries(): Summary[] {
     const all = pickable(this.hass).filter((s) => s.state !== 'unavailable');
@@ -176,7 +179,7 @@ export class LuxFrameHomePage extends LitElement {
         : nothing}
       ${open
         ? html`<h3>${open.label}</h3>
-            <div class="grid">
+            <div class="grid ${this._theme.storybook ? 'drawn' : ''}">
               ${open.entities.map(
                 (s) => html`<luxframe-tile .hass=${this.hass} .entity=${s.entity_id}></luxframe-tile>`,
               )}
@@ -184,7 +187,7 @@ export class LuxFrameHomePage extends LitElement {
         : nothing}
       ${areas.length
         ? html`<h3>${t('Rooms')}</h3>
-            <div class="grid rooms">
+            <div class="grid rooms ${this._theme.storybook ? 'drawn' : ''}">
               ${areas.map(
                 (a) => html`<luxframe-room-tile .hass=${this.hass} .config=${{ type: 'room', area: a!.area_id }}></luxframe-room-tile>`,
               )}
@@ -313,12 +316,18 @@ export class LuxFrameHomePage extends LitElement {
         color: var(--lf-muted-active);
       }
 
-      .grid {
+      .grid:not(.drawn) {
         grid-auto-rows: 132px;
       }
 
       .grid.rooms {
         grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      }
+
+      /* Storybook's have a drawing to make room for. */
+      .grid.rooms.drawn {
+        grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+        grid-auto-rows: 210px;
       }
 
       .row {

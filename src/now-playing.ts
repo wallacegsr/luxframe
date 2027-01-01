@@ -3,12 +3,14 @@ import { act } from './act';
 import { define } from './define';
 import { openDetail, resolve } from './entity';
 import { t } from './i18n';
-import { icon } from './icons';
+import { icon, type IconName } from './icons';
 import './cassette';
 import { deckStyles, deckStatus } from './cassette';
 import { MEDIA, formatTime, mediaPosition, pickPlayer, supports } from './media';
 import { OnScreen } from './on-screen';
 import { Pending, near } from './pending';
+import { Story, storyStyles, wallOf, work } from './story/card';
+import { recordPlayer } from './story/objects';
 import { controls, cssUrl } from './theme';
 import type { HomeAssistant, MediaStyle, TileSize } from './types';
 
@@ -31,20 +33,28 @@ export class LuxFrameNowPlaying extends LitElement {
     entity: {},
     size: { reflect: true },
     look: { reflect: true },
+    drawn: { type: Boolean, reflect: true },
+    image: { attribute: false },
   };
 
   declare hass?: HomeAssistant;
   declare entity?: string;
   declare size: TileSize;
   declare look?: MediaStyle;
+  /** A tile of its own, which Storybook draws a record player for. */
+  declare drawn: boolean;
+  /** The tile's own picture for when there's no artwork. */
+  declare image?: string;
 
   private _volume = new Pending<number>(this);
+  private _story = new Story(this);
   private _timer?: number;
   private _screen = new OnScreen(this, (shown) => shown && this._tickTape());
 
   constructor() {
     super();
     this.size = 'm';
+    this.drawn = false;
   }
 
   connectedCallback(): void {
@@ -68,6 +78,11 @@ export class LuxFrameNowPlaying extends LitElement {
     return this.look === 'cassette' && (this.size === 'm' || this.size === 'l');
   }
 
+  /** The frame's picture for when there's no artwork, as an address. */
+  private get _fallback(): string | undefined {
+    return /^url\(["']?(.+?)["']?\)$/.exec(getComputedStyle(this).getPropertyValue('--lf-media-image').trim())?.[1];
+  }
+
   private _call(entityId: string, service: string, data: Record<string, unknown> = {}): Promise<boolean> {
     return act(this.hass, 'media_player', service, { entity_id: entityId, ...data });
   }
@@ -80,7 +95,8 @@ export class LuxFrameNowPlaying extends LitElement {
 
   protected render() {
     const player = pickPlayer(this.hass, this.entity);
-    if (!player) return html`<div class="empty muted">${t('No speakers')}</div>`;
+    const story = this.drawn && this._story.on;
+    if (!player) return story ? this._story.message(t('No speakers')) : html`<div class="empty muted">${t('No speakers')}</div>`;
 
     const a = player.attributes;
     const playing = player.state === 'playing';
@@ -104,6 +120,42 @@ export class LuxFrameNowPlaying extends LitElement {
       }}>
       ${icon(playing ? 'pause' : 'play', 30)}
     </button>`;
+
+    const volumeSlider = html`<luxframe-slider
+      filled
+      label=${t('Volume')}
+      .value=${volume}
+      .valueText=${`${volume}%`}
+      ?disabled=${off || !supports(player, MEDIA.VOLUME_SET)}
+      @click=${(e: Event) => e.stopPropagation()}
+      @input=${(e: CustomEvent<number>) => this._volume.hold(e.detail)}
+      @change=${(e: CustomEvent<number>) => {
+        this._volume.release(e.detail, this._call(id, 'volume_set', { volume_level: e.detail / 100 }));
+      }}
+    ></luxframe-slider>`;
+
+    if (story) {
+      const small = this.size === 's';
+      const press = (glyph: IconName, label: string, service: string, usable: boolean, on?: boolean) =>
+        work(icon(glyph, 26), label, () => this._call(id, service), { on, disabled: off || !usable });
+      const toggle = press(playing ? 'pause' : 'play', playing ? t('Pause') : t('Play'), 'media_play_pause', canPlayPause, playing);
+      return this._story.tile(
+        {
+          wall: wallOf(this.hass, id) ?? 'living',
+          ...recordPlayer(playing, art ?? this.image ?? this._fallback),
+          name: title,
+          note: small ? undefined : artist,
+          state: small ? (active && a.media_artist) || name : name,
+          works: small
+            ? toggle
+            : html`${press('previous', t('Previous'), 'media_previous_track', active && supports(player, MEDIA.PREVIOUS))}${toggle}${press('next', t('Next'), 'media_next_track', active && supports(player, MEDIA.NEXT))}`,
+          under: this.size === 'm' || this.size === 'l' ? html`${icon('speaker', 22)}${volumeSlider}` : undefined,
+          lit: playing,
+        },
+        `${name}: ${title}`,
+        () => openDetail(this, id),
+      );
+    }
 
     // Swipes pass through what opens the details, so the quick panel can still be swiped away there.
     if (this.size === 's') {
@@ -137,17 +189,7 @@ export class LuxFrameNowPlaying extends LitElement {
         ? nothing
         : html`<div class="volume">
             ${icon('speaker', 22)}
-            <luxframe-slider
-              filled
-              label=${t('Volume')}
-              .value=${volume}
-              .valueText=${`${volume}%`}
-              ?disabled=${off || !supports(player, MEDIA.VOLUME_SET)}
-              @input=${(e: CustomEvent<number>) => this._volume.hold(e.detail)}
-              @change=${(e: CustomEvent<number>) => {
-                this._volume.release(e.detail, this._call(id, 'volume_set', { volume_level: e.detail / 100 }));
-              }}
-            ></luxframe-slider>
+            ${volumeSlider}
           </div>`;
 
     if (this._cassette) {
@@ -198,6 +240,7 @@ export class LuxFrameNowPlaying extends LitElement {
   static styles = [
     controls,
     deckStyles,
+    storyStyles,
     css`
     :host {
       display: flex;
@@ -209,7 +252,7 @@ export class LuxFrameNowPlaying extends LitElement {
       font-family: var(--lf-font);
     }
 
-    :host([size='w']) {
+    :host([size='w']:not([drawn])) {
       flex-direction: row;
       align-items: center;
       justify-content: space-between;

@@ -11,7 +11,9 @@ import { decimal, lower, rich, t, tn } from '../i18n';
 import { icon } from '../icons';
 import '../santa/scene';
 import { controls, glass } from '../theme';
-import type { CalendarTileConfig, EnergyTileConfig, GridTileConfig, HomeAssistant, RoomTileConfig } from '../types';
+import { roomDevices, roomKind } from '../rooms/devices';
+import { kindOf } from '../rooms/kinds';
+import type { CalendarTileConfig, EnergyTileConfig, GridTileConfig, HassEntity, HomeAssistant, RoomTileConfig } from '../types';
 
 /** A widget's fuller view, for widgets that aren't one entity. */
 export function renderWidgetView(hass: HomeAssistant | undefined, tile: GridTileConfig) {
@@ -190,17 +192,23 @@ export class LuxFrameRoomView extends LitElement {
   declare config?: RoomTileConfig;
 
   protected render() {
-    const area = this.config ? findArea(this.hass, this.config.area) : undefined;
-    if (!area) return html`<div class="muted">${t('No room “{name}”', { name: this.config?.area ?? '' })}</div>`;
-    const entities = entitiesInArea(this.hass, area.area_id);
+    const config = this.config;
+    if (!config) return nothing;
+    const area = config.area ? findArea(this.hass, config.area) : undefined;
+    if (config.area && !area) return html`<div class="muted">${t('No room “{name}”', { name: config.area })}</div>`;
+    // Everything in its area, and whatever else its tile says is in it.
+    const { lights: lamps, ...one } = roomDevices(this.hass, config);
+    const states = (ids: string[]) => ids.map((id) => this.hass?.states[id]).filter((s): s is HassEntity => !!s);
+    const entities = [...new Set([...(area ? entitiesInArea(this.hass, area.area_id) : []), ...states([...lamps, ...Object.values(one)])])];
     const devices = entities
       .filter((s) => ROOM_KINDS.includes(domainOf(s.entity_id)))
       .sort((a, b) => ROOM_KINDS.indexOf(domainOf(a.entity_id)) - ROOM_KINDS.indexOf(domainOf(b.entity_id)));
     const readings = entities.filter(
       (s) => domainOf(s.entity_id) === 'sensor' && s.attributes.unit_of_measurement && Number.isFinite(Number(s.state)),
     );
-    const lights = entities.filter((s) => domainOf(s.entity_id) === 'light');
+    const lights = states(lamps);
     const on = lights.filter((s) => s.state === 'on');
+    const worked = lights.every((s) => domainOf(s.entity_id) === 'light') ? 'light' : 'homeassistant';
 
     return html`
       ${readings.length || lights.length
@@ -214,7 +222,7 @@ export class LuxFrameRoomView extends LitElement {
             ${lights.length
               ? html`<button class="chip ${on.length ? 'on' : ''}"
                   @click=${() =>
-                    act(this.hass, 'light', on.length ? 'turn_off' : 'turn_on', {
+                    act(this.hass, worked, on.length ? 'turn_off' : 'turn_on', {
                       entity_id: (on.length ? on : lights).map((s) => s.entity_id),
                     })}>
                   ${icon('bulb', 20)} ${on.length ? tn('Turn off the light', 'Turn off {n} lights', on.length) : t('Turn on the lights')}
@@ -226,7 +234,7 @@ export class LuxFrameRoomView extends LitElement {
         ? html`<div class="tiles">
             ${devices.map((s) => html`<luxframe-tile subtitle="state" .hass=${this.hass} .entity=${s.entity_id}></luxframe-tile>`)}
           </div>`
-        : html`<div class="muted empty">${t('Nothing to control in {name}.', { name: area.name })}</div>`}
+        : html`<div class="muted empty">${t('Nothing to control in {name}.', { name: config.name ?? area?.name ?? t(kindOf(roomKind(this.hass, config)).label) })}</div>`}
     `;
   }
 

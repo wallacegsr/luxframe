@@ -359,10 +359,54 @@ export interface CardTileConfig extends GridTileBase {
   fit?: 'stretch' | 'scroll' | 'cover' | 'contain';
 }
 
+/** What a room is, which decides its icon, how Storybook draws it, and whether it has a bed. */
+export type RoomKind =
+  | 'living'
+  | 'dining'
+  | 'kitchen'
+  | 'foyer'
+  | 'deck'
+  | 'kids'
+  | 'study'
+  | 'guest'
+  | 'master'
+  | 'washroom'
+  | 'plain';
+
+/**
+ * A room: its lights and fan to switch, its temperature, and what's going on
+ * in it. Each device is found in the area when it's left out; `false` leaves
+ * it out of the card.
+ */
 export interface RoomTileConfig extends GridTileBase, RoomPictures {
   type: 'room';
-  /** An area id or name. */
-  area: string;
+  /** An area id or name. Without one, only the devices named here are in the room. */
+  area?: string;
+  /** Default: the area's name, else the room's. */
+  name?: string;
+  /** Default: the one the area's name says. */
+  room?: RoomKind;
+  /** What the light button switches. Default: every light in the area. */
+  lights?: string[];
+  fan?: string | false;
+  temperature?: string | false;
+  thermostat?: string | false;
+  /** A media player that's a television. */
+  tv?: string | false;
+  /** A media player that isn't. */
+  speaker?: string | false;
+  vacuum?: string | false;
+  blinds?: string | false;
+  /** A sensor that's on while someone's there, or in bed. */
+  occupancy?: string | false;
+  /**
+   * When someone's asleep in a kids', guest or master bedroom: at the `hours`
+   * below (default), while the occupancy `sensor` is on, or `never`.
+   */
+  sleep?: 'hours' | 'sensor' | 'never';
+  /** Default `"22:00"` to `"07:00"`. */
+  sleep_from?: string;
+  sleep_to?: string;
 }
 
 /** A button that runs something: a script, scene, button or automation, or any service. */
@@ -723,7 +767,15 @@ export interface AlertConfig {
 export interface LuxFrameConfig {
   type: string;
   pages: PageConfig[];
-  /** LuxFrame's glass look (auto/light/dark), or `ha` to use the active HA theme. */
+  /**
+   * How cards are drawn: `luxframe` (default), its glass; `storybook`,
+   * illustrated scenes; or `ha`, the active Home Assistant theme.
+   */
+  card_theme?: CardTheme;
+  /**
+   * Light or dark, or `auto` (default) for whichever the house is in. `ha`,
+   * from before there was a `card_theme`, is the same as `card_theme: ha`.
+   */
   theme?: 'auto' | 'light' | 'dark' | 'ha';
   /**
    * The language of LuxFrame's own words, by code, such as `de`, whatever Home
@@ -807,6 +859,8 @@ export interface LuxFrameConfig {
 }
 
 export type MediaStyle = 'standard' | 'cassette';
+
+export type CardTheme = 'luxframe' | 'storybook' | 'ha';
 
 export interface QuickPanelConfig {
   /** Defaults to whichever speaker is playing, Music Assistant's first. */

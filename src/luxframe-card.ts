@@ -1,6 +1,7 @@
 import { LitElement, html, nothing, type PropertyValues } from 'lit';
 import { keyed } from 'lit/directives/keyed.js';
 import { activeAlerts, isMoment, type ActiveAlert } from './alerts';
+import { useCardTheme } from './card-theme';
 import { badgeItems } from './badges';
 import { define } from './define';
 import { hasPopover, type Anchor } from './detail/popover';
@@ -15,7 +16,7 @@ import { PageFeed } from './frame/feed';
 import './frame/keypad';
 import { LayerGuard } from './frame/layers';
 import { editingLocked } from './frame/lock';
-import { cornerStyle, frameScale, pageStyle } from './frame/look';
+import { appearance, cardTheme, cornerStyle, frameScale, pageStyle } from './frame/look';
 import { PinLock } from './frame/pin';
 import { QuickPull } from './frame/pull';
 import { frameStyles } from './frame/styles';
@@ -375,7 +376,8 @@ export class LuxFrameCard extends LitElement implements EditorHost {
     // What screen readers say it in, and where long words break.
     if (this.lang !== speaking()) this.lang = speaking();
     this.toggleAttribute('dark', this._isDark);
-    this.toggleAttribute('ha-theme', this._shown?.theme === 'ha');
+    this.toggleAttribute('ha-theme', cardTheme(this._shown) === 'ha');
+    useCardTheme(cardTheme(this._shown));
     if (hasPageBar(this._shown)) this.setAttribute('page-bar', this._shown!.navigation!);
     else this.removeAttribute('page-bar');
     const style = this._shown?.style ?? 'auto';
@@ -502,8 +504,8 @@ export class LuxFrameCard extends LitElement implements EditorHost {
   }
 
   private get _isDark(): boolean {
-    const mode = this._shown?.theme ?? 'auto';
-    if (mode === 'light' || mode === 'dark') return mode === 'dark';
+    const mode = appearance(this._shown);
+    if (mode !== 'auto') return mode === 'dark';
     if (this._kioskDark !== undefined) return this._kioskDark;
     if (this.hass?.themes?.darkMode !== undefined) return this.hass.themes.darkMode;
     return this._media.matches;

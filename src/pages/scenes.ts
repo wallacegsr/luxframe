@@ -1,5 +1,6 @@
 import { LitElement, html, nothing } from 'lit';
 import { type BadgeItem } from '../badges';
+import { CardThemeWatch } from '../card-theme';
 import { define } from '../define';
 import { resolve } from '../entity';
 import { t } from '../i18n';
@@ -23,11 +24,13 @@ export class LuxFrameScenes extends LitElement {
   declare badges?: BadgeItem[];
   declare editing?: boolean;
 
+  private _theme = new CardThemeWatch(this);
+
   protected render() {
     if (!this.config) return nothing;
     return html`
       ${titleBar(this)}
-      <div class="grid">
+      <div class="grid ${this._theme.storybook ? 'drawn' : ''}">
         ${(this.config.scenes ?? []).map(
           (scene, i) => html`<div class="cell" style="--i: ${i}">
             <luxframe-tile .hass=${this.hass} .entity=${scene} subtitle="state"></luxframe-tile>

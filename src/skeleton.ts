@@ -1,6 +1,7 @@
 import { LitElement, css, html } from 'lit';
 import { define } from './define';
 import { t } from './i18n';
+import { EMPTY, Story, storyStyles } from './story/card';
 import { glass, tileBase } from './theme';
 import type { HomeAssistant } from './types';
 
@@ -77,7 +78,13 @@ export const boneLineStyles = [
 
 /** A tile still loading: an icon's place and two lines of text, in the tile's glass, shimmering. */
 export class LuxFrameSkeleton extends LitElement {
+  private _story = new Story(this);
+
   protected render() {
+    if (this._story.on) {
+      const lines = html`<div class="words"><div class="bone name"></div><div class="bone state"></div></div>`;
+      return this._story.tile({ wall: 'plain', scene: () => EMPTY, tall: 100, key: ['loading'], page: lines }, t('Loading'));
+    }
     return html`<div class="tile glass" role="img" aria-label=${t('Loading')}>
       <div class="bone chip"></div>
       <div class="words">
@@ -91,6 +98,7 @@ export class LuxFrameSkeleton extends LitElement {
     tileBase,
     glass,
     shimmer,
+    storyStyles,
     css`
       /* At least a tile's height, so it holds its place where nothing else
          sets its height, as in a room's list. */
@@ -103,6 +111,10 @@ export class LuxFrameSkeleton extends LitElement {
         flex-direction: column;
         justify-content: space-between;
         padding: 16px 18px;
+      }
+
+      .story {
+        --lf-text: var(--ink);
       }
 
       .chip {

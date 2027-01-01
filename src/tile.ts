@@ -14,16 +14,20 @@ import {
   runScene,
   stateLabel,
   tapAction,
+  tapActs,
   togglesAtOnce,
   trackedOn,
 } from './entity';
 import { ACT_MS, Hold, Taps, endPress, strayed } from './gesture';
 import { t } from './i18n';
 import { stateIcon } from './icon';
+import { icon as glyph } from './icons';
 import { LevelSetter } from './live';
 import { Pending } from './pending';
 import { pickPicture, pictureStyles, renderPictures } from './picture';
 import { isLoading } from './skeleton';
+import { EMPTY, Story, storyStyles, wallOf } from './story/card';
+import { drawn, isReading, modeOf, ownWall, thingFor, thingNow, workIcon } from './story/things';
 import { glass, tileBase } from './theme';
 import type { EntityRef, HassEntity, HomeAssistant, TileAction, TileSize } from './types';
 
@@ -91,6 +95,7 @@ export class LuxFrameTile extends LitElement {
     if (this.dispatchEvent(hold)) this._detail();
   });
   private _taps = new Taps();
+  private _story = new Story(this);
   /** The level being dragged to, then held until the device reports it. */
   private _level = new LevelSetter(this, () => this.hass);
   /** On or off as just tapped, until the device says so. */
@@ -119,7 +124,7 @@ export class LuxFrameTile extends LitElement {
     if (e.button !== 0 || this._press?.dragging) return;
     if (!this._hold.down(e, this._own?.hold_action ? ACT_MS : undefined)) return this._cancel();
     this._taps.press();
-    const icon = this.renderRoot.querySelector('.icon');
+    const icon = this.renderRoot.querySelector('.icon, .work');
     const tile = e.currentTarget as HTMLElement;
     this._pressed = true;
     this._press = {
@@ -291,6 +296,50 @@ export class LuxFrameTile extends LitElement {
     const cutout = !!picked.all.length && fit === 'contain';
     const does = momentary ? t('Run {name}', { name }) : t('Toggle {name}', { name });
 
+    if (this._story.on) {
+      const room = wallOf(this.hass, stateObj?.entity_id);
+      const kind = thingFor(stateObj, name, room);
+      const wall = (this.subtitle === 'area' && room) || ownWall(stateObj?.entity_id, kind);
+      const now = thingNow(stateObj, active, active || dragging ? level : null);
+      const reading = !!stateObj && isReading(stateObj);
+      const words = this.subtitle === 'state' ? '' : (area ?? '');
+      const card = this._story.card({
+        wall,
+        mode: stateObj && modeOf(stateObj),
+        ...(cutout ? { scene: () => EMPTY, tall: 100, now, key: ['cutout'], page: renderPictures(this.hass, this, picked, 'contain') } : drawn(kind, now)),
+        name,
+        big: reading ? big : '',
+        state: reading ? '' : big,
+        place: words === big ? '' : words,
+        pictures: photo ? renderPictures(this.hass, this, picked, 'cover') : undefined,
+        lit: active,
+        works: tapActs(stateObj)
+          ? html`<button class="work" aria-label=${does} aria-pressed=${momentary && tracked === undefined ? nothing : active}
+              @keydown=${(e: KeyboardEvent) => this._key('icon', e)}>
+              ${own?.icon || (own?.icon_off && !active) ? iconTemplate : glyph(workIcon(stateObj!))}
+            </button>`
+          : undefined,
+      });
+      return html`
+        <div
+          class="${card.cls} ${this._pressed || this._flash ? 'pressed' : ''} ${dragging ? 'dragging' : ''} ${stateObj ? '' : 'missing'}"
+          style="${card.style}; touch-action: ${levelOf(stateObj) === null ? 'pan-x pan-y' : 'pan-x'}"
+          role="group"
+          tabindex="0"
+          aria-label="${name}, ${status}"
+          @pointerdown=${this._down}
+          @pointermove=${this._move}
+          @pointerup=${this._up}
+          @pointercancel=${this._gone}
+          @lostpointercapture=${this._up}
+          @contextmenu=${(e: Event) => e.preventDefault()}
+          @keydown=${(e: KeyboardEvent) => e.target === e.currentTarget && this._key('body', e)}
+        >
+          ${card.body}
+        </div>
+      `;
+    }
+
     return html`
       <div
         class="tile glass ${active ? 'active' : ''} ${this._pressed || this._flash ? 'pressed' : ''} ${photo ? 'pictured' : ''} ${stateObj
@@ -341,7 +390,17 @@ export class LuxFrameTile extends LitElement {
     tileBase,
     glass,
     pictureStyles,
+    storyStyles,
     css`
+      .story {
+        min-height: 120px;
+        transition: transform var(--lf-fast);
+      }
+
+      .story.pressed {
+        transform: scale(0.98);
+      }
+
       .tile {
         display: flex;
         flex-direction: column;
@@ -514,7 +573,7 @@ export class LuxFrameTile extends LitElement {
 
       .eyebrow,
       .big,
-      .glow {
+      .tile > .glow {
         display: none;
       }
 
@@ -547,7 +606,7 @@ export class LuxFrameTile extends LitElement {
           min-height: 156px;
         }
 
-        .glow {
+        .tile > .glow {
           display: block;
           position: absolute;
           top: -45%;

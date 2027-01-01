@@ -6,6 +6,8 @@ import { openDetail, resolve, stateLabel } from '../entity';
 import { t } from '../i18n';
 import { icon } from '../icons';
 import { Pending } from '../pending';
+import { Story, storyStyles, wallOf, work } from '../story/card';
+import { drawn, ownWall, thingNow } from '../story/things';
 import { glass, tileBase } from '../theme';
 import type { HomeAssistant, ThermostatTileConfig, TileSize } from '../types';
 
@@ -40,6 +42,7 @@ export class LuxFrameThermostatTile extends LitElement {
   );
 
   private _mode = new Pending<string>(this);
+  private _story = new Story(this);
 
   constructor() {
     super();
@@ -87,6 +90,7 @@ export class LuxFrameThermostatTile extends LitElement {
     if (!this.config) return nothing;
     const stateObj = this._stateObj;
     if (!stateObj) {
+      if (this._story.on) return this._story.message(t('No thermostat'));
       return html`<div class="tile glass empty muted">${t('No thermostat')}</div>`;
     }
 
@@ -122,6 +126,33 @@ export class LuxFrameThermostatTile extends LitElement {
           ? `${modeName} · ${action}`
           : (action ?? modeName);
     const modes: string[] = a.hvac_modes ?? [];
+
+    if (this._story.on) {
+      // A mode just tapped is drawn as it will be, until it says what it's doing.
+      const now = thingNow(mode === stateObj.state ? stateObj : { ...stateObj, state: mode, attributes: {} }, mode !== 'off', null);
+      // On a phone's small tile, the buttons take all of the floor.
+      const narrow = (this._story.box?.[0] ?? Infinity) < 190 && target !== undefined;
+      const step = (up: boolean) => work(chevron(up, 24), up ? t('Raise') : t('Lower'), (e) => this._step(up ? 1 : -1, e), { disabled: unavailable });
+      return this._story.tile(
+        {
+          ...drawn('climate', now),
+          wall: wallOf(this.hass, stateObj.entity_id) ?? ownWall(stateObj.entity_id, 'climate'),
+          name,
+          big: /\d/.test(big) ? `${big}°` : big,
+          state: narrow ? undefined : status,
+          place: narrow ? undefined : sub || undefined,
+          works: target === undefined ? undefined : html`${step(false)}${step(true)}`,
+          under:
+            roomy && modes.length > 1 && !unavailable
+              ? html`<div class="chips">${modes.map((m) =>
+                  work(HVAC_ICONS[m] ? icon(HVAC_ICONS[m], 22) : hvacLabel(m).charAt(0), hvacLabel(m), (e) => this._setMode(m, e), { on: m === mode }),
+                )}</div>`
+              : undefined,
+        },
+        `${t('{name}, set to {temp}. Open details', { name, temp: big })}. ${status}`,
+        () => this._detail(),
+      );
+    }
 
     return html`
       <div class="tile glass ${color ? 'tinted' : ''}" style=${color ? `--mode: ${color}` : ''}>
@@ -159,6 +190,7 @@ export class LuxFrameThermostatTile extends LitElement {
   static styles = [
     tileBase,
     glass,
+    storyStyles,
     css`
       .tile {
         display: flex;

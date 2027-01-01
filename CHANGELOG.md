@@ -6,6 +6,34 @@ All notable changes to LuxFrame are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- A second theme, Storybook, that draws every tile as a flat, animated scene.
+  Choose it under Customize → Look → Theme, or with `card_theme: storybook`.
+  - Each device has a drawing for what it is, what it's called and the room it's
+    in, and it does what the device does: a lamp glows as bright as it's set, a fan
+    turns at its speed, curtains stand as far open as they are, a record spins with
+    the album's cover beside it.
+  - Room tiles show the whole room at once, with the TV, the speaker, the vacuum,
+    the heating, and someone asleep in the bed from 10 PM to 7 AM, while a sensor's
+    on, or never. There are eleven: living, dining, kitchen, foyer, deck, kids,
+    study, guest, master, washroom, and a plain one for anything else.
+  - Weather, the sun and energy are a landscape under the sky as it is, and people
+    are portraits, in gray while they're out.
+  - Wider tiles have more in them, dark is night, and a yellow button is on and a
+    brown one off. Pop-ups, badges and the quick panel stay glass.
+- Room tiles for rooms that aren't areas in Home Assistant, with the devices you
+  choose, and a setting for which kind of room each is.
+
+### Changed
+
+- Room tiles have a button each for the lights and the fan, the room's own icon,
+  its temperature, and what's going on in it, such as heating or cleaning. Each
+  device is found in the area, or chosen in the tile's settings.
+- Customize → Look → Theme has the theme (LuxFrame, Storybook or Home Assistant)
+  and its appearance (auto, light or dark) as two settings. `theme` in YAML works
+  as before, `theme: ha` included.
+
 ## [0.35.1] - 2026-12-26
 
 ### Changed

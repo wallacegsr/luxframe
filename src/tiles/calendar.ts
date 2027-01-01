@@ -15,8 +15,10 @@ import { openView } from '../entity';
 import { locale, t } from '../i18n';
 import { icon } from '../icons';
 import { boneLineStyles, boneLines } from '../skeleton';
+import { Story, storyStyles } from '../story/card';
+import { bare, tearOff } from '../story/objects';
 import { glass, tileBase } from '../theme';
-import { formatClock } from '../time';
+import { formatClock, formatDate } from '../time';
 import type { CalendarTileConfig, HomeAssistant, TileSize } from '../types';
 import { goTo } from './goto';
 
@@ -42,6 +44,7 @@ export class LuxFrameCalendarTile extends LitElement {
 
   private _poll = new Poller(this, () => this._load(), REFRESH_MS);
   private _loadedFor = '';
+  private _story = new Story(this);
 
   constructor() {
     super();
@@ -81,6 +84,33 @@ export class LuxFrameCalendarTile extends LitElement {
     return e.allDay ? day : `${day} · ${formatClock(this.hass, e.start)}`;
   }
 
+  /** In Storybook: a calendar on the wall, and what's next on the floor or on paper beside it. */
+  private _renderStory(open: () => void) {
+    const now = new Date();
+    const events = this._events ?? [];
+    const [next] = events;
+    const paper = this.size === 'm' || this.size === 'l';
+    const month = now.toLocaleDateString(locale(this.hass), { month: 'short' });
+    const quiet = this._events ? t('Nothing coming up') : '';
+    const page = paper
+      ? html`<div class="paper ${this._month ? 'is-month' : ''}">${this._month ? this._renderMonth() : this._renderUpcoming()}</div>`
+      : this.size === 'w' && next
+        ? html`<div class="paper beside">${this._renderUpcoming()}</div>`
+        : undefined;
+    return this._story.tile(
+      {
+        wall: 'study',
+        ...(paper ? bare() : tearOff(month, now.getDate(), !!page)),
+        name: t('Calendar'),
+        state: page ? formatDate(this.hass, now) : (next?.summary ?? quiet),
+        place: page || !next ? undefined : this._when(next),
+        page,
+      },
+      [t('Calendar'), next ? `${next.summary}, ${this._when(next)}` : quiet].filter(Boolean).join(', '),
+      open,
+    );
+  }
+
   private _renderUpcoming() {
     const calendars = this._calendars;
     const events = (this._events ?? []).slice(0, SHOWN[this.size] ?? 1);
@@ -92,7 +122,7 @@ export class LuxFrameCalendarTile extends LitElement {
       </div>`;
     }
     return html`
-      ${this.size === 'm' || this.size === 'l' ? html`<div class="head muted">${t('Up next')}</div>` : nothing}
+      ${this.size === 'm' || this.size === 'l' ? html`<div class=${this._story.on ? 'binding' : 'head muted'}>${t('Up next')}</div>` : nothing}
       <ul>
         ${events.map(
           (e) => html`<li>
@@ -130,7 +160,7 @@ export class LuxFrameCalendarTile extends LitElement {
       }),
     );
     return html`
-      <div class="head">${now.toLocaleDateString(locale(this.hass), { month: 'long', year: 'numeric' })}</div>
+      <div class=${this._story.on ? 'binding' : 'head'}>${now.toLocaleDateString(locale(this.hass), { month: 'long', year: 'numeric' })}</div>
       <div class="month" role="grid">
         ${names.map((n) => html`<span class="muted wd">${n}</span>`)}
         ${Array.from({ length: offset }, () => html`<span></span>`)}
@@ -145,10 +175,13 @@ export class LuxFrameCalendarTile extends LitElement {
   }
 
   protected render() {
-    if (!this._calendars.length) return html`<div class="tile glass quiet muted">${t('No calendar')}</div>`;
+    if (!this._calendars.length) {
+      return this._story.on ? this._story.message(t('No calendar')) : html`<div class="tile glass quiet muted">${t('No calendar')}</div>`;
+    }
+    const open = () => void (goTo(this, { type: 'calendar' }) || openView(this, { title: t('Calendar'), tile: this.config ?? { type: 'calendar' } }));
+    if (this._story.on) return this._renderStory(open);
     return html`
-      <div class="tile glass ${this._month ? 'is-month' : ''}" role="button" tabindex="0"
-        @click=${() => goTo(this, { type: 'calendar' }) || openView(this, { title: t('Calendar'), tile: this.config ?? { type: 'calendar' } })}>
+      <div class="tile glass ${this._month ? 'is-month' : ''}" role="button" tabindex="0" @click=${open}>
         ${this._month ? this._renderMonth() : this._renderUpcoming()}
       </div>
     `;
@@ -157,6 +190,7 @@ export class LuxFrameCalendarTile extends LitElement {
   static styles = [
     tileBase,
     glass,
+    storyStyles,
     boneLineStyles,
     css`
       .tile {
@@ -235,6 +269,22 @@ export class LuxFrameCalendarTile extends LitElement {
 
       :host([size='w']) li {
         flex: 1;
+      }
+
+      /* One above the other on a wide tile's paper. */
+      :host([size='w']) .paper ul {
+        flex-direction: column;
+        justify-content: center;
+        gap: 6px;
+        height: 100%;
+      }
+
+      :host([size='w']) .paper li {
+        flex: 0 1 auto;
+      }
+
+      .paper .when {
+        white-space: nowrap;
       }
 
       .is-month {

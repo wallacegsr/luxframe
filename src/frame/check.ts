@@ -17,6 +17,9 @@ export function checkConfig(config: LuxFrameConfig): void {
   if (config.theme && !['auto', 'light', 'dark', 'ha'].includes(config.theme)) {
     throw new Error(`Unknown theme "${config.theme}". Use auto, light, dark or ha.`);
   }
+  if (config.card_theme && !['luxframe', 'storybook', 'ha'].includes(config.card_theme)) {
+    throw new Error(`Unknown card_theme "${config.card_theme}". Use luxframe, storybook or ha.`);
+  }
   const { language } = config;
   if (language !== undefined && language !== null && language !== 'auto' && !(typeof language === 'string' && known(language))) {
     throw new Error(`Unknown language "${language}". Use auto, or one of ${Object.keys(NAMES).join(', ')}.`);

@@ -2,6 +2,7 @@ import { css, html } from 'lit';
 import { define } from '../define';
 import { openView } from '../entity';
 import { t } from '../i18n';
+import { CardThemeWatch } from '../card-theme';
 import '../santa/scene';
 import { tileBase } from '../theme';
 import type { SantaTileConfig } from '../types';
@@ -12,13 +13,15 @@ import { SizedTile } from './sized';
 export class LuxFrameSantaTile extends SizedTile {
   declare config?: SantaTileConfig;
 
+  private _theme = new CardThemeWatch(this);
+
   private _open = (): void => {
     if (!goTo(this, { type: 'santa' })) openView(this, { title: t('Santa'), tile: this.config ?? { type: 'santa' } });
   };
 
   protected render() {
     return html`<div
-      class="tile"
+      class="tile ${this._theme.storybook ? 'square' : ''}"
       role="button"
       tabindex="0"
       aria-label=${t('Santa')}
@@ -39,6 +42,11 @@ export class LuxFrameSantaTile extends SizedTile {
       .tile {
         cursor: pointer;
         outline: none;
+      }
+
+      /* In Storybook, corners like the other cards'. */
+      .square {
+        border-radius: var(--lf-page-radius, var(--luxframe-radius, 6px));
       }
 
       .tile:focus-visible {

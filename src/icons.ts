@@ -65,6 +65,22 @@ const ICONS = {
   refresh: svg`<path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v4h-4" />`,
   folder: svg`<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />`,
   back: svg`<path d="M15 5l-7 7 7 7" />`,
+  // Storybook's own, a little rounder.
+  'story-fan': svg`<g transform="translate(12 12) rotate(14)"><path d="M0 0C-4-2.5-4-8.8 0-8.8S4-2.5 0 0z" /><path d="M0 0C2.5-4 8.8-4 8.8 0S2.5 4 0 0z" /><path d="M0 0C4 2.5 4 8.8 0 8.8S-4 2.5 0 0z" /><path d="M0 0C-2.5 4-8.8 4-8.8 0S-2.5-4 0 0z" /></g>`,
+  'story-bulb': svg`<path d="M9 17v-.8c0-1.1-.5-1.9-1.3-2.7a6.5 6.5 0 1 1 8.6 0c-.8.8-1.3 1.6-1.3 2.7v.8zM9.5 20.5h5" />`,
+  'story-blinds': svg`<path d="M4 4h16M6 4v15h12V4M6 9h12M6 14h12" />`,
+  'story-flame': svg`<path d="M12.3 3.2c.4 3.3 4.9 5.3 4.9 10.4a5.2 5.2 0 0 1-10.4.3c0-2 .9-3.3 1.9-4.3.1 1.4.7 2.2 1.5 2.5.2-3.2.5-6.3 2.1-8.9z" />`,
+  // Rooms.
+  sofa: svg`<path d="M6 10.5V8a3 3 0 0 1 3-3h6a3 3 0 0 1 3 3v2.5" /><path d="M3 12.5a2 2 0 0 1 4 0V14h10v-1.5a2 2 0 0 1 4 0V18H3zM6 18v2M18 18v2" />`,
+  table: svg`<path d="M3 11h18M6 11v9M18 11v9M8.5 7.5h7a3.5 3.5 0 0 1-7 0z" />`,
+  pot: svg`<path d="M5 10h14v7a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3zM2.5 12H5M19 12h2.5M9.5 6.5c-1.2-1.2 1-2 0-3.5M14.5 6.5c-1.2-1.2 1-2 0-3.5" />`,
+  door: svg`<path d="M6 21V9a6 6 0 0 1 12 0v12M3.5 21h17M14 14v1.5" />`,
+  plant: svg`<path d="M8 15h8l-1.2 6H9.2zM12 15V9M12 11.5c0-4 2.5-6 6.5-6 0 4-2.5 6-6.5 6zM12 9c0-3.5-2.5-5.5-6-5.5C6 7 8.5 9 12 9z" />`,
+  blocks: svg`<rect x="3.5" y="12.5" width="8" height="8" rx="1.5" /><rect x="12.5" y="12.5" width="8" height="8" rx="1.5" /><rect x="8" y="3.5" width="8" height="8" rx="1.5" />`,
+  desk: svg`<path d="M3 13.5h18M5 13.5V20M19 13.5V20M8 4.5h8V10H8zM12 10v3.5" />`,
+  bed: svg`<path d="M3 6v13M3 15.5h18V19M21 15.5V14a4 4 0 0 0-4-4h-6v5.5" /><circle cx="7" cy="12" r="1.8" />`,
+  'bed-double': svg`<path d="M4.5 11V7a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v4M3 19v-5a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v5M3 16.5h18M8 11V8.5h8V11" />`,
+  bath: svg`<path d="M3 12h18v2a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5zM6 12V6a2.5 2.5 0 0 1 5 0M7.5 19l-1 2M16.5 19l1 2" />`,
 };
 
 export type IconName = keyof typeof ICONS;
