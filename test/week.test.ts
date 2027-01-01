@@ -96,7 +96,11 @@ test('a calendar can have a color of its own', () => {
 });
 
 describe.each(['luxframe', 'storybook', 'nothing', 'ha'] as const)('a week in %s', (theme) => {
-  const iso = (hours: number) => new Date(Date.now() + hours * 3_600_000).toISOString();
+  /** An hour some days from now, which is the same day whenever it's run. */
+  const iso = (days: number, hour: number) => {
+    const now = new Date();
+    return new Date(now.getFullYear(), now.getMonth(), now.getDate() + days, hour).toISOString();
+  };
 
   async function tileOf(config: Partial<CalendarTileConfig>, [w, h]: [number, number], states: HassEntity[] = [entity('calendar.home', 'off')], raw: unknown[] | null = []) {
     useCardTheme(theme);
@@ -118,7 +122,7 @@ describe.each(['luxframe', 'storybook', 'nothing', 'ha'] as const)('a week in %s
   }
 
   test('has a column for each day, as many as it’s to have', async () => {
-    const { all, text, callApi } = await tileOf({}, [1184, 420], undefined, [{ summary: 'Dentist', start: { dateTime: iso(24) }, end: { dateTime: iso(25) }, location: 'Main Street' }]);
+    const { all, text, callApi } = await tileOf({}, [1184, 420], undefined, [{ summary: 'Dentist', start: { dateTime: iso(1, 10) }, end: { dateTime: iso(1, 11) }, location: 'Main Street' }]);
     expect(all('section')).toHaveLength(7);
     expect(all('.wk-event')).toHaveLength(1);
     expect(all('.wk-free')).toHaveLength(6);
@@ -132,7 +136,7 @@ describe.each(['luxframe', 'storybook', 'nothing', 'ha'] as const)('a week in %s
   });
 
   test('is a list on a small one', async () => {
-    const { all } = await tileOf({}, [285, 420], undefined, [{ summary: 'Dentist', start: { dateTime: iso(48) }, end: { dateTime: iso(49) } }]);
+    const { all } = await tileOf({}, [285, 420], undefined, [{ summary: 'Dentist', start: { dateTime: iso(2, 10) }, end: { dateTime: iso(2, 11) } }]);
     expect(all('section')).toHaveLength(0);
     expect(all('.wk-day')).toHaveLength(2);
   });
