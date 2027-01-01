@@ -1,3 +1,5 @@
+import type { DrawingName } from './story/drawings';
+
 // The slice of Home Assistant's frontend `hass` object LuxFrame relies on.
 // HA passes the full object; keeping this narrow makes the mock in dev/ easy.
 
@@ -120,7 +122,8 @@ export type EntityRef =
       icon?: string;
       /** The icon while it's off, as `image_off` is the picture. */
       icon_off?: string;
-    } & TilePictures &
+    } & Drawable &
+      TilePictures &
       SceneTracking &
       TileActions);
 
@@ -261,7 +264,12 @@ interface GridTileBase extends TileActions {
   visibility?: Array<Record<string, unknown>>;
 }
 
-export interface EntityTileConfig extends GridTileBase, TilePictures, SceneTracking {
+/** What Storybook draws for it, in place of what its name and room suggest. */
+interface Drawable {
+  drawing?: DrawingName;
+}
+
+export interface EntityTileConfig extends GridTileBase, TilePictures, SceneTracking, Drawable {
   type?: 'entity';
   entity: string;
   name?: string;
@@ -270,7 +278,7 @@ export interface EntityTileConfig extends GridTileBase, TilePictures, SceneTrack
 }
 
 /** A light switch: a tap anywhere turns it on or off, a drag up or down dims it. */
-export interface SwitchTileConfig extends GridTileBase, TilePictures {
+export interface SwitchTileConfig extends GridTileBase, TilePictures, Drawable {
   type: 'switch';
   entity: string;
   name?: string;
@@ -410,7 +418,7 @@ export interface RoomTileConfig extends GridTileBase, RoomPictures {
 }
 
 /** A button that runs something: a script, scene, button or automation, or any service. */
-export interface ButtonTileConfig extends GridTileBase {
+export interface ButtonTileConfig extends GridTileBase, Drawable {
   type: 'button';
   /** What it runs; with `action`, what the action acts on. */
   entity?: string;
@@ -424,7 +432,7 @@ export interface ButtonTileConfig extends GridTileBase {
 }
 
 /** A sensor's value over a graph of its recent history. */
-export interface SensorTileConfig extends GridTileBase {
+export interface SensorTileConfig extends GridTileBase, Drawable {
   type: 'sensor';
   entity: string;
   name?: string;
@@ -461,7 +469,7 @@ export interface VacuumTileConfig extends GridTileBase {
 }
 
 /** A number helper (`input_number` or `number`) with a slider. */
-export interface NumberTileConfig extends GridTileBase {
+export interface NumberTileConfig extends GridTileBase, Drawable {
   type: 'number';
   entity: string;
   name?: string;

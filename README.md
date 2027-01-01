@@ -703,8 +703,8 @@ tiles:
 
 | Tile type      | Options                                   | Default size |
 | -------------- | ----------------------------------------- | ------------ |
-| `entity`       | `entity`, `name`, `icon`, `icon_off` (see [icons of your own](#icons-of-your-own)), [pictures](#pictures-on-tiles). A bare entity id is shorthand for this. | `s` |
-| `switch`       | `entity` (a light, switch, fan or `input_boolean`), `name`, `icon`, `icon_off`, [pictures](#pictures-on-tiles). A light switch: a tap anywhere turns it on or off, a drag up or down dims it, and a dimmed light shows its level as a fill. | `s` |
+| `entity`       | `entity`, `name`, `icon`, `icon_off` (see [icons of your own](#icons-of-your-own)), [pictures](#pictures-on-tiles), [`drawing`](#storybook). A bare entity id is shorthand for this. | `s` |
+| `switch`       | `entity` (a light, switch, fan or `input_boolean`), `name`, `icon`, `icon_off`, [pictures](#pictures-on-tiles), [`drawing`](#storybook). A light switch: a tap anywhere turns it on or off, a drag up or down dims it, and a dimmed light shows its level as a fill. | `s` |
 | `thermostat`   | `entity` (a `climate.*`), `name`. Glass, with what it's doing in the mode's color; medium and large tiles add mode buttons. | `m` |
 | `weather`      | `entity` (default: your first weather entity). A tap opens the next hours and the week. | `s` |
 | `clock`        |                                           | `s`          |
@@ -716,13 +716,13 @@ tiles:
 | `sun`          | `entity` (default `sun.sun`). Next sunrise or sunset; an arc on bigger tiles. A tap opens the day from dawn to dusk. | `s` |
 | `todo`         | `entity` (a `todo.*`). Tap a circle to tick an item off; tap the tile to add items and see the done ones. | `m` |
 | `room`         | `area` (id or name), `room`, `name`, its devices, `image`, `image_off`, `images`. The room's lights and fan to switch, its temperature, and what's going on in it; a tap opens the page with the room's name, or the room in a sheet when there isn't one. In [Storybook](#storybook) it's a drawing of the room. See [Rooms](#rooms). | `s` |
-| `button`       | `entity` (a script, scene, button or automation) or `action` (a service, such as `light.turn_off`) with `data`; `name`, `icon`, `confirm` (`true` asks for a second tap). Runs it, and says when it last ran. | `s` |
-| `sensor`       | `entity`, `name`, `hours` (default 24). The value over a graph of its recent past. | `s` |
+| `button`       | `entity` (a script, scene, button or automation) or `action` (a service, such as `light.turn_off`) with `data`; `name`, `icon`, [`drawing`](#storybook), `confirm` (`true` asks for a second tap). Runs it, and says when it last ran. | `s` |
+| `sensor`       | `entity`, `name`, [`drawing`](#storybook), `hours` (default 24). The value over a graph of its recent past. | `s` |
 | `alarm`        | `entity` (an `alarm_control_panel.*`), `name`. Armed or not on a shield. | `s` |
 | `timer`        | `entity` (a `timer.*`), `name`. A ring counting down, with start and pause. | `s` |
 | `people`       | `entities` (default: everyone). Each person's picture, ringed when they're home, and where they are. | `w` |
 | `vacuum`       | `entity`, `name`. What it's doing and its battery; the icon starts or pauses it. | `s` |
-| `number`       | `entity` (an `input_number` or `number`), `name`. Its value, with a slider from wide up. | `w` |
+| `number`       | `entity` (an `input_number` or `number`), `name`, [`drawing`](#storybook). Its value, with a slider from wide up. | `w` |
 | `select`       | `entity` (an `input_select` or `select`), `name`. The chosen option, with every option from wide up. | `w` |
 | `energy`       | `solar`, `grid`, `battery`, `home` (power sensors; any left out are found by name). Power flowing now; from medium up, drawn between the four. The grid reads positive importing, a battery positive discharging. | `m` |
 | `santa`        | `view` (`follow`, `world` or `village`), `preview` (default `false`). [Where Santa is](#santa), or a countdown. A tap opens the Santa page, or the map in a sheet when there isn't one. | `m` |
@@ -1680,7 +1680,8 @@ room's devices in one picture.
 - **The drawing** is chosen by what the device is, what it's called and the room
   it's in: "Bedside Lamp", "Desk Lamp" and "Porch Light" each get their own, and
   a scene called "Good Night" or "Movie Time" does too. Names work in every
-  language LuxFrame speaks. A wider tile has more furniture in it.
+  language LuxFrame speaks. A wider tile has more furniture in it. When it
+  guesses wrong, [choose another](#choosing-a-drawing).
 - **The color** is the room's, so tiles from one area match its room tile. A
   device in no area has its kind's.
 - **The button** is yellow for on and brown for off. Taps, holds and drags do what
@@ -1694,6 +1695,29 @@ Cameras and photos hang in a frame, calendars and to-do lists are on paper, and
 backgrounds, titles, badges, pop-ups and the quick panel stay glass, and Santa
 keeps his own scenes. `tile_style` doesn't apply here. Movement stops on devices
 set to reduce motion.
+
+#### Choosing a drawing
+
+Tap a tile while editing and pick one under **Drawing**; **All drawings** shows
+the rest. Or name it in YAML, on an `entity`, `switch`, `button`, `sensor` or
+`number` tile, or a device on a room, scenes or home page:
+
+```yaml
+- type: switch
+  entity: light.back_deck
+  drawing: string-lights
+```
+
+Any drawing goes with any device, and does what it can with it: a radiator on a
+smart plug warms up while the plug's on. They are:
+
+- lights: `floor-lamp`, `bedside-lamp`, `table-lamp`, `desk-lamp`,
+  `ceiling-light`, `pendant`, `porch-light`, `string-lights`, `christmas-tree`
+- things: `wall-switch`, `coffee`, `fan`, `radiator`, `tv`, `speaker`, `vacuum`,
+  `alarm`, `button`, `sideboard`
+- openings: `curtains`, `blinds`, `window`, `door`, `doorway`, `garage`, `lock`
+- scenes: `candles`, `dinner`, `bedtime`, `sunrise`, `leaving`
+- readings: `gauge`, `thermometer`, `water`, `battery`
 
 ## Kiosk Satellite
 

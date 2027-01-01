@@ -9,6 +9,9 @@ import { WORKED } from '../guard';
 import { withPhone } from '../screens';
 import { MAX_ROWS, sizeFor, sizeOf, spanOf } from '../sizes';
 import { findArea } from '../data';
+import { wallOf } from '../story/card';
+import type { DrawingName } from '../story/drawings';
+import { thingFor } from '../story/things';
 import type {
   ButtonTileConfig,
   CameraTileConfig,
@@ -18,10 +21,12 @@ import type {
   GridTileConfig,
   HomeAssistant,
   NowPlayingTileConfig,
+  NumberTileConfig,
   PageConfig,
   PhotoTileConfig,
   RoomTileConfig,
   SantaTileConfig,
+  SensorTileConfig,
   SwitchTileConfig,
   TileActions,
   TileSize,
@@ -29,6 +34,7 @@ import type {
 import { actionRows } from './action-rows';
 import { normalizeTile, tileLabel } from './layout';
 import './card-visual';
+import './drawing-input';
 import './icon-input';
 import './image-input';
 import './photo-settings';
@@ -37,6 +43,9 @@ import type { PhotoSettings } from './photo-settings';
 
 /** What a tap on a device's tile does: open its controls, or work it like a switch. */
 const SWITCHABLE = new Set(['light', 'switch', 'fan', 'input_boolean']);
+/** Tile kinds Storybook guesses a drawing for, so that another can be chosen. */
+const DRAWN = new Set(['entity', 'switch', 'button', 'sensor', 'number']);
+type DrawnTile = EntityTileConfig | SwitchTileConfig | ButtonTileConfig | SensorTileConfig | NumberTileConfig;
 /** Tile kinds that show one entity under a name of their own. */
 const NAMED = new Set(['entity', 'switch', 'thermostat', 'button', 'sensor', 'alarm', 'timer', 'vacuum', 'number', 'select', 'room']);
 import { LIVE_NOTE, rowStyles, switchRow } from './rows';
@@ -295,6 +304,26 @@ export class LuxFrameTileEditor extends LitElement {
         )}
       </div>
       <p class="hint muted">${t('The grid reads positive while importing; a battery, positive while discharging.')}</p>
+    `;
+  }
+
+  /** What Storybook draws for it: what its name and room suggest, or another. */
+  private _renderDrawing(tile: DrawnTile) {
+    const s = tile.entity ? this.hass?.states[tile.entity] : undefined;
+    // On a room or scenes page each has its own color, rather than its room's.
+    const room = s ? wallOf(this.hass, s.entity_id) : undefined;
+    const button = tile.type === 'button';
+    const likely = s ? thingFor(s, resolve(this.hass, { entity: s.entity_id, name: tile.name }).name, button ? undefined : room) : 'other';
+    return html`
+      <h3>${t('Drawing')}</h3>
+      <luxframe-drawing-input
+        .entity=${tile.entity}
+        .value=${tile.drawing}
+        .automatic=${button && likely === 'other' ? 'button' : likely}
+        .room=${this.listed ? undefined : room}
+        @drawing-change=${(e: CustomEvent<DrawingName | ''>) => this._set({ drawing: e.detail })}
+      ></luxframe-drawing-input>
+      <p class="hint muted">${t('Automatic goes by its name and its room.')}</p>
     `;
   }
 
@@ -612,6 +641,8 @@ export class LuxFrameTileEditor extends LitElement {
               @change=${(e: Event) => this._set({ name: (e.target as HTMLInputElement).value.trim() })}
             />`
         : nothing}
+
+      ${this._theme.storybook && DRAWN.has(kind) ? this._renderDrawing(tile as DrawnTile) : nothing}
 
       ${kind === 'entity' || kind === 'switch' || kind === 'button' ? this._renderIcon(tile as EntityTileConfig | ButtonTileConfig, kind !== 'button') : nothing}
 

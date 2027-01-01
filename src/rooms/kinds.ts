@@ -28,6 +28,8 @@ const WORDS: Array<[RegExp, RoomKind]> = (
   [
     ['bath|washroom|wash room|shower|toilet|restroom|powder room|ensuite|en suite|lavatory|wc\\b|bad\\b|badezimmer|gästebad|dusche|salle de bain|douche|baño|ducha|aseo|bagno|doccia|badkamer', 'washroom'],
     ['deck\\b|patio|terrace|balcony|porch|veranda|terrasse|balkon|balcon|terraza|balcón|porche|terrazz|portico|terras\\b', 'deck'],
+    // Anywhere else out of doors.
+    ['outdoor|outside|exterior|(?:back|front|court)? ?yard\\b|garden(?! ?room)|lawn|driveway|pool\\b(?! ?(?:room|table))|außen|draußen|(?:vor)?garten(?!zimmer)|hof\\b|extérieur|jardin|cour\\b|jardín|esterno|giardino|cortile|buiten|(?:achter|voor)?tuin(?!kamer)|erf\\b', 'deck'],
     ['guest|spare|gäste|gast\\b|chambre d.ami|invité|invitad|huésped|ospiti|logeer|gasten', 'guest'],
     ['kid|child|nursery|baby|playroom|kinder|enfant|bébé|niñ|infantil|bambin|camerett', 'kids'],
     ['dining|ess(?:zimmer|platz)|salle à manger|comedor|sala da pranzo|eetkamer|eethoek', 'dining'],

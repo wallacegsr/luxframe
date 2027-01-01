@@ -1,6 +1,10 @@
 import { render } from 'lit';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { useCardTheme } from '../src/card-theme';
+import type { LuxFrameDrawingInput } from '../src/editor/drawing-input';
+import '../src/editor/tile-editor';
+import type { LuxFrameTileEditor } from '../src/editor/tile-editor';
+import { DRAWINGS, drawingNamed, inAnother } from '../src/story/drawings';
 import { drawScene, stageFor } from '../src/story/stage';
 import { THINGS, thingFor, thingNow, type ThingKind } from '../src/story/things';
 import '../src/tile';
@@ -8,6 +12,7 @@ import type { LuxFrameTile } from '../src/tile';
 import '../src/tiles/calendar';
 import '../src/tiles/clocks';
 import '../src/tiles/home';
+import { renderTile } from '../src/tiles/render';
 import '../src/tiles/media';
 import '../src/tiles/thermostat';
 import '../src/tiles/weather';
@@ -29,6 +34,11 @@ describe('which drawing a device gets', () => {
     ['light.a', 'Table Lamp', 'tableLamp'],
     ['light.a', 'Desk Lamp', 'deskLamp'],
     ['light.a', 'Porch Light', 'porchLight'],
+    ['light.a', 'Garden Lights', 'porchLight'],
+    ['light.a', 'Back Deck', 'stringLights'],
+    ['light.a', 'Patio Ceiling', 'stringLights'],
+    ['light.a', 'Licht Terrasse', 'stringLights'],
+    ['light.a', 'Decke', 'pendant'],
     ['light.a', 'Something', 'lamp'],
     ['switch.a', 'Coffee Machine', 'coffee'],
     ['switch.a', 'Socket', 'wallSwitch'],
@@ -55,6 +65,77 @@ describe('which drawing a device gets', () => {
     const ceiling = entity('light.a', 'on');
     expect(thingFor(ceiling, 'Ceiling Lights', 'dining')).toBe('pendant');
     expect(thingFor(ceiling, 'Ceiling Lights', 'living')).toBe('ceilingLight');
+  });
+});
+
+describe('a drawing that’s chosen', () => {
+  test('can be any of them, a film’s being the TV', () => {
+    expect(new Set(DRAWINGS.map((d) => d.kind))).toEqual(new Set(KINDS.filter((kind) => kind !== 'movie')));
+    expect(new Set(DRAWINGS.map((d) => d.name)).size).toBe(DRAWINGS.length);
+  });
+
+  test('is known however it’s written, and one there isn’t is none', () => {
+    for (const name of ['string-lights', 'String Lights', 'string_lights']) expect(drawingNamed(name)?.kind).toBe('stringLights');
+    for (const name of ['lava-lamp', '', undefined, 3]) expect(drawingNamed(name)).toBeUndefined();
+  });
+
+  test('goes by whether the device is on, where that’s all it says', () => {
+    const plug = (state: string) => inAnother(thingNow(entity('switch.a', state), state === 'on', null));
+    expect(plug('on')).toMatchObject({ air: 'heating', level: 1, blinds: 1, vacuum: 'cleaning' });
+    expect(plug('off')).toMatchObject({ air: undefined, level: 0, blinds: 0, vacuum: 'docked', lamp: 0 });
+    expect(inAnother(thingNow(entity('light.a', 'on', { brightness: 77 }), true, null)).level).toBeCloseTo(0.3, 1);
+    // What it does say is kept.
+    expect(inAnother(thingNow(entity('cover.a', 'open', { current_position: 40 }), true, null))).toMatchObject({ level: 0.4, lamp: 0.4 });
+  });
+
+  describe('in a tile’s settings', () => {
+    afterEach(() => {
+      document.body.replaceChildren();
+      useCardTheme('luxframe');
+    });
+
+    async function editorOf(tile: GridTileConfig) {
+      const editor = document.createElement('luxframe-tile-editor') as LuxFrameTileEditor;
+      const changed = vi.fn();
+      Object.assign(editor, { hass: hassWith(entity('light.hall', 'on', { friendly_name: 'Hall' })).hass, tile });
+      editor.addEventListener('change', (e) => changed((e as CustomEvent).detail.tile));
+      document.body.append(editor);
+      await editor.updateComplete;
+      const input = editor.renderRoot.querySelector('luxframe-drawing-input') as LuxFrameDrawingInput | null;
+      await input?.updateComplete;
+      const options = () => [...(input?.renderRoot.querySelectorAll<HTMLElement>('.option') ?? [])];
+      const option = (label: string) => options().find((o) => o.textContent!.trim() === label);
+      return { input, options, option, changed };
+    }
+
+    test('is offered only in Storybook, and only where one is guessed', async () => {
+      expect((await editorOf({ type: 'switch', entity: 'light.hall' })).input).toBeNull();
+      useCardTheme('storybook');
+      expect((await editorOf({ type: 'switch', entity: 'light.hall' })).input).not.toBeNull();
+      expect((await editorOf({ type: 'clock' })).input).toBeNull();
+    });
+
+    test('sets it, and Automatic takes it out again', async () => {
+      useCardTheme('storybook');
+      const before = await editorOf({ type: 'switch', entity: 'light.hall' });
+      expect(before.option('Automatic')!.getAttribute('aria-pressed')).toBe('true');
+      before.option('String lights')!.click();
+      expect(before.changed).toHaveBeenCalledExactlyOnceWith({ type: 'switch', entity: 'light.hall', drawing: 'string-lights' });
+      const after = await editorOf({ type: 'switch', entity: 'light.hall', drawing: 'string-lights' });
+      expect(after.option('String lights')!.getAttribute('aria-pressed')).toBe('true');
+      after.option('Automatic')!.click();
+      expect(after.changed).toHaveBeenCalledExactlyOnceWith({ type: 'switch', entity: 'light.hall' });
+    });
+
+    test('offers a light’s first, with one that’s set, then all of them', async () => {
+      useCardTheme('storybook');
+      const { input, options, option } = await editorOf({ type: 'switch', entity: 'light.hall', drawing: 'battery' });
+      expect(option('Battery')).toBeDefined();
+      expect(option('Curtains')).toBeUndefined();
+      input!.renderRoot.querySelector<HTMLElement>('.chip')!.click();
+      await input!.updateComplete;
+      expect(options()).toHaveLength(DRAWINGS.length + 1);
+    });
   });
 });
 
@@ -145,6 +226,20 @@ describe('a tile in Storybook', () => {
     await tile.updateComplete;
     expect(callService).toHaveBeenCalledExactlyOnceWith('homeassistant', 'toggle', { entity_id: 'light.lamp' });
     expect(find('.work')!.getAttribute('aria-pressed')).toBe('true');
+  });
+
+  test('has the drawing chosen for it', async () => {
+    const wire = async (tile: GridTileConfig) => {
+      const box = document.createElement('div');
+      document.body.append(box);
+      render(renderTile(hassWith(entity('light.lamp', 'on')).hass, tile, 's'), box);
+      const drawn = box.querySelector('luxframe-tile') as LuxFrameTile;
+      await drawn.updateComplete;
+      return !!drawn.renderRoot.querySelector('.wire');
+    };
+    expect(await wire({ type: 'switch', entity: 'light.lamp' })).toBe(false);
+    expect(await wire({ type: 'switch', entity: 'light.lamp', drawing: 'string-lights' })).toBe(true);
+    expect(await wire({ entity: 'light.lamp', drawing: 'string-lights' })).toBe(true);
   });
 
   test('opens the light’s controls from anywhere else', async () => {

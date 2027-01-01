@@ -6,6 +6,19 @@ All notable changes to LuxFrame are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- In Storybook, a tile's drawing can be chosen: tap the tile while editing and
+  pick one under Drawing, or set `drawing` in YAML, such as `string-lights`. Any
+  of the 35 goes with any device.
+
+### Changed
+
+- Storybook gives a light with "deck", "patio", "terrace", "balcony" or the like in
+  its name string lights, rather than a floor lamp.
+- Areas such as Outdoor, Back Yard and Garden count as outside: their rooms are
+  drawn as the deck, and so are their lights.
+
 ## [0.36.0] - 2027-01-01
 
 ### Added

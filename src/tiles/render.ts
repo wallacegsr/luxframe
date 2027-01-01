@@ -28,11 +28,11 @@ const TILE_TAGS: Partial<Record<GridTileType, StaticValue>> = {
   santa: literal`luxframe-santa-tile`,
 };
 
-/** An entity tile's entity, name, icons, pictures, scene tracking and gestures, for the tile that draws it. */
+/** An entity tile's entity, name, icons, drawing, pictures, scene tracking and gestures, for the tile that draws it. */
 function entityRef(tile: EntityTileConfig | SwitchTileConfig): EntityRef {
-  const { entity, name, icon, icon_off, image, image_off, images, image_fit, hold_action, double_tap_action } = tile;
+  const { entity, name, icon, icon_off, drawing, image, image_off, images, image_fit, hold_action, double_tap_action } = tile;
   const { active, scene_off } = tile as EntityTileConfig;
-  return { entity, name, icon, icon_off, image, image_off, images, image_fit, active, scene_off, hold_action, double_tap_action };
+  return { entity, name, icon, icon_off, drawing, image, image_off, images, image_fit, active, scene_off, hold_action, double_tap_action };
 }
 
 /** Any LuxFrame tile, drawn as `size`; on a grid page or in the quick panel. */

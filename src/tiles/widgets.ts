@@ -22,6 +22,7 @@ import { Story, mark, storyStyles, wallOf, work, type StoryView } from '../story
 import { bare, signpost, timer } from '../story/objects';
 import { history, powered } from '../story/outdoors';
 import { portrait, portraitStyles } from '../story/portrait';
+import { drawingNamed, inAnother } from '../story/drawings';
 import { drawn, modeOf, ownWall, thingFor, thingNow, type ThingKind, type ThingNow } from '../story/things';
 import { controls, glass, tileBase } from '../theme';
 import type {
@@ -212,11 +213,13 @@ class WidgetTile extends SizedTile {
     return this._story.on ? this._story.message(what) : html`<div class="tile glass missing"><span class="muted">${what}</span></div>`;
   }
 
-  /** The drawing of an entity, and the wall it's on. */
+  /** The drawing of an entity, `as` something other than what it seems to be, and the wall it's on. */
   protected _drawn(s: HassEntity, name: string, how?: Partial<ThingNow>, as?: ThingKind): Pick<StoryView, 'scene' | 'tall' | 'now' | 'key' | 'wall' | 'mode'> {
     const room = wallOf(this.hass, s.entity_id);
-    const kind = as ?? thingFor(s, name, room);
-    return { ...drawn(kind, { ...thingNow(s, false, null), ...how }), wall: room ?? ownWall(s.entity_id, kind), mode: modeOf(s) };
+    const likely = thingFor(s, name, room);
+    const kind = as ?? likely;
+    const now = { ...thingNow(s, false, null), ...how };
+    return { ...drawn(kind, kind === likely ? now : inAnother(now)), wall: room ?? ownWall(s.entity_id, kind), mode: modeOf(s) };
   }
 }
 
@@ -318,11 +321,13 @@ export class LuxFrameButtonTile extends WidgetTile {
         : icon('tap', 34);
 
     if (this._story.on) {
-      const kind = s ? thingFor(s, name) : 'button';
+      const chosen = drawingNamed(c.drawing)?.kind;
+      const likely = s ? thingFor(s, name) : 'button';
+      const kind = chosen ?? (likely === 'other' ? 'button' : likely);
       const how = { active: this._done, busy: this._asking, on: this._done ? 1 : 0, lamp: this._done ? 1 : 0 };
       return this._story.tile(
         {
-          ...(s ? this._drawn(s, name, how, kind === 'other' ? 'button' : kind) : { ...drawn('button', { asleep: false, ...how }), wall: 'living' }),
+          ...(s ? this._drawn(s, name, how, kind) : { ...drawn(kind, inAnother({ asleep: false, ...how })), wall: chosen ? ownWall(undefined, chosen) : 'living' }),
           name,
           state: sub,
           lit: this._done,
@@ -430,7 +435,7 @@ export class LuxFrameSensorTile extends WidgetTile {
 
     if (this._story.on) {
       const value = numeric ? withUnit(formatNumber(this.hass, Number(s.state), s.state), unit) : '';
-      const view = this._drawn(s, name);
+      const view = this._drawn(s, name, undefined, drawingNamed(this.config?.drawing)?.kind);
       const line = numeric ? hillsOf(this._points ?? []) : [];
       return this._story.tile(
         {
@@ -971,11 +976,11 @@ export class LuxFrameNumberTile extends WidgetTile {
         this._value.release(e.detail, setNumber(this.hass, s, e.detail));
       }}></luxframe-slider>`;
     if (this._story.on) {
-      const kind = thingFor(s, name);
+      const kind = drawingNamed(this.config?.drawing)?.kind ?? thingFor(s, name);
       const level = Number.isFinite(value) && max > min ? (value - min) / (max - min) : 0;
       return this._story.tile(
         {
-          ...this._drawn(s, name, kind === 'thermometer' ? undefined : { level }),
+          ...this._drawn(s, name, kind === 'thermometer' ? undefined : { level }, kind),
           name,
           big: shown,
           place: this.size === 's' ? areaName(this.hass, s.entity_id) : undefined,

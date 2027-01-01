@@ -752,6 +752,8 @@ const first = <T,>(name: string, pairs: Array<[RegExp, T]>): T | undefined => pa
 const LAMPS: Array<[RegExp, ThingKind]> = [
   [words('christmas tree|xmas tree|weihnachtsbaum|christbaum|sapin|árbol de navidad|albero di natale|kerstboom'), 'tree'],
   [words('string|strip|fairy|led.?strip|lichterkette|guirlande|guirnalda|tira|striscia|lichtslinger|festoon'), 'stringLights'],
+  // By where they are, over what hangs or stands there.
+  [words('deck\\b|patio|terrace|balcony|veranda|pergola|gazebo|terrasse|balkon|balcon|terraza|balcón|terrazz|portico|terras\\b'), 'stringLights'],
   [words('porch|outside|outdoor|garden|front door|driveway|yard|außen|garten|haustür|extérieur|jardin|exterior|jardín|esterno|giardino|buiten|tuin|voordeur'), 'porchLight'],
   [words('desk|schreibtisch|bureau|escritorio|scrivania'), 'deskLamp'],
   [words('bedside|night ?(?:stand|light)|nacht|chevet|mesilla|comodino'), 'bedsideLamp'],

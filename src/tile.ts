@@ -27,6 +27,7 @@ import { Pending } from './pending';
 import { pickPicture, pictureStyles, renderPictures } from './picture';
 import { isLoading } from './skeleton';
 import { EMPTY, Story, storyStyles, wallOf } from './story/card';
+import { drawingNamed, inAnother } from './story/drawings';
 import { drawn, isReading, modeOf, ownWall, thingFor, thingNow, workIcon } from './story/things';
 import { glass, tileBase } from './theme';
 import type { EntityRef, HassEntity, HomeAssistant, TileAction, TileSize } from './types';
@@ -298,7 +299,8 @@ export class LuxFrameTile extends LitElement {
 
     if (this._story.on) {
       const room = wallOf(this.hass, stateObj?.entity_id);
-      const kind = thingFor(stateObj, name, room);
+      const likely = thingFor(stateObj, name, room);
+      const kind = drawingNamed(own?.drawing)?.kind ?? likely;
       const wall = (this.subtitle === 'area' && room) || ownWall(stateObj?.entity_id, kind);
       const now = thingNow(stateObj, active, active || dragging ? level : null);
       const reading = !!stateObj && isReading(stateObj);
@@ -306,7 +308,7 @@ export class LuxFrameTile extends LitElement {
       const card = this._story.card({
         wall,
         mode: stateObj && modeOf(stateObj),
-        ...(cutout ? { scene: () => EMPTY, tall: 100, now, key: ['cutout'], page: renderPictures(this.hass, this, picked, 'contain') } : drawn(kind, now)),
+        ...(cutout ? { scene: () => EMPTY, tall: 100, now, key: ['cutout'], page: renderPictures(this.hass, this, picked, 'contain') } : drawn(kind, kind === likely ? now : inAnother(now))),
         name,
         big: reading ? big : '',
         state: reading ? '' : big,
