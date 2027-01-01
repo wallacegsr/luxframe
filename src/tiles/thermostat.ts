@@ -255,6 +255,7 @@ export class LuxFrameThermostatTile extends LitElement {
         display: flex;
         flex-direction: column;
         padding: 12px 14px 14px;
+        -webkit-user-select: none;
         user-select: none;
       }
 

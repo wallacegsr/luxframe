@@ -67,6 +67,7 @@ const widgetStyles = [
       text-align: center;
       cursor: pointer;
       outline: none;
+      -webkit-user-select: none;
       user-select: none;
       transition:
         background var(--lf-move),

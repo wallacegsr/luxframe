@@ -145,6 +145,7 @@ export class LuxFrameAssist extends LitElement {
         border-radius: 20px;
         font-size: 17px;
         line-height: 1.35;
+        -webkit-user-select: text;
         user-select: text;
       }
 

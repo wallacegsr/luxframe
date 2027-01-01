@@ -8,6 +8,7 @@ import {
   type Forecast,
 } from '../data';
 import { define } from '../define';
+import { dragAlong } from '../gesture';
 import { t } from '../i18n';
 import { glass, pageStyles } from '../theme';
 import { formatDate } from '../time';
@@ -92,7 +93,7 @@ export class LuxFrameWeatherPage extends LitElement {
     const hours = (this._hourly ?? []).slice(0, HOURS);
     if (!hours.length) return nothing;
     return html`
-      <ol class="hours glass">
+      <ol class="hours glass" @pointerdown=${dragAlong}>
         ${hours.map(
           (h, i) => html`<li>
             <span class="muted">${i === 0

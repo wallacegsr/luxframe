@@ -1,11 +1,9 @@
 import { noChange } from 'lit';
 import { Directive, directive, type ElementPart, type PartInfo, PartType } from 'lit/directive.js';
 import { type ActedOn, pulse, runAction } from '../actions';
-import { ACT_MS, Hold, Taps, endPress } from '../gesture';
+import { ACT_MS, HELD, Hold, Taps, endPress } from '../gesture';
 import type { HomeAssistant, TileAction, TileActions } from '../types';
 
-/** What a finger rests on or drags for itself, so holding it isn't holding the tile. */
-const HELD = 'input, select, textarea, [role="slider"]';
 /** What two quick taps are two taps on. A `data-face` button is the tile's own face, not a control on it. */
 const TAPPED = `${HELD}, a, button:not([data-face])`;
 

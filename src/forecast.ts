@@ -164,14 +164,15 @@ export interface Mark {
 
 export interface Strip {
   hours: Moment[];
-  marks: Mark[];
+  /** One in this many is written out. */
+  step: number;
   /** Every hour's place, as in a mark. */
   line: Array<[x: number, y: number]>;
   /** How wide one is, of the whole. */
   each: number;
 }
 
-/** As many hours as there's width for, one in so many of them written out. */
+/** As many hours as there's width for, one in so many of them to be written out. */
 export function stripOf(hours: Moment[], width: number, least = 52): Strip | undefined {
   const most = width >= 400 ? 25 : width >= 250 ? 13 : 9;
   const there = Math.min(most, hours.length);
@@ -183,6 +184,13 @@ export function stripOf(hours: Moment[], width: number, least = 52): Strip | und
   const warm = some.map((h) => h.temperature ?? 0);
   const [low, high] = [Math.min(...warm), Math.max(...warm)];
   const line = some.map((_, i): [number, number] => [(i + 0.5) / some.length, high - low < 1 ? 0.5 : (warm[i] - low) / (high - low)]);
-  const marks = some.flatMap((hour, i) => (i % step ? [] : [{ i, hour, x: line[i][0], y: line[i][1] }]));
-  return { hours: some, marks, line, each: 1 / some.length };
+  return { hours: some, step, line, each: 1 / some.length };
 }
+
+/**
+ * The hours of a strip that are written out while this one's shown, which is
+ * always among them: as it's dragged along they all go with it, as far apart
+ * as ever, rather than make way for it.
+ */
+export const marksOf = ({ hours, step, line }: Strip, at = 0): Mark[] =>
+  hours.flatMap((hour, i) => ((i - at) % step ? [] : [{ i, hour, x: line[i][0], y: line[i][1] }]));

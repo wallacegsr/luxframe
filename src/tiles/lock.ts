@@ -315,6 +315,7 @@ export class LuxFrameLockTile extends SizedTile {
         padding: var(--pad);
         cursor: pointer;
         outline: none;
+        -webkit-user-select: none;
         user-select: none;
       }
 

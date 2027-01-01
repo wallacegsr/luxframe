@@ -493,6 +493,7 @@ export class LuxFrameTile extends LitElement {
         padding: 14px 12px;
         text-align: center;
         cursor: pointer;
+        -webkit-user-select: none;
         user-select: none;
         transition:
           background var(--lf-move),

@@ -1,6 +1,6 @@
 import { LitElement, css, html, nothing, svg } from 'lit';
 import { define } from '../define';
-import type { Strip } from '../forecast';
+import { marksOf, type Strip } from '../forecast';
 import { OnScreen } from '../on-screen';
 import { moonLit, scatter, type Moment, type Sky } from '../sky';
 import { skyPicture } from './dots';
@@ -287,13 +287,14 @@ const dot = (x: number, y: number): string => `M${x.toFixed(1)} ${y.toFixed(1)}h
 
 /** The hours as columns of dots, the warmer the higher, the one that's shown in red. */
 export function hourColumns(
-  { hours, marks, line, each }: Strip,
+  strip: Strip,
   at: number,
   width: number,
   high: number,
   dense: number,
   { dark, named }: { dark: (hour: Moment) => boolean; named: (i: number, hour: Moment) => string },
 ) {
+  const { hours, line, each } = strip;
   const [top, foot] = [20, 46];
   const share = each * width;
   const cell = Math.min(8, share / Math.max(1, Math.floor((share - 3) / 7)));
@@ -306,17 +307,15 @@ export function hourColumns(
     for (let x = 0; x < across; x++) for (let y = 0; y < tall(i); y++) d += dot(left + x * cell, high - foot - cell * (y + 0.5));
     return d;
   };
-  const shown = hours[at];
   const mark = (i: number, hour: Moment, cls: string) => html`<div class="mark ${cls}" style="left: ${((i + 0.5) * share).toFixed(1)}px">
     <span class="warmth" style="bottom: ${foot + tall(i) * cell + 2}px">${hour.temperature === undefined ? '–' : Math.round(hour.temperature)}°</span>
     ${skyPicture(dark(hour) && /sunny|partly/.test(hour.condition) ? 'clear-night' : hour.condition, 14, dense)}<span class="hour">${named(i, hour)}</span>
   </div>`;
-  const near = (i: number) => i !== at && Math.abs(i - at) * share < 44;
   return html`
     <svg class="columns" width=${width} height=${high} style="stroke-width: ${(cell * 0.84).toFixed(1)}px" aria-hidden="true">
       <path d=${hours.map((_, i) => (i === at ? '' : column(i))).join('')} />${svg`<path class="hot" d=${column(at)} />`}
     </svg>
-    ${marks.map(({ i, hour }) => mark(i, hour, i === at || near(i) ? 'hidden' : ''))}${mark(at, shown, 'shown')}`;
+    ${marksOf(strip, at).map(({ i, hour }) => mark(i, hour, i === at ? 'shown' : ''))}`;
 }
 
 export const dotSkyStyles = css`
@@ -384,11 +383,6 @@ export const dotSkyStyles = css`
 
   .nt .mark {
     gap: 7px;
-  }
-
-  .nt .mark.hidden,
-  .nt .mark.hidden > * {
-    opacity: 0;
   }
 
   .nt .mark .hour {

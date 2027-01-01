@@ -186,6 +186,7 @@ export const storyStyles = [
       font-family: var(--lf-font);
       cursor: pointer;
       outline: none;
+      -webkit-user-select: none;
       user-select: none;
       -webkit-tap-highlight-color: transparent;
     }
@@ -475,6 +476,7 @@ export const storyStyles = [
       color: var(--on-paper);
       background: var(--paper);
       cursor: auto;
+      -webkit-user-select: auto;
       user-select: auto;
     }
 

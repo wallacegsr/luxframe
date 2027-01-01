@@ -3,13 +3,13 @@ import { useCardTheme } from '../src/card-theme';
 import type { Forecast } from '../src/data';
 import '../src/editor/tile-editor';
 import type { LuxFrameTileEditor } from '../src/editor/tile-editor';
-import { hoursFrom, momentNow, outlook, stripOf } from '../src/forecast';
+import { hoursFrom, marksOf, momentNow, outlook, stripOf } from '../src/forecast';
 import { dotSky } from '../src/nothing/live-weather';
 import { alongAt, inKmh, moonLit, moonPhase, nextSun, phaseAt, seasonAt, skyAt, sunIsUp, sunTimes, type Moment } from '../src/sky';
 import '../src/tiles/live-weather';
 import type { LuxFrameLiveWeatherTile } from '../src/tiles/live-weather';
 import type { HassEntity, HomeAssistant, LiveWeatherTileConfig } from '../src/types';
-import { entity, hassWith } from './helpers';
+import { entity, finger, hassWith } from './helpers';
 
 const HOUR = 3_600_000;
 const NOON = new Date(2026, 5, 10, 12).getTime();
@@ -139,9 +139,19 @@ test('a strip has as many hours as fit, written out far enough apart', () => {
   for (const width of [140, 260, 540, 900]) {
     const strip = stripOf(hours, width)!;
     expect(strip.hours[0]).toBe(hours[0]);
-    expect(strip.marks.length, String(width)).toBeGreaterThan(1);
-    const places = strip.marks.map((m) => m.x * width);
-    for (let i = 1; i < places.length; i++) expect(places[i] - places[i - 1], String(width)).toBeGreaterThanOrEqual(45);
+    // Whichever is shown is written out, with the rest as far from it and each other as ever.
+    for (let at = 0; at < strip.hours.length; at++) {
+      const marks = marksOf(strip, at);
+      // The narrowest has two, and one between them.
+      expect(marks.length, `${width} at ${at}`).toBeGreaterThanOrEqual(marksOf(strip).length - 1);
+      expect(marks.map((m) => m.i)).toContain(at);
+      const places = marks.map((m) => m.x * width);
+      for (let i = 1; i < places.length; i++) expect(places[i] - places[i - 1], `${width} at ${at}`).toBeCloseTo((strip.step * width) / strip.hours.length);
+      expect((strip.step * width) / strip.hours.length).toBeGreaterThanOrEqual(45);
+      // And none that there's room for is missing at either end.
+      expect(marks[0].i).toBeLessThan(strip.step);
+      expect(strip.hours.length - 1 - marks.at(-1)!.i).toBeLessThan(strip.step);
+    }
   }
   expect(stripOf(hours.slice(0, 1), 300)).toBeUndefined();
 });
@@ -232,6 +242,27 @@ describe.each(['luxframe', 'storybook', 'nothing', 'ha'] as const)('the tile in 
     expect(says()).toBe(now);
     hours()!.click();
     expect(opened).not.toHaveBeenCalled();
+  });
+
+  test('has the hour that’s dragged to among those written out, and none hidden', async () => {
+    const { hours, tile } = await tileOf([weather()]);
+    hours()!.getBoundingClientRect = () => ({ left: 0, width: 500, top: 0, height: 100 }) as DOMRect;
+    const held = new Set<number>();
+    Object.assign(hours()!, { setPointerCapture: (id: number) => held.add(id), hasPointerCapture: (id: number) => held.has(id) });
+    const names = () => [...hours()!.querySelectorAll('.hour')].map((el) => el.textContent);
+    const first = names();
+    finger(hours()!, 'down', 60);
+    for (let x = 70; x <= 440; x += 10) {
+      finger(hours()!, 'move', x);
+      await tile.updateComplete;
+      expect(hours()!.querySelectorAll('.picked, .shown')).toHaveLength(1);
+      expect(names().length).toBeGreaterThanOrEqual(first.length - 1);
+      expect(new Set(names()).size).toBe(names().length);
+    }
+    finger(hours()!, 'up', 440);
+    hours()!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true, composed: true }));
+    await tile.updateComplete;
+    expect(names()).toEqual(first);
   });
 
   test('opens the weather from anywhere else', async () => {

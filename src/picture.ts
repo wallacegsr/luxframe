@@ -208,6 +208,7 @@ export const pictureStyles = css`
     transition:
       opacity var(--lf-move, 0.3s) ease,
       filter var(--lf-move, 0.3s) ease;
+    -webkit-user-select: none;
     user-select: none;
   }
 

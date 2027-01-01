@@ -10,6 +10,9 @@ export const DOUBLE_MS = 250;
 /** A press that moves further than this is a swipe or a drag, not a tap or a hold. */
 export const MOVE_TOLERANCE = 10;
 
+/** What a finger rests on or drags for itself, so holding it isn't holding the tile it's on. */
+export const HELD = 'input, select, textarea, [role="slider"]';
+
 /** Whether a move from `from` has gone too far to still be a tap or a hold. */
 export const strayed = (from: { x: number; y: number }, e: { clientX: number; clientY: number }): boolean =>
   Math.hypot(e.clientX - from.x, e.clientY - from.y) > MOVE_TOLERANCE;
@@ -86,6 +89,26 @@ export class Hold {
     this._at = undefined;
     waiting.delete(this);
   }
+}
+
+/**
+ * Scrolls a row sideways as a mouse drags it. A finger or a trackpad does that
+ * by itself; with only a mouse there'd be no getting to the end of it.
+ */
+export function dragAlong(e: PointerEvent): void {
+  const row = e.currentTarget as HTMLElement;
+  if (e.pointerType !== 'mouse' || e.button !== 0 || row.scrollWidth <= row.clientWidth) return;
+  const from = row.scrollLeft + e.clientX;
+  const move = (to: PointerEvent) => void (row.scrollLeft = from - to.clientX);
+  const end = () => {
+    row.removeEventListener('pointermove', move);
+    row.removeEventListener('pointerup', end);
+    row.removeEventListener('pointercancel', end);
+  };
+  row.setPointerCapture(e.pointerId);
+  row.addEventListener('pointermove', move);
+  row.addEventListener('pointerup', end);
+  row.addEventListener('pointercancel', end);
 }
 
 /** Tells two quick taps from one, which has to wait a moment to be sure there isn't a second. */

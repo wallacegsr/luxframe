@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { ACT_MS, DOUBLE_MS, HOLD_MS, Hold, Taps, endPress, strayed } from '../src/gesture';
+import { ACT_MS, DOUBLE_MS, HOLD_MS, Hold, Taps, dragAlong, endPress, strayed } from '../src/gesture';
 
 const at = (clientX: number, clientY = 0, pointerId = 1) => ({ clientX, clientY, pointerId }) as PointerEvent;
 
@@ -115,4 +115,22 @@ test('a second tap in time is a double, and nothing more', () => {
   taps.tap(once, twice);
   vi.advanceTimersByTime(DOUBLE_MS);
   expect(once).toHaveBeenCalledOnce();
+});
+
+test('a mouse drags a row that runs past its edge, and a finger leaves that to the browser', () => {
+  const row = document.createElement('ol');
+  Object.defineProperties(row, { scrollWidth: { value: 725 }, clientWidth: { value: 610 } });
+  row.setPointerCapture = vi.fn();
+  row.addEventListener('pointerdown', dragAlong);
+  const go = (type: string, clientX: number, pointerType = 'mouse') =>
+    row.dispatchEvent(new PointerEvent(type, { clientX, pointerType, button: 0, pointerId: 1 }));
+  go('pointerdown', 300);
+  go('pointermove', 220);
+  expect(row.scrollLeft).toBe(80);
+  go('pointerup', 220);
+  go('pointermove', 100);
+  expect(row.scrollLeft).toBe(80);
+  go('pointerdown', 300, 'touch');
+  go('pointermove', 200, 'touch');
+  expect(row.scrollLeft).toBe(80);
 });

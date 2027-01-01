@@ -16,6 +16,7 @@ export const frameStyles = css`
     font-family: var(--lf-font);
     outline: none;
     -webkit-tap-highlight-color: transparent;
+    -webkit-user-select: none;
     user-select: none;
   }
 

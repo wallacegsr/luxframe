@@ -206,6 +206,16 @@ describe('a grid page', () => {
     expect(edits).toHaveBeenCalledOnce();
   });
 
+  test('not from a slider on a tile, where a finger that rests is about to drag', async () => {
+    const { el, edits } = await grid([{ type: 'timer', entity: 'timer.tea' }]);
+    const slider = document.createElement('div');
+    slider.setAttribute('role', 'slider');
+    el.renderRoot.querySelector('luxframe-timer-tile')!.shadowRoot!.append(slider);
+    finger(slider, 'down');
+    vi.advanceTimersByTime(HOLD_MS * 2);
+    expect(edits).not.toHaveBeenCalled();
+  });
+
   test('and by its title, when every tile has a hold of its own', async () => {
     const { el, edits } = await grid([{ entity: 'light.lamp', hold_action: RELAX }]);
     finger(el.renderRoot.querySelector('h1')!, 'down');

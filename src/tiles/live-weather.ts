@@ -3,7 +3,7 @@ import { CardThemeWatch } from '../card-theme';
 import { conditionLabel, conditionName, firstWeather, type Forecast } from '../data';
 import { define } from '../define';
 import { openDetail } from '../entity';
-import { ForecastWatch, hoursFrom, outlook, stripOf, type Strip } from '../forecast';
+import { ForecastWatch, hoursFrom, marksOf, outlook, stripOf, type Strip } from '../forecast';
 import { t } from '../i18n';
 import { icon, type IconName } from '../icons';
 import { DotCard, dotStyles } from '../nothing/card';
@@ -256,7 +256,8 @@ export class LuxFrameLiveWeatherTile extends SizedTile {
   }
 
   /** The hours as a line of how warm it gets, over how likely it is to rain. */
-  private _glassHours(view: WeatherView, { hours, marks, line, each }: Strip, width: number, high: number) {
+  private _glassHours(view: WeatherView, strip: Strip, width: number, high: number) {
+    const { hours, line, each } = strip;
     const [top, foot] = [22, 44];
     const room = high - top - foot - 6;
     const place = ([x, y]: [number, number]): [number, number] => [x * width, top + (1 - y) * room];
@@ -275,18 +276,17 @@ export class LuxFrameLiveWeatherTile extends SizedTile {
             : nothing,
         )}
         <path class="under" d="${curve(ends)}V${base}H0z" /><path class="warm" d=${curve(ends)} />
-        ${view.chosen ? svg`<path class="stem" d="M${cx.toFixed(1)} ${top - 6}V${base}" />` : nothing}
+        ${view.chosen ? svg`<path class="stem" d="M${cx.toFixed(1)} ${cy.toFixed(1)}V${base}" />` : nothing}
         <circle class="here" cx=${cx.toFixed(1)} cy=${cy.toFixed(1)} r=${view.chosen ? 6.5 : 5} />
       </svg>
-      ${marks.map(({ i, hour }) => {
+      ${marksOf(strip, at).map(({ i, hour }) => {
         const [x, y] = points[i];
-        const hidden = view.chosen && Math.abs(x - cx) < 40 && i !== at;
-        return html`<div class="mark ${i === at ? 'here' : ''} ${hidden ? 'hidden' : ''}" style="left: ${x.toFixed(1)}px">
+        const picked = view.chosen && i === at;
+        return html`<div class="mark ${picked ? 'picked' : ''}" style="left: ${(picked ? pill : x).toFixed(1)}px">
           <span class="warmth" style="top: ${(y - 21).toFixed(1)}px">${degrees(hour.temperature)}</span>
           ${skyIcon(hour.condition, view.dark(hour), 24)}<span class="hour">${this._named(i, hour)}</span>
         </div>`;
-      })}
-      ${view.chosen ? html`<div class="picked" style="left: ${pill.toFixed(1)}px">${skyIcon(view.shown.condition, view.dark(view.shown), 24)}<span class="hour">${this._named(at, view.shown)}</span></div>` : nothing}`;
+      })}`;
   }
 
   private _glassDays(daily: Forecast[], cls = '') {
@@ -368,15 +368,15 @@ export class LuxFrameLiveWeatherTile extends SizedTile {
   )}</dl>`;
 
   /** The hours side by side on paper, the one that's shown in yellow; the warmer the higher, where it's `high` enough. */
-  private _paperHours(view: WeatherView, { hours, marks, line }: Strip, width: number, high = 0) {
+  private _paperHours(view: WeatherView, strip: Strip, width: number, high = 0) {
+    const { hours, line } = strip;
     const at = Math.max(0, hours.indexOf(view.shown));
     const x = (i: number) => EDGE + (i / (hours.length - 1)) * (width - EDGE * 2);
     const spare = Math.max(0, high - 108);
     const up = (i: number) => (spare ? spare * (1 - line[i][1]) : 0);
-    const one = (i: number, hour: Moment, cls: string) => html`<div class="mark ${cls}" style="left: ${x(i).toFixed(1)}px">
+    return html`${marksOf(strip, at).map(({ i, hour }) => html`<div class="mark ${i === at ? 'picked' : ''}" style="left: ${x(i).toFixed(1)}px">
       <span class="warm-at" style="top: ${up(i).toFixed(0)}px"><b>${degrees(hour.temperature)}</b>${skyIcon(hour.condition, view.dark(hour), 30)}</span><span class="hour">${this._named(i, hour)}</span>
-    </div>`;
-    return html`${marks.map(({ i, hour }) => one(i, hour, Math.abs(x(i) - x(at)) < 52 && i !== at ? 'hidden' : ''))}${one(at, view.shown, 'picked')}`;
+    </div>`)}`;
   }
 
   /** The days on paper, with what each will be like where there's the width to say. */
@@ -501,6 +501,7 @@ export class LuxFrameLiveWeatherTile extends SizedTile {
         touch-action: pan-y;
         cursor: ew-resize;
         outline: none;
+        -webkit-user-select: none;
         user-select: none;
       }
 
@@ -682,34 +683,17 @@ export class LuxFrameLiveWeatherTile extends SizedTile {
         stroke-width: 2;
       }
 
-      .mark,
-      .picked {
+      .mark {
         position: absolute;
+        top: 0;
         bottom: 0;
         display: flex;
         flex-direction: column;
         align-items: center;
+        justify-content: flex-end;
         gap: 2px;
         width: 64px;
         margin-left: -32px;
-        transition: opacity var(--lf-fast);
-      }
-
-      .mark {
-        top: 0;
-        justify-content: flex-end;
-      }
-
-      .mark.hidden > :not(.warmth) {
-        opacity: 0;
-      }
-
-      .mark.here > :not(.warmth) {
-        opacity: 0;
-      }
-
-      .hours:not(:has(.picked)) .mark.here > * {
-        opacity: 1;
       }
 
       .warmth {
@@ -857,11 +841,6 @@ export class LuxFrameLiveWeatherTile extends SizedTile {
         font-variant-numeric: tabular-nums;
       }
 
-      .story .mark.hidden,
-      .story .mark.hidden > * {
-        opacity: 0;
-      }
-
       .warm-at {
         position: absolute;
         display: flex;
@@ -965,7 +944,6 @@ export class LuxFrameLiveWeatherTile extends SizedTile {
       }
 
       @media (prefers-reduced-motion: reduce) {
-        .mark,
         .warm-at {
           transition: none;
         }

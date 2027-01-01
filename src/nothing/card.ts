@@ -253,6 +253,7 @@ export const dotStyles = css`
     font-family: var(--lf-font);
     cursor: pointer;
     outline: none;
+    -webkit-user-select: none;
     user-select: none;
     -webkit-tap-highlight-color: transparent;
     transition:
@@ -952,6 +953,7 @@ export const dotStyles = css`
     --lf-control: var(--plate);
     --lf-sheet: var(--card);
     cursor: auto;
+    -webkit-user-select: auto;
     user-select: auto;
   }
 

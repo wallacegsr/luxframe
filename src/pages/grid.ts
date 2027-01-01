@@ -4,7 +4,7 @@ import { type BadgeItem } from '../badges';
 import { tileShows } from '../conditions';
 import { define } from '../define';
 import { normalizeTile, tileLabel } from '../editor/layout';
-import { Hold, strayed } from '../gesture';
+import { HELD, Hold, strayed } from '../gesture';
 import { t } from '../i18n';
 import { pageStyles } from '../theme';
 import { renderTile } from '../tiles/render';
@@ -194,7 +194,10 @@ export class LuxFrameGrid extends LitElement {
   // ---- Holding to start editing -------------------------------------------
 
   private _holdDown = (e: PointerEvent): void => {
-    if (!this.editing && e.button === 0) this._hold.down(e);
+    if (this.editing || e.button !== 0) return;
+    // A finger resting on a slider, or on the hours of a forecast, is about to drag it.
+    const own = e.composedPath().some((el) => el instanceof Element && el.matches(HELD));
+    if (!own) this._hold.down(e);
   };
 
   private _holdMove = (e: PointerEvent): void => this._hold.move(e);
