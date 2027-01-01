@@ -20,7 +20,7 @@ export async function act(
     await hass.callService(domain, service, data);
     return true;
   } catch (err) {
-    console.warn(`LuxFrame: ${domain}.${service} failed.`, err);
+    console.warn('LuxFrame: %s.%s failed.', domain, service, err);
     return false;
   }
 }

@@ -745,39 +745,39 @@ export type ThingKind = keyof typeof THINGS;
 
 // ---- Which is which ----------------------------------------------------------------------------------------------
 
-/** Words in a name, in any of LuxFrame's languages, and what they mean. */
-const words = (list: string) => new RegExp(`(?:^|[^\\p{L}\\p{N}])(?:${list})`, 'iu');
+// Words in a name, in any of LuxFrame's languages, and what they mean. Each list starts where a word does: at the
+// start of the name, or after anything but a letter or a digit, which \b only knows for plain ones.
 const first = <T,>(name: string, pairs: Array<[RegExp, T]>): T | undefined => pairs.find(([w]) => w.test(name))?.[1];
 
 const LAMPS: Array<[RegExp, ThingKind]> = [
-  [words('christmas tree|xmas tree|weihnachtsbaum|christbaum|sapin|árbol de navidad|albero di natale|kerstboom'), 'tree'],
-  [words('string|strip|fairy|led.?strip|lichterkette|guirlande|guirnalda|tira|striscia|lichtslinger|festoon'), 'stringLights'],
+  [/(?:^|[^\p{L}\p{N}])(?:christmas tree|xmas tree|weihnachtsbaum|christbaum|sapin|árbol de navidad|albero di natale|kerstboom)/iu, 'tree'],
+  [/(?:^|[^\p{L}\p{N}])(?:string|strip|fairy|led.?strip|lichterkette|guirlande|guirnalda|tira|striscia|lichtslinger|festoon)/iu, 'stringLights'],
   // By where they are, over what hangs or stands there.
-  [words('deck\\b|patio|terrace|balcony|veranda|pergola|gazebo|terrasse|balkon|balcon|terraza|balcón|terrazz|portico|terras\\b'), 'stringLights'],
-  [words('porch|outside|outdoor|garden|front door|driveway|yard|außen|garten|haustür|extérieur|jardin|exterior|jardín|esterno|giardino|buiten|tuin|voordeur'), 'porchLight'],
-  [words('desk|schreibtisch|bureau|escritorio|scrivania'), 'deskLamp'],
-  [words('bedside|night ?(?:stand|light)|nacht|chevet|mesilla|comodino'), 'bedsideLamp'],
-  [words('table lamp|tischlamp|lampe de table|lámpara de mesa|lampada da tavolo|tafellamp'), 'tableLamp'],
-  [words('ceiling|pendant|chandelier|island|spots?\\b|downlights?|decke|insel|plafon|suspension|îlot|techo|colgante|isla|soffitto|lampadario|isola|plafond|hanglamp|eiland'), 'pendant'],
-  [words('floor lamp|standing|reading|stehlamp|lese|lampadaire|lecture|lámpara de pie|lectura|piantana|lettura|staande|leeslamp'), 'lamp'],
+  [/(?:^|[^\p{L}\p{N}])(?:deck\b|patio|terrace|balcony|veranda|pergola|gazebo|terrasse|balkon|balcon|terraza|balcón|terrazz|portico|terras\b)/iu, 'stringLights'],
+  [/(?:^|[^\p{L}\p{N}])(?:porch|outside|outdoor|garden|front door|driveway|yard|außen|garten|haustür|extérieur|jardin|exterior|jardín|esterno|giardino|buiten|tuin|voordeur)/iu, 'porchLight'],
+  [/(?:^|[^\p{L}\p{N}])(?:desk|schreibtisch|bureau|escritorio|scrivania)/iu, 'deskLamp'],
+  [/(?:^|[^\p{L}\p{N}])(?:bedside|night ?(?:stand|light)|nacht|chevet|mesilla|comodino)/iu, 'bedsideLamp'],
+  [/(?:^|[^\p{L}\p{N}])(?:table lamp|tischlamp|lampe de table|lámpara de mesa|lampada da tavolo|tafellamp)/iu, 'tableLamp'],
+  [/(?:^|[^\p{L}\p{N}])(?:ceiling|pendant|chandelier|island|spots?\b|downlights?|decke|insel|plafon|suspension|îlot|techo|colgante|isla|soffitto|lampadario|isola|plafond|hanglamp|eiland)/iu, 'pendant'],
+  [/(?:^|[^\p{L}\p{N}])(?:floor lamp|standing|reading|stehlamp|lese|lampadaire|lecture|lámpara de pie|lectura|piantana|lettura|staande|leeslamp)/iu, 'lamp'],
 ];
 /** The lamp a light in each room most likely is. */
 const ROOM_LAMPS: Partial<Record<RoomKind, ThingKind>> = { dining: 'pendant', kitchen: 'pendant', deck: 'stringLights', study: 'deskLamp', guest: 'bedsideLamp', master: 'bedsideLamp', foyer: 'porchLight' };
 
 const SWITCHED: Array<[RegExp, ThingKind]> = [
-  [words('coffee|espresso|kettle|kaffee|wasserkocher|café|bouilloire|hervidor|caffè|bollitore|koffie|waterkoker'), 'coffee'],
-  [words('christmas|xmas|weihnacht|noël|navidad|natale|kerst'), 'tree'],
-  [words('tv\\b|telly|television|fernseh|télé|tele\\b|movie|cinema'), 'telly'],
-  [words('fan\\b|ventilat'), 'fan'],
+  [/(?:^|[^\p{L}\p{N}])(?:coffee|espresso|kettle|kaffee|wasserkocher|café|bouilloire|hervidor|caffè|bollitore|koffie|waterkoker)/iu, 'coffee'],
+  [/(?:^|[^\p{L}\p{N}])(?:christmas|xmas|weihnacht|noël|navidad|natale|kerst)/iu, 'tree'],
+  [/(?:^|[^\p{L}\p{N}])(?:tv\b|telly|television|fernseh|télé|tele\b|movie|cinema)/iu, 'telly'],
+  [/(?:^|[^\p{L}\p{N}])(?:fan\b|ventilat)/iu, 'fan'],
 ];
-const LIT = words('lamps?\\b|lights?\\b|licht|leuchte|lampe|lumière|luz|luces|lámpara|luce|luci|lampada|lampen?');
+const LIT = /(?:^|[^\p{L}\p{N}])(?:lamps?\b|lights?\b|licht|leuchte|lampe|lumière|luz|luces|lámpara|luce|luci|lampada|lampen?)/iu;
 
 const MOODS: Array<[RegExp, ThingKind]> = [
-  [words('movie|film|cinema|kino|cine|bioscoop|tv\\b'), 'movie'],
-  [words('dinner|supper|meal|abendessen|dîner|repas|cena|comida|diner|avondeten|eten'), 'dinner'],
-  [words('good ?night|night|bed ?time|bed\\b|sleep|nacht|schlaf|nuit|coucher|noche|dormir|notte|letto|slaap'), 'bedtime'],
-  [words('morning|wake|sunrise|morgen|aufwach|matin|réveil|mañana|despert|mattin|sveglia|ochtend|wakker'), 'sunup'],
-  [words('leave|leaving|away|arriv|home\\b|goodbye|verlassen|ankunft|zuhause|partir|départ|arrivée|maison|salir|llegar|casa|uscita|arrivo|vertrek|weg\\b|thuis'), 'leaving'],
+  [/(?:^|[^\p{L}\p{N}])(?:movie|film|cinema|kino|cine|bioscoop|tv\b)/iu, 'movie'],
+  [/(?:^|[^\p{L}\p{N}])(?:dinner|supper|meal|abendessen|dîner|repas|cena|comida|diner|avondeten|eten)/iu, 'dinner'],
+  [/(?:^|[^\p{L}\p{N}])(?:good ?night|night|bed ?time|bed\b|sleep|nacht|schlaf|nuit|coucher|noche|dormir|notte|letto|slaap)/iu, 'bedtime'],
+  [/(?:^|[^\p{L}\p{N}])(?:morning|wake|sunrise|morgen|aufwach|matin|réveil|mañana|despert|mattin|sveglia|ochtend|wakker)/iu, 'sunup'],
+  [/(?:^|[^\p{L}\p{N}])(?:leave|leaving|away|arriv|home\b|goodbye|verlassen|ankunft|zuhause|partir|départ|arrivée|maison|salir|llegar|casa|uscita|arrivo|vertrek|weg\b|thuis)/iu, 'leaving'],
 ];
 
 const COVERS: Record<string, ThingKind> = { garage: 'garage', door: 'door', gate: 'door', blind: 'slats', shade: 'slats', shutter: 'slats', window: 'openWindow' };

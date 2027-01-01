@@ -6,6 +6,12 @@ All notable changes to LuxFrame are recorded here. The format follows
 
 ## [Unreleased]
 
+### Security
+
+- The tools LuxFrame is built and tested with have a fixed `ws`, after two
+  advisories about it (CVE-2026-162250 and CVE-2026-162251). Vite, which carries
+  a copy of its own, is updated with it. Neither was ever in `luxframe.js`.
+
 ## [0.38.0] - 2027-01-01
 
 ### Added

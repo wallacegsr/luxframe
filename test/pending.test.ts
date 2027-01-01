@@ -37,10 +37,13 @@ test("a failure puts it back, but not a newer choice", async () => {
 
 test('act never throws', async () => {
   const { hass, callService } = hassWith();
-  vi.spyOn(console, 'warn').mockImplementation(() => {});
+  const warned = vi.spyOn(console, 'warn').mockImplementation(() => {});
   expect(await act(hass, 'light', 'turn_on')).toBe(true);
-  callService.mockRejectedValueOnce(new Error('no'));
+  const no = new Error('no');
+  callService.mockRejectedValueOnce(no);
   expect(await act(hass, 'light', 'turn_on')).toBe(false);
+  // The names are apart from the message, so a % in one is only a %.
+  expect(warned).toHaveBeenCalledExactlyOnceWith('LuxFrame: %s.%s failed.', 'light', 'turn_on', no);
   expect(await act(undefined, 'light', 'turn_on')).toBe(false);
 });
 
