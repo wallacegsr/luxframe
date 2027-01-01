@@ -6,6 +6,8 @@ All notable changes to LuxFrame are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.40.0] - 2027-01-01
+
 ### Added
 
 - The xBloom page, with xBloom Studio, has looks of its own in Storybook and Nothing,
@@ -1433,7 +1435,8 @@ All notable changes to LuxFrame are recorded here. The format follows
 - The editor adds the new tiles (Widgets and Rooms) and pages (Weather,
   Calendar, Cameras, Photos, Night, Clock).
 
-[Unreleased]: https://github.com/wallacegsr/luxframe/compare/v0.39.3...HEAD
+[Unreleased]: https://github.com/wallacegsr/luxframe/compare/v0.40.0...HEAD
+[0.40.0]: https://github.com/wallacegsr/luxframe/compare/v0.39.3...v0.40.0
 [0.39.3]: https://github.com/wallacegsr/luxframe/compare/v0.39.2...v0.39.3
 [0.39.2]: https://github.com/wallacegsr/luxframe/compare/v0.39.1...v0.39.2
 [0.39.1]: https://github.com/wallacegsr/luxframe/compare/v0.39.0...v0.39.1
