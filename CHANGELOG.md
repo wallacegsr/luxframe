@@ -6,6 +6,19 @@ All notable changes to LuxFrame are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- A washer and dryer tile, under **Add tile → Widgets** or `type: laundry`. It says
+  what each machine is doing, how long it has left and when it will be done, and
+  then that the load is done, until you hold its machine to clear it. In Storybook
+  it's a laundry room, with the washing turning behind the doors, and in the other
+  themes two panels of glass.
+  - Both are found by name: LG, Samsung, Bosch, Siemens, Miele and Whirlpool
+    machines, template sensors, plugs that measure power, and helpers. Others can be
+    chosen in the tile's settings.
+  - With a toggle helper for a finished load, clearing it on one screen clears it on
+    all of them.
+
 ## [0.36.1] - 2027-01-01
 
 ### Added

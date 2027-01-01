@@ -160,6 +160,11 @@ function roomPages(): LuxFrameConfig['pages'] {
         'vacuum.robbie',
       ],
     },
+    {
+      type: 'grid',
+      title: 'Laundry',
+      tiles: [{ type: 'laundry' }, { type: 'laundry', size: 'w' }, { type: 'laundry', size: 's' }, { type: 'laundry', size: 's', dryer: false, name: 'Washer' }],
+    },
   ];
 }
 

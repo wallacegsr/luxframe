@@ -29,6 +29,7 @@ const DEFAULT_SIZE: Record<GridTileType, TileSize> = {
   sun: 's',
   todo: 'm',
   room: 's',
+  laundry: 'm',
   card: 'm',
   button: 's',
   sensor: 's',

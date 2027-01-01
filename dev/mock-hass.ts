@@ -244,6 +244,15 @@ const ROOMS: Record<string, HassEntity[]> = {
   ],
   deck: [entity('light.deck', 'on', { friendly_name: 'Deck String Lights', brightness: 200, ...DIMMABLE })],
 };
+/** ?laundry=washer,dryer: what they're doing, such as `rinsing,done` (as they are to begin with), `off,off` or `error,drying`. */
+const [washing = 'rinsing', drying = 'done'] = new URLSearchParams(location.search).get('laundry')?.split(',') ?? [];
+const machine = (id: string, name: string, doing: string, minutes: number, cycle: string) => [
+  entity(`sensor.${id}`, doing === 'off' ? 'off' : 'on', { friendly_name: name }),
+  entity(`sensor.${id}_status`, doing.charAt(0).toUpperCase() + doing.slice(1), { friendly_name: `${name} status`, cycle }),
+  entity(`sensor.${id}_remaining_time`, new Date(Date.now() + minutes * 60_000).toISOString(), { friendly_name: `${name} remaining time`, device_class: 'timestamp' }),
+  entity(`input_boolean.${id}_needs_unloading`, doing === 'done' ? 'on' : 'off', { friendly_name: `${name} needs unloading` }),
+];
+initial.push(...machine('washer', 'Washer', washing, 32, 'Cotton'), ...machine('dryer', 'Dryer', drying, 84, 'Towels'));
 /** In no area. */
 initial.push(entity('light.attic', 'on', { friendly_name: 'Attic Lamp', brightness: 180, ...DIMMABLE }));
 for (const added of Object.values(ROOMS)) initial.push(...added);

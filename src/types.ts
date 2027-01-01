@@ -382,6 +382,28 @@ export type RoomKind =
   | 'plain';
 
 /**
+ * A washer and a dryer, side by side: what each is doing, and when a load is
+ * done, until it's held to clear it. Each is found by its name when it's left
+ * out; `false` leaves it out of the card.
+ */
+export interface LaundryTileConfig extends GridTileBase {
+  type: 'laundry';
+  name?: string;
+  /** What says what it's doing: a sensor of its state or its power, or anything that's on while it runs. */
+  washer?: string | false;
+  /** A helper that's on while there's a finished load in it, which clearing it turns off; `false` for none. */
+  washer_done?: string | false;
+  /** A sensor of the time left, or of when it will be done; `false` for none. */
+  washer_time?: string | false;
+  /** What a tap opens, when that's not what says what it's doing. */
+  washer_details?: string;
+  dryer?: string | false;
+  dryer_done?: string | false;
+  dryer_time?: string | false;
+  dryer_details?: string;
+}
+
+/**
  * A room: its lights and fan to switch, its temperature, and what's going on
  * in it. Each device is found in the area when it's left out; `false` leaves
  * it out of the card.
@@ -524,6 +546,7 @@ export type GridTileConfig =
   | SunTileConfig
   | TodoTileConfig
   | RoomTileConfig
+  | LaundryTileConfig
   | ButtonTileConfig
   | SensorTileConfig
   | AlarmTileConfig

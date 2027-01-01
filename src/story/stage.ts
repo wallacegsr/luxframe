@@ -34,10 +34,13 @@ export interface Scene {
   /** The least there is at each end, and between two pieces. */
   pad: number;
   gap: number;
-  /** What runs the width of the card, from where words beside it end: behind the pieces, in front of them, the light over that, and its bulbs. */
+  /**
+   * What runs the width of the card, from where words beside it end: behind the pieces, in front of them, the light
+   * over that, and its bulbs. `name` is how far across the card's name goes, for what hangs from the ceiling.
+   */
   behind?: (w: number, from: number) => Drawing;
-  over?: (w: number, from: number) => Drawing;
-  lights?: (w: number, from: number) => Light[];
+  over?: (w: number, from: number, name: number) => Drawing;
+  lights?: (w: number, from: number, name: number) => Light[];
   strung?: (w: number, from: number) => Drawing;
 }
 
@@ -134,8 +137,9 @@ export function drawScene(
   const { scale, at } = place(scene, stage, from, name);
   const inner = w / scale;
   const start = begin / scale;
+  const across = name[0] / scale;
   const layer = (which: 'wall' | 'draw' | 'front') => at.map(([piece, x]) => piece[which]?.(x) ?? nothing);
-  const lights = [...(scene.lights?.(inner, start) ?? []), ...at.flatMap(([piece, x]) => piece.light?.(x) ?? [])];
+  const lights = [...(scene.lights?.(inner, start, across) ?? []), ...at.flatMap(([piece, x]) => piece.light?.(x) ?? [])];
   drawFor(grain);
   const ground = box('floor', -10, FLOOR, w + 20, bottom - FLOOR + 10);
   const over = extra?.() ?? nothing;
@@ -144,7 +148,7 @@ export function drawScene(
     <g transform="translate(0 ${FLOOR}) scale(${scale}) translate(0 ${-FLOOR})">${scene.behind?.(inner, start) ?? nothing}</g>
     ${ground}
     <g class="pieces" transform="translate(0 ${FLOOR}) scale(${scale}) translate(0 ${-FLOOR})">
-      ${layer('wall')}${glow(lights, 'wall')}${layer('draw')}${scene.over?.(inner, start) ?? nothing}
+      ${layer('wall')}${glow(lights, 'wall')}${layer('draw')}${scene.over?.(inner, start, across) ?? nothing}
       ${glow(lights, 'over')}${scene.strung?.(inner, start) ?? nothing}${layer('front')}
     </g>
     ${over}

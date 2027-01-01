@@ -716,6 +716,7 @@ tiles:
 | `sun`          | `entity` (default `sun.sun`). Next sunrise or sunset; an arc on bigger tiles. A tap opens the day from dawn to dusk. | `s` |
 | `todo`         | `entity` (a `todo.*`). Tap a circle to tick an item off; tap the tile to add items and see the done ones. | `m` |
 | `room`         | `area` (id or name), `room`, `name`, its devices, `image`, `image_off`, `images`. The room's lights and fan to switch, its temperature, and what's going on in it; a tap opens the page with the room's name, or the room in a sheet when there isn't one. In [Storybook](#storybook) it's a drawing of the room. See [Rooms](#rooms). | `s` |
+| `laundry`      | `washer`, `dryer`, and for each its `_time`, `_done` and `_details`; `name`. What each is doing and how long it has left; a load that's done says so until its machine is held. In [Storybook](#storybook) they're drawn, side by side. See [Washer and dryer](#washer-and-dryer). | `m` |
 | `button`       | `entity` (a script, scene, button or automation) or `action` (a service, such as `light.turn_off`) with `data`; `name`, `icon`, [`drawing`](#storybook), `confirm` (`true` asks for a second tap). Runs it, and says when it last ran. | `s` |
 | `sensor`       | `entity`, `name`, [`drawing`](#storybook), `hours` (default 24). The value over a graph of its recent past. | `s` |
 | `alarm`        | `entity` (an `alarm_control_panel.*`), `name`. Armed or not on a shield. | `s` |
@@ -736,7 +737,8 @@ number or choice helper, or button. **Add tile → Rooms** adds a room tile: one
 each area, and any other kind of room without one.
 Under **Add tile → Widgets**, the ones that show one device (a light switch,
 action button, camera, sensor, alarm panel, timer, vacuum, number or choice)
-ask which next; **People** and **Energy now** find theirs.
+ask which next; **People**, **Washer and dryer** and **Energy now**
+find theirs.
 
 #### Rooms
 
@@ -770,6 +772,41 @@ in the area, and can be set in the tile's editor:
 A [picture](#pictures-on-tiles) of the tile's own shows in place of the drawing;
 one from the area's settings in Home Assistant shows only on LuxFrame's glass.
 Every kind of room has a drawing of its own, with more in it on a wider card.
+
+#### Washer and dryer
+
+A `laundry` tile shows a washer and a dryer side by side, each with what it's
+doing, how long it has left and when it will be done. A tap opens the machine's
+details. In [Storybook](#storybook) the washing turns behind the door while a
+machine runs, and the lamp over them is lit until both have been seen to.
+
+Once a load is done, its machine says **Done** with a green check until you hold
+it, which clears it, or start the next one.
+
+```yaml
+- type: laundry
+```
+
+Both machines are found by their names, and anything else can be set here or in
+the tile's editor:
+
+| Option | Default |
+| ------ | ------- |
+| `washer`, `dryer` | The one with its name. A sensor or choice helper with its state, a sensor of its power in watts, or anything that's on while it runs; `false` leaves it out. With no time to show, its `cycle` attribute shows if it has one. |
+| `washer_time`, `dryer_time` | A sensor of the same name or device with the time left, or when it will be done. `false` for none. |
+| `washer_done`, `dryer_done` | A toggle helper that's on while a load waits, with its name and "done" or "unloading", such as `input_boolean.washer_needs_unloading`. `false` for none. |
+| `washer_details`, `dryer_details` | What a tap opens: the entity its state comes from. |
+| `name` | "Laundry". |
+
+LuxFrame knows the states of LG, Samsung, Bosch and Siemens, Miele and Whirlpool
+machines, and plain words for them such as Off, Delayed start, Washing, Paused,
+Done and Error, as a template sensor would have. With a power sensor, a machine is
+running from 10 W, and done when it's been under that for five minutes.
+
+Without a `_done` helper, LuxFrame works out from the last day's history that a
+load is done, and each screen is cleared for itself. With one that your
+automation turns on when a load finishes, the tile shows what the helper says,
+and holding the machine turns it off, for every screen at once.
 
 #### Hold and double tap
 

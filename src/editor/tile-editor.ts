@@ -20,6 +20,7 @@ import type {
   EntityTileConfig,
   GridTileConfig,
   HomeAssistant,
+  LaundryTileConfig,
   NowPlayingTileConfig,
   NumberTileConfig,
   PageConfig,
@@ -47,8 +48,9 @@ const SWITCHABLE = new Set(['light', 'switch', 'fan', 'input_boolean']);
 const DRAWN = new Set(['entity', 'switch', 'button', 'sensor', 'number']);
 type DrawnTile = EntityTileConfig | SwitchTileConfig | ButtonTileConfig | SensorTileConfig | NumberTileConfig;
 /** Tile kinds that show one entity under a name of their own. */
-const NAMED = new Set(['entity', 'switch', 'thermostat', 'button', 'sensor', 'alarm', 'timer', 'vacuum', 'number', 'select', 'room']);
+const NAMED = new Set(['entity', 'switch', 'thermostat', 'button', 'sensor', 'alarm', 'timer', 'vacuum', 'number', 'select', 'room', 'laundry']);
 import { LIVE_NOTE, rowStyles, switchRow } from './rows';
+import { laundryRows } from './laundry-rows';
 import { roomDeviceRows, roomRows, roomSleepRows } from './room-rows';
 import { santaRows } from './santa-rows';
 import { editorStyles } from './sheet';
@@ -672,6 +674,8 @@ export class LuxFrameTileEditor extends LitElement {
       ${kind === 'entity' || kind === 'switch' ? this._renderPictures(tile as EntityTileConfig | SwitchTileConfig) : nothing}
 
       ${kind === 'room' ? this._renderRoom(tile as RoomTileConfig) : nothing}
+
+      ${kind === 'laundry' ? laundryRows(this.hass, tile as LaundryTileConfig, (changes) => this._set(changes)) : nothing}
 
       ${kind === 'now-playing'
         ? html`<h3>${t('Picture')}</h3>

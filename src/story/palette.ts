@@ -34,6 +34,11 @@ const PALETTES: Record<RoomKind, Palette> = {
   plain: palette('#ddd3c6', '#c0b2a0', '#6f6053', '#a18d7a', '#c9b9a6', '#f6f0e6', '#fffdf8'),
 };
 
+/** Rooms with a card of their own, rather than a kind of room to choose. */
+const OTHERS = {
+  laundry: palette('#e9d9c6', '#cdb597', '#5e252c', '#8b3d44', '#b9868a', '#fbf4e9', '#fffdf8'),
+};
+
 /** Out of doors, by the light there is. */
 const SKIES = {
   day: palette('#a5d3e8', '#93bd78', '#4d6f52', '#c8745a', '#7fae6b', '#fbf5e6', '#fffdf5'),
@@ -42,10 +47,10 @@ const SKIES = {
   dusk: palette('#f3b088', '#a2847f', '#5e4358', '#b4604f', '#8a6d78', '#ffeccf', '#fff6e6'),
   dark: palette('#39406e', '#2f4a5e', '#1d2747', '#6b4a63', '#3c5a6c', '#d9dcee', '#e8eaf5'),
 };
-export type Wall = RoomKind | keyof typeof SKIES;
+export type Wall = RoomKind | keyof typeof OTHERS | keyof typeof SKIES;
 /** Whether it's sky, rather than a room's wall. */
 export const isSky = (wall: Wall): boolean => wall in SKIES;
-const WALLS: Record<Wall, Palette> = { ...PALETTES, ...SKIES };
+const WALLS: Record<Wall, Palette> = { ...PALETTES, ...OTHERS, ...SKIES };
 
 /** Things that are the same color in any room. */
 const THINGS = {

@@ -15,6 +15,7 @@ const TILE_TAGS: Partial<Record<GridTileType, StaticValue>> = {
   sun: literal`luxframe-sun-tile`,
   todo: literal`luxframe-todo-tile`,
   room: literal`luxframe-room-tile`,
+  laundry: literal`luxframe-laundry-tile`,
   card: literal`luxframe-card-tile`,
   button: literal`luxframe-button-tile`,
   sensor: literal`luxframe-sensor-tile`,

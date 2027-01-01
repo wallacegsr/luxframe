@@ -6,6 +6,7 @@ import './tiles/calendar';
 import './tiles/media';
 import './tiles/home';
 import './tiles/room';
+import './tiles/laundry';
 import './tiles/card';
 import './tiles/widgets';
 import './tiles/santa';

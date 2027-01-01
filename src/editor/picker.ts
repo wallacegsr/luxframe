@@ -66,6 +66,7 @@ const WIDGETS: Widget[] = [
     ['input_number', 'number'], msg('Which number?'), msg('No number helpers in Home Assistant.')),
   forDevice(msg('Choice'), 'choice', msg('A choice helper with its options'), 'select',
     ['input_select', 'select'], msg('Which choice?'), msg('No choice helpers in Home Assistant.')),
+  { label: msg('Washer and dryer'), icon: 'washer', sub: msg('What each is doing, and when a load is done'), tile: { type: 'laundry' } },
   { label: msg('Energy now'), icon: 'bolt', sub: msg('Power flowing between solar, the grid, a battery and home'), tile: { type: 'energy' } },
   { label: msg('Clock'), icon: 'clock', sub: msg('The time and date'), tile: { type: 'clock' } },
   { label: msg('Analog clock'), icon: 'clock', sub: msg('A clock face on the background'), tile: { type: 'analog-clock' } },

@@ -26,10 +26,10 @@ const DEVICES: Array<{ role: Role; label: string; could: (s: HassEntity) => bool
   { role: 'occupancy', label: msg('Occupancy sensor'), could: any('binary_sensor', 'input_boolean') },
 ];
 
-const NONE = 'none';
+export const NONE = 'none';
 
 /** Entities that could do, by name; one set in YAML that Home Assistant doesn't have still shows. */
-function choices(hass: HomeAssistant | undefined, could: (s: HassEntity) => boolean, set?: string): Choice[] {
+export function choices(hass: HomeAssistant | undefined, could: (s: HassEntity) => boolean, set?: string): Choice[] {
   const found = Object.values(hass?.states ?? {})
     .filter(could)
     .map((s) => ({ value: s.entity_id, label: resolve(hass, s.entity_id).name }))
