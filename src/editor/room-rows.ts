@@ -1,13 +1,14 @@
 import { html, nothing } from 'lit';
 import { findArea } from '../data';
-import { domainOf, resolve } from '../entity';
+import { domainOf, fullName, resolve } from '../entity';
 import { inOrder } from '../house';
 import { msg, t } from '../i18n';
 import { icon } from '../icons';
+import { lightlike } from '../lights';
 import { SLEEP_FROM, SLEEP_TO, clockTime, plays, roomDevices, roomKind, type Role } from '../rooms/devices';
 import { ROOM_KINDS, guessRoom, hasBed, kindOf } from '../rooms/kinds';
 import type { HassEntity, HomeAssistant, RoomTileConfig } from '../types';
-import { selectRow, type Choice } from './rows';
+import { entityChoices, selectRow, type Choice } from './rows';
 
 // A room's settings: which room it is, what's in it, and when someone's asleep.
 
@@ -31,11 +32,8 @@ export const NONE = 'none';
 
 /** Entities that could do, by name; one set in YAML that Home Assistant doesn't have still shows. */
 export function choices(hass: HomeAssistant | undefined, could: (s: HassEntity) => boolean, set?: string): Choice[] {
-  const found = Object.values(hass?.states ?? {})
-    .filter(could)
-    .map((s) => ({ value: s.entity_id, label: resolve(hass, s.entity_id).name }))
-    .sort((a, b) => inOrder(a.label, b.label));
-  return set && !found.some((c) => c.value === set) ? [{ value: set, label: resolve(hass, set).name }, ...found] : found;
+  const found = entityChoices(hass, Object.values(hass?.states ?? {}).filter(could), set);
+  return set && !found.some((c) => c.value === set) ? [{ value: set, label: fullName(hass, set) }, ...found] : found;
 }
 
 /** The area something's in, or none. */
@@ -75,13 +73,13 @@ export function roomRows(hass: HomeAssistant | undefined, tile: RoomTileConfig, 
 /** The lights its button works: all there are in the area, or the ones chosen. */
 function lightRows(hass: HomeAssistant | undefined, tile: RoomTileConfig, set: Set) {
   const chosen = tile.lights;
-  const left = choices(hass, any('light', 'switch', 'input_boolean')).filter((c) => !chosen?.includes(c.value));
+  const left = choices(hass, (s) => lightlike(hass, s)).filter((c) => !chosen?.includes(c.value));
   const lights = (ids: string[]) => set({ lights: ids.length || !tile.area ? ids : undefined });
   return html`
     ${(chosen ?? []).map(
       (id) => html`<div class="line">
-        <span class="line-text">${resolve(hass, id).name}</span>
-        <button class="chip" aria-label=${t('Remove {name}', { name: resolve(hass, id).name })}
+        <span class="line-text">${fullName(hass, id)}</span>
+        <button class="chip" aria-label=${t('Remove {name}', { name: fullName(hass, id) })}
           @click=${() => lights(chosen!.filter((one) => one !== id))}>${icon('minus', 18)}</button>
       </div>`,
     )}

@@ -31,11 +31,21 @@ export function areaName(hass: HomeAssistant | undefined, entityId: string): str
   return areaId ? hass?.areas?.[areaId]?.name : undefined;
 }
 
+/**
+ * What something's called in Home Assistant, room and all, for where the room
+ * isn't beside it. In an area named after its lamp, "Couch Light" would
+ * otherwise be any old "Light".
+ */
+export function fullName(hass: HomeAssistant | undefined, ref: EntityRef): string {
+  const { entity, name } = typeof ref === 'string' ? { entity: ref } : ref;
+  return name ?? hass?.states[entity]?.attributes.friendly_name ?? entity;
+}
+
 export function resolve(hass: HomeAssistant | undefined, ref: EntityRef): ResolvedEntity {
   const { entity, name, icon } = typeof ref === 'string' ? { entity: ref } : ref;
   const stateObj = hass?.states[entity];
   const area = areaName(hass, entity);
-  let display: string = name ?? stateObj?.attributes.friendly_name ?? entity;
+  let display = fullName(hass, ref);
   // "Bedroom Bedside Lamp" in the Bedroom reads better as "Bedside Lamp".
   if (!name && area && display.toLowerCase().startsWith(`${area.toLowerCase()} `)) {
     const rest = display.slice(area.length + 1);

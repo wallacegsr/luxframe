@@ -1,11 +1,11 @@
-import { allOf, inOrder } from '../house';
+import { allOf } from '../house';
 import { lower, msg, t } from '../i18n';
 import { parseYaml, toYaml, yamlError } from './yaml';
 import { LitElement, css, html, nothing, type PropertyValues } from 'lit';
 import { CardThemeWatch } from '../card-theme';
 import { define } from '../define';
 import { energySensors, SOURCES } from '../energy';
-import { domainOf, resolve } from '../entity';
+import { domainOf, fullName, resolve } from '../entity';
 import { WORKED } from '../guard';
 import { withPhone } from '../screens';
 import { doorOf } from '../locks';
@@ -55,7 +55,7 @@ const DRAWN = new Set(['entity', 'switch', 'button', 'sensor', 'number', 'lock']
 type DrawnTile = EntityTileConfig | SwitchTileConfig | ButtonTileConfig | SensorTileConfig | NumberTileConfig | LockTileConfig;
 /** Tile kinds that show one entity under a name of their own. */
 const NAMED = new Set(['entity', 'switch', 'thermostat', 'button', 'sensor', 'alarm', 'timer', 'vacuum', 'number', 'select', 'room', 'laundry', 'lights', 'lock', 'live-weather']);
-import { LIVE_NOTE, rowStyles, switchRow } from './rows';
+import { LIVE_NOTE, entityChoices, rowStyles, switchRow } from './rows';
 import { calendarRows } from './calendar-rows';
 import { laundryRows } from './laundry-rows';
 import { lightsRows } from './lights-rows';
@@ -288,9 +288,9 @@ export class LuxFrameTileEditor extends LitElement {
 
   private _renderEnergy(tile: EnergyTileConfig) {
     const found = energySensors(this.hass, tile);
-    const power = allOf(this.hass, 'sensor')
-      .filter((s) => s.attributes.device_class === 'power' || /^(k|M)?W$/.test(s.attributes.unit_of_measurement ?? ''))
-      .sort((a, b) => inOrder(a.entity_id, b.entity_id));
+    const power = allOf(this.hass, 'sensor').filter(
+      (s) => s.attributes.device_class === 'power' || /^(k|M)?W$/.test(s.attributes.unit_of_measurement ?? ''),
+    );
     return html`
       <h3>${t('Power sensors')}</h3>
       <div class="settings">
@@ -305,10 +305,8 @@ export class LuxFrameTileEditor extends LitElement {
                     ? t('Worked out from the others')
                     : t('None')}
               </option>
-              ${power.map(
-                (s) => html`<option value=${s.entity_id} ?selected=${tile[src.key] === s.entity_id}>
-                  ${resolve(this.hass, s.entity_id).name}
-                </option>`,
+              ${entityChoices(this.hass, power, tile[src.key]).map(
+                (c) => html`<option value=${c.value} ?selected=${tile[src.key] === c.value}>${c.label}</option>`,
               )}
             </select>
           </label>`,
@@ -374,14 +372,12 @@ export class LuxFrameTileEditor extends LitElement {
    * lights the tile, and what a second tap runs to undo it.
    */
   private _renderTracking(tile: EntityTileConfig) {
-    const name = (id: string) => resolve(this.hass, id).name;
-    const byName = (a: { entity_id: string }, b: { entity_id: string }) => inOrder(name(a.entity_id), name(b.entity_id));
-    const helpers = [...allOf(this.hass, 'input_boolean')].sort(byName);
-    const undos = [...allOf(this.hass, 'scene'), ...allOf(this.hass, 'script')]
-      .filter((s) => s.entity_id !== tile.entity)
-      .sort(byName);
+    const helpers = entityChoices(this.hass, allOf(this.hass, 'input_boolean'), tile.active);
+    const undos = entityChoices(this.hass, [...allOf(this.hass, 'scene'), ...allOf(this.hass, 'script')], tile.scene_off).filter(
+      (c) => c.value !== tile.entity,
+    );
     // One set in YAML that isn't a helper still shows as chosen.
-    const other = tile.active && !helpers.some((s) => s.entity_id === tile.active) ? tile.active : undefined;
+    const other = tile.active && !helpers.some((c) => c.value === tile.active) ? tile.active : undefined;
     return html`
       <h3>${t('Stays on')}</h3>
       <div class="settings">
@@ -394,8 +390,8 @@ export class LuxFrameTileEditor extends LitElement {
             }}
           >
             <option value="" ?selected=${!tile.active}>${t('Nothing, it just runs')}</option>
-            ${other ? html`<option value=${other} selected>${name(other)}</option>` : nothing}
-            ${helpers.map((s) => html`<option value=${s.entity_id} ?selected=${tile.active === s.entity_id}>${name(s.entity_id)}</option>`)}
+            ${other ? html`<option value=${other} selected>${fullName(this.hass, other)}</option>` : nothing}
+            ${helpers.map((c) => html`<option value=${c.value} ?selected=${tile.active === c.value}>${c.label}</option>`)}
           </select>
         </label>
         ${tile.active
@@ -403,7 +399,7 @@ export class LuxFrameTileEditor extends LitElement {
               ${t('A second tap runs')}
               <select @change=${(e: Event) => this._set({ scene_off: (e.target as HTMLSelectElement).value || undefined })}>
                 <option value="" ?selected=${!tile.scene_off}>${t('It again')}</option>
-                ${undos.map((s) => html`<option value=${s.entity_id} ?selected=${tile.scene_off === s.entity_id}>${name(s.entity_id)}</option>`)}
+                ${undos.map((c) => html`<option value=${c.value} ?selected=${tile.scene_off === c.value}>${c.label}</option>`)}
               </select>
             </label>`
           : nothing}

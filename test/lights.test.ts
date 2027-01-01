@@ -5,7 +5,7 @@ import '../src/detail/views';
 import type { LuxFrameLightsView } from '../src/detail/views';
 import '../src/editor/tile-editor';
 import type { LuxFrameTileEditor } from '../src/editor/tile-editor';
-import { groupLight, groupName, lightsOf } from '../src/lights';
+import { groupLight, groupName, lightsOf, saidOnce } from '../src/lights';
 import { bulb } from '../src/nothing/gauges';
 import { lampsFor, type LampKind } from '../src/story/lights';
 import '../src/tile';
@@ -74,10 +74,53 @@ test('a light goes without the tile’s name before its own, unless that’s wha
   // In no area, whose name would go too.
   const { hass } = hassWith(...LIGHTS);
   expect(groupLight(hass, 'light.motion').name).toBe('TV Room Motion Lights');
-  expect(groupLight(hass, 'light.motion', 'TV Room').name).toBe('Motion Lights');
-  expect(groupLight(hass, 'light.motion', 'TV Roo').name).toBe('TV Room Motion Lights');
-  expect(groupLight(hass, 'light.tv', 'TV Room').name).toBe('TV Light');
-  expect(groupLight(hass, { entity: 'light.motion', name: 'TV Room Motion' }, 'TV Room').name).toBe('TV Room Motion');
+  expect(groupLight(hass, 'light.motion', ['TV Room']).name).toBe('Motion Lights');
+  expect(groupLight(hass, 'light.motion', ['TV Roo']).name).toBe('TV Room Motion Lights');
+  expect(groupLight(hass, 'light.tv', ['TV Room']).name).toBe('TV Light');
+  expect(groupLight(hass, { entity: 'light.motion', name: 'TV Room Motion' }, ['TV Room']).name).toBe('TV Room Motion');
+});
+
+describe('lights that each have an area of their own, called what they are', () => {
+  /** "Ladder Light" in Ladder, "Couch Light" in Couch. */
+  const apart = () => {
+    const { hass } = house(light('couch', 'on', 'Couch Light'), light('ladder', 'on', 'Ladder Light'));
+    hass.areas = { couch: { area_id: 'couch', name: 'Couch' }, ladder: { area_id: 'ladder', name: 'Ladder' } };
+    hass.entities = { 'light.couch': { entity_id: 'light.couch', area_id: 'couch' }, 'light.ladder': { entity_id: 'light.ladder', area_id: 'ladder' } };
+    return hass;
+  };
+  const namesIn = (hass: HomeAssistant, config: LightsTileConfig) =>
+    lightsOf(hass, config).map((ref) => groupLight(hass, ref, saidOnce(hass, config)).name);
+
+  test('keep their whole names, which say which lamp each is', () => {
+    const names = namesIn(apart(), group({ lights: ['light.couch', 'light.ladder'] }));
+    expect(names).toEqual(['Couch Light', 'Ladder Light']);
+    expect(lampsFor(names)).toEqual(['couch', 'ladder']);
+    // Not "Light", even where the tile says the rest.
+    expect(namesIn(apart(), group({ area: 'ladder' }))).toEqual(['Ladder Light']);
+  });
+
+  test('and go without the room’s when they’re all in one, whatever the tile is called', () => {
+    const { hass } = house(...LIGHTS);
+    expect(namesIn(hass, group({ name: 'Film', lights: ['light.motion', 'light.tv'] }))).toEqual(['Motion Lights', 'TV Light']);
+    expect(namesIn(hass, group({ name: 'TV', lights: ['light.motion'] }))).toEqual(['Motion Lights']);
+  });
+
+  test('have them in the sheet the tile opens', async () => {
+    const view = Object.assign(document.createElement('luxframe-lights-view') as LuxFrameLightsView, { hass: apart(), config: group({ lights: ['light.couch', 'light.ladder'] }) });
+    document.body.append(view);
+    await view.updateComplete;
+    const tiles = [...view.renderRoot.querySelectorAll('luxframe-tile')] as Array<Element & { entity: unknown }>;
+    expect(tiles.map((tile) => tile.entity)).toEqual([{ entity: 'light.couch', name: 'Couch Light' }, { entity: 'light.ladder', name: 'Ladder Light' }]);
+  });
+
+  test('are under them in the settings', async () => {
+    const editor = Object.assign(document.createElement('luxframe-tile-editor') as LuxFrameTileEditor, { hass: apart(), tile: group({ lights: ['light.couch'] }) });
+    document.body.append(editor);
+    await editor.updateComplete;
+    const said = [...editor.renderRoot.querySelectorAll('.line-text')].map((el) => el.textContent);
+    expect(said).toContain('Couch Light');
+    expect([...editor.renderRoot.querySelectorAll('option')].find((o) => o.value === 'light.ladder')?.textContent).toBe('Ladder Light');
+  });
 });
 
 test('a light is as bright as it’s up, in its own color, and gone when it can’t be reached', () => {
@@ -304,8 +347,8 @@ test('opened, it has a tile for each of them', async () => {
 });
 
 describe('its settings', () => {
-  async function settings(tile: LightsTileConfig) {
-    const editor = Object.assign(document.createElement('luxframe-tile-editor') as LuxFrameTileEditor, { hass: house(...LIGHTS).hass, tile });
+  async function settings(tile: LightsTileConfig, hass = house(...LIGHTS).hass) {
+    const editor = Object.assign(document.createElement('luxframe-tile-editor') as LuxFrameTileEditor, { hass, tile });
     document.body.append(editor);
     await editor.updateComplete;
     const changed = vi.fn();
@@ -317,8 +360,41 @@ describe('its settings', () => {
       list.dispatchEvent(new Event('change', { bubbles: true }));
     };
     const press = (label: string) => editor.renderRoot.querySelector<HTMLButtonElement>(`[aria-label="${label}"]`)!.click();
-    return { changed, choose, press };
+    /** What there is to add, by name, with the id each stands for. */
+    const offered = () =>
+      [...editor.renderRoot.querySelectorAll('select')]
+        .flatMap((s) => [...s.options])
+        .filter((o) => /^(light|switch|input_boolean)\./.test(o.value))
+        .map((o) => `${o.textContent} = ${o.value}`);
+    return { changed, choose, press, offered };
   }
+
+  test('list each light once, and tell apart those with one name', async () => {
+    const { hass } = house(
+      light('buffet', 'on', 'Buffet Light'),
+      // What Home Assistant leaves behind a switch it shows as a light.
+      entity('switch.buffet', 'on', { friendly_name: 'Buffet Light' }),
+      entity('switch.buffet_child_lock', 'off', { friendly_name: 'Buffet Child lock' }),
+      light('ceiling', 'on', 'Ceiling'),
+      light('ceiling_2', 'on', 'Ceiling'),
+      light('lamp', 'on', 'Lamp'),
+      entity('switch.lamp', 'on', { friendly_name: 'Lamp' }),
+      light('spare', 'on', 'Spare'),
+    );
+    Object.assign(hass.entities!['switch.buffet'], { hidden: true });
+    Object.assign(hass.entities!['switch.buffet_child_lock'], { entity_category: 'config' });
+    Object.assign(hass.entities!['light.ceiling_2'], { area_id: 'attic' });
+    // One that's hidden with nothing in its place, as a group's lights can be.
+    Object.assign(hass.entities!['light.spare'], { hidden: true });
+    expect((await settings(group(), hass)).offered()).toEqual([
+      'Buffet Light = light.buffet',
+      'Ceiling · Attic = light.ceiling_2',
+      'Ceiling · TV Room = light.ceiling',
+      'Lamp · TV Room · light.lamp = light.lamp',
+      'Lamp · TV Room · switch.lamp = switch.lamp',
+      'Spare = light.spare',
+    ]);
+  });
 
   test('choose an area, or some of its lights', async () => {
     const empty = await settings(group());

@@ -1,8 +1,8 @@
 import { css, html, nothing } from 'lit';
-import { resolve } from '../entity';
+import { areaName, fullName } from '../entity';
 import { allOf, inOrder } from '../house';
 import { msg } from '../i18n';
-import type { HomeAssistant } from '../types';
+import type { HassEntity, HomeAssistant } from '../types';
 
 // Settings as rows on a card, as Customize and an alert's settings show them:
 // a name on the left, and a switch or the choice made on the right.
@@ -36,6 +36,35 @@ export function selectRow(label: string, options: Choice[], value: string, set: 
   </label>`;
 }
 
+/**
+ * Entities as choices, by the name Home Assistant has for them. Of two with one
+ * name, one that's hidden there is left out: a switch made into a light is still
+ * there behind it. Any others say which room they're in, and failing that their
+ * id. `keep` is what's chosen already, which stays whatever it is.
+ */
+export function entityChoices(hass: HomeAssistant | undefined, states: readonly HassEntity[], keep?: string): Choice[] {
+  const all = states.map(({ entity_id: id }) => ({
+    value: id,
+    label: fullName(hass, id),
+    area: areaName(hass, id),
+    hidden: !!hass?.entities?.[id]?.hidden && id !== keep,
+  }));
+  const same = ({ label, area }: (typeof all)[number]) => `${label}\n${area ?? ''}`.toLowerCase();
+  const seen = new Set(all.filter((c) => !c.hidden).map(same));
+  const found = all.filter((c) => !c.hidden || !seen.has(same(c)));
+  const tellApart = (by: (c: (typeof all)[number]) => string | undefined) => {
+    const times = new Map<string, number>();
+    for (const { label } of found) times.set(label.toLowerCase(), (times.get(label.toLowerCase()) ?? 0) + 1);
+    for (const c of found) {
+      const more = by(c);
+      if (more && times.get(c.label.toLowerCase())! > 1) c.label += ` · ${more}`;
+    }
+  };
+  tellApart((c) => c.area);
+  tellApart((c) => c.value);
+  return found.map(({ value, label }) => ({ value, label })).sort((a, b) => inOrder(a.label, b.label));
+}
+
 /** An entity, from the ones that would do. */
 export function entityRow(
   hass: HomeAssistant | undefined,
@@ -46,12 +75,9 @@ export function entityRow(
   set: (id?: string) => void,
   note?: string,
 ) {
-  const found = domains
-    .flatMap((domain) => allOf(hass, domain))
-    .map((s) => ({ value: s.entity_id, label: resolve(hass, s.entity_id).name }))
-    .sort((a, b) => inOrder(a.label, b.label));
+  const found = entityChoices(hass, domains.flatMap((domain) => allOf(hass, domain)), value);
   // One set in YAML that Home Assistant doesn't have still shows.
-  if (value && !found.some((c) => c.value === value)) found.unshift({ value, label: resolve(hass, value).name });
+  if (value && !found.some((c) => c.value === value)) found.unshift({ value, label: fullName(hass, value) });
   return selectRow(
     label,
     [{ value: '', label: none }, ...found],

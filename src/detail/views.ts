@@ -11,7 +11,7 @@ import { decimal, lower, rich, t, tn } from '../i18n';
 import { icon } from '../icons';
 import '../santa/scene';
 import { controls, glass } from '../theme';
-import { groupLight, groupName, lightsOf, switchAll } from '../lights';
+import { groupLight, groupName, lightsOf, saidOnce, switchAll } from '../lights';
 import { roomDevices, roomKind } from '../rooms/devices';
 import { kindOf } from '../rooms/kinds';
 import type { CalendarTileConfig, EnergyTileConfig, GridTileConfig, HassEntity, HomeAssistant, LightsTileConfig, RoomTileConfig } from '../types';
@@ -287,12 +287,13 @@ export class LuxFrameLightsView extends LitElement {
   protected render() {
     const { hass, config } = this;
     if (!config) return nothing;
-    const refs = lightsOf(hass, config).filter((ref) => groupLight(hass, ref).state);
-    if (!refs.length) return html`<div class="muted empty">${t('No lights in {name}', { name: groupName(hass, config) })}</div>`;
+    const said = saidOnce(hass, config);
+    const lights = lightsOf(hass, config).map((ref) => groupLight(hass, ref, said)).filter((light) => light.state);
+    if (!lights.length) return html`<div class="muted empty">${t('No lights in {name}', { name: groupName(hass, config) })}</div>`;
     return html`
-      <div class="row">${allLights(hass, refs.map((ref) => groupLight(hass, ref).state!))}</div>
+      <div class="row">${allLights(hass, lights.map((light) => light.state!))}</div>
       <div class="tiles">
-        ${refs.map((ref) => html`<luxframe-tile subtitle="state" .hass=${hass} .entity=${ref}></luxframe-tile>`)}
+        ${lights.map(({ id, name }) => html`<luxframe-tile subtitle="state" .hass=${hass} .entity=${{ entity: id, name }}></luxframe-tile>`)}
       </div>
     `;
   }

@@ -1,14 +1,17 @@
 import { act } from './act';
 import { entitiesInArea, findArea } from './data';
-import { areaName, domainOf, resolve } from './entity';
+import { areaName, domainOf, fullName, resolve } from './entity';
 import { t } from './i18n';
 import { brightness, colorOf, isOn } from './rooms/devices';
 import type { GroupLightRef, HassEntity, HomeAssistant, LightsTileConfig } from './types';
 
 // A few lights in one tile: which they are, and how each of them is.
 
-/** What can be one of them: lamps on smart plugs go with the lights. */
-export const LIGHTLIKE = ['light', 'switch', 'input_boolean'];
+const LIGHTLIKE = new Set(['light', 'switch', 'input_boolean']);
+
+/** What can be one of them: lamps on smart plugs go with the lights, but not a plug's own settings, such as a child lock. */
+export const lightlike = (hass: HomeAssistant | undefined, { entity_id }: HassEntity): boolean =>
+  LIGHTLIKE.has(domainOf(entity_id)) && !hass?.entities?.[entity_id]?.entity_category;
 
 /** One of them, as its tile shows it. */
 export interface GroupLight {
@@ -55,12 +58,31 @@ export function lightsOf(hass: HomeAssistant | undefined, config: LightsTileConf
   return found.length === 1 ? (membersOf(found[0]) ?? [found[0].entity_id]) : found.map((s) => s.entity_id);
 }
 
-/** One of them now. Named `within` a tile whose name it starts with, it goes without that: "TV Room Motion Lights" in TV Room. */
-export function groupLight(hass: HomeAssistant | undefined, ref: GroupLightRef, within = ''): GroupLight {
-  const { id, name: full, stateObj: state } = resolve(hass, ref);
+/** The words for a light in LuxFrame's languages that put them last, which aren't a name on their own. */
+const LIGHT = '(?:lights?|lamps?|licht(?:er)?|lampen?|leuchten?|verlichting)';
+const ANY_LIGHT = new RegExp(`^${LIGHT}$`, 'iu');
+const LAST = new RegExp(`[\\s-]+${LIGHT}$`, 'iu');
+
+/** A name without the "light" at its end, where there's little room and it goes without saying. */
+export const shortName = (name: string): string => name.replace(LAST, '') || name;
+
+/** What goes without saying before its lights' names: the tile's own, and the room's when they're all in one. */
+export function saidOnce(hass: HomeAssistant | undefined, config: LightsTileConfig): string[] {
+  const rooms = new Set(lightsOf(hass, config).map((ref) => areaName(hass, refId(ref))));
+  const room = rooms.size === 1 ? [...rooms][0] : undefined;
+  // The longer first: of "TV" and "TV Room", it's all of the second that goes.
+  return [groupName(hass, config), ...(room ? [room] : [])].sort((a, b) => b.length - a.length);
+}
+
+/** One of them now. It goes without any of `said` that its name starts with: "TV Room Motion Lights" in TV Room. */
+export function groupLight(hass: HomeAssistant | undefined, ref: GroupLightRef, said: string[] = []): GroupLight {
+  const id = refId(ref);
+  const state = hass?.states[id];
+  const full = fullName(hass, ref);
   const own = typeof ref !== 'string' && !!ref.name;
-  const rest = !own && within && full.toLowerCase().startsWith(`${within.toLowerCase()} `) ? full.slice(within.length + 1) : full;
-  const name = rest.charAt(0).toUpperCase() + rest.slice(1);
+  const before = own ? undefined : said.find((text) => text && full.toLowerCase().startsWith(`${text.toLowerCase()} `));
+  const rest = before ? full.slice(before.length + 1) : full;
+  const name = ANY_LIGHT.test(rest) ? full : rest.charAt(0).toUpperCase() + rest.slice(1);
   const on = isOn(state);
   return { id, name, state, on, level: on ? brightness(state!) : 0, glow: on ? colorOf(state) : undefined, gone: !state || state.state === 'unavailable' };
 }

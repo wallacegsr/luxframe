@@ -807,8 +807,8 @@ tile for each, to dim.
 It's one column wide and two high (`1x2`) unless you give it a `size`. With less
 room, the lights are buttons in place of rows, then there's only the switch for all
 of them; any that don't fit are behind **3 more**, which opens the sheet. A light
-that's named after the tile goes without that, so "TV Room Motion Lights" is
-"Motion Lights" in TV Room.
+that's named after the tile, or after the room all of them are in, goes without that,
+so "TV Room Motion Lights" is "Motion Lights" in TV Room.
 
 In [Storybook](#storybook) each light is a lamp of its own, lit as bright as it is
 and in its color. Its name says which: there are ones for a couch, a TV, a buffet, a

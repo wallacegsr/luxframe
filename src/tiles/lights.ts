@@ -5,7 +5,7 @@ import { openDetail, openView } from '../entity';
 import { t, tn } from '../i18n';
 import { stateIcon } from '../icon';
 import { icon } from '../icons';
-import { groupLight, groupName, lightsOf, switchAll, type GroupLight } from '../lights';
+import { groupLight, groupName, lightsOf, saidOnce, shortName, switchAll, type GroupLight } from '../lights';
 import { DotCard, dotStyles } from '../nothing/card';
 import { pictogram } from '../nothing/dots';
 import { BULB_SHAPE, bulb } from '../nothing/gauges';
@@ -49,9 +49,6 @@ export function planFor(count: number, width: number, height: number, widest = I
   return { kind: 'packed', columns: Math.ceil(Math.min(count, room) / down), shown: count <= room ? count : room - 1 };
 }
 
-/** A name without the "light" at its end, where there's little room and it goes without saying. */
-const short = (name: string): string => name.replace(/[\s-]+(?:lights?|lamps?|licht(?:er)?|lampen?|leuchten?|verlichting)$/iu, '') || name;
-
 /** A group's lights, and what its tile says of them. */
 interface View {
   name: string;
@@ -77,9 +74,9 @@ export class LuxFrameLightsTile extends SizedTile {
 
   /** The lights now, with whatever was just pressed done already. */
   private _lights(config: LightsTileConfig): GroupLight[] {
-    const within = groupName(this.hass, config);
+    const said = saidOnce(this.hass, config);
     return lightsOf(this.hass, config).map((ref) => {
-      const light = groupLight(this.hass, ref, within);
+      const light = groupLight(this.hass, ref, said);
       const asked = this._asked.get(light.id)?.get(light.on);
       if (asked === undefined || asked === light.on) return light;
       return { ...light, on: asked, level: asked ? 0.8 : 0, glow: undefined };
@@ -134,7 +131,7 @@ export class LuxFrameLightsTile extends SizedTile {
       @click=${(e: Event) => {
         e.stopPropagation();
         this._switch([light], !on);
-      }}>${face ? html`<span class="face">${face}</span>` : nothing}<span class="light-name">${short(name)}</span></button>`;
+      }}>${face ? html`<span class="face">${face}</span>` : nothing}<span class="light-name">${shortName(name)}</span></button>`;
   }
 
   private _more(view: View, hidden: number, cls = 'light press more') {
