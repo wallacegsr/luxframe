@@ -6,6 +6,8 @@ All notable changes to LuxFrame are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.38.2] - 2027-01-01
+
 ### Fixed
 
 - Sliders show a ring when a keyboard is on them, as buttons do: dimmers, volume,
@@ -1310,7 +1312,8 @@ All notable changes to LuxFrame are recorded here. The format follows
 - The editor adds the new tiles (Widgets and Rooms) and pages (Weather,
   Calendar, Cameras, Photos, Night, Clock).
 
-[Unreleased]: https://github.com/wallacegsr/luxframe/compare/v0.38.1...HEAD
+[Unreleased]: https://github.com/wallacegsr/luxframe/compare/v0.38.2...HEAD
+[0.38.2]: https://github.com/wallacegsr/luxframe/compare/v0.38.1...v0.38.2
 [0.38.1]: https://github.com/wallacegsr/luxframe/compare/v0.38.0...v0.38.1
 [0.38.0]: https://github.com/wallacegsr/luxframe/compare/v0.37.0...v0.38.0
 [0.37.0]: https://github.com/wallacegsr/luxframe/compare/v0.36.1...v0.37.0
