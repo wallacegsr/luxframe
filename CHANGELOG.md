@@ -6,6 +6,8 @@ All notable changes to LuxFrame are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.39.0] - 2027-01-01
+
 ### Added
 
 - A tile for a few lights, `type: lights`, or **Lights** under Add tile → Widgets: a
@@ -16,7 +18,6 @@ All notable changes to LuxFrame are recorded here. The format follows
     lamp goes by the name: a couch, a TV, a buffet, a ladder, motion lights.
   - In Nothing a bulb in dots fills up as far as the lights are up, with how many
     are on.
-
 - A tile with the weather as it is outside, moving: `type: live-weather`, or **Live
   weather** under Add tile → Widgets. It rains as hard as it's raining, and the sun
   or the moon is where it is in the sky. Drag along the hours ahead and the whole
@@ -1358,7 +1359,8 @@ All notable changes to LuxFrame are recorded here. The format follows
 - The editor adds the new tiles (Widgets and Rooms) and pages (Weather,
   Calendar, Cameras, Photos, Night, Clock).
 
-[Unreleased]: https://github.com/wallacegsr/luxframe/compare/v0.38.2...HEAD
+[Unreleased]: https://github.com/wallacegsr/luxframe/compare/v0.39.0...HEAD
+[0.39.0]: https://github.com/wallacegsr/luxframe/compare/v0.38.2...v0.39.0
 [0.38.2]: https://github.com/wallacegsr/luxframe/compare/v0.38.1...v0.38.2
 [0.38.1]: https://github.com/wallacegsr/luxframe/compare/v0.38.0...v0.38.1
 [0.38.0]: https://github.com/wallacegsr/luxframe/compare/v0.37.0...v0.38.0
