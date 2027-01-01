@@ -6,6 +6,8 @@ All notable changes to LuxFrame are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.38.0] - 2027-01-01
+
 ### Added
 
 - A fourth theme, **Nothing**, under Customize → Look → Theme or `card_theme:
@@ -1289,7 +1291,8 @@ All notable changes to LuxFrame are recorded here. The format follows
 - The editor adds the new tiles (Widgets and Rooms) and pages (Weather,
   Calendar, Cameras, Photos, Night, Clock).
 
-[Unreleased]: https://github.com/wallacegsr/luxframe/compare/v0.37.0...HEAD
+[Unreleased]: https://github.com/wallacegsr/luxframe/compare/v0.38.0...HEAD
+[0.38.0]: https://github.com/wallacegsr/luxframe/compare/v0.37.0...v0.38.0
 [0.37.0]: https://github.com/wallacegsr/luxframe/compare/v0.36.1...v0.37.0
 [0.36.1]: https://github.com/wallacegsr/luxframe/compare/v0.36.0...v0.36.1
 [0.36.0]: https://github.com/wallacegsr/luxframe/compare/v0.35.1...v0.36.0
