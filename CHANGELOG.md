@@ -6,6 +6,8 @@ All notable changes to LuxFrame are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.37.0] - 2027-01-01
+
 ### Added
 
 - A washer and dryer tile, under **Add tile → Widgets** or `type: laundry`. It says
@@ -1271,7 +1273,8 @@ All notable changes to LuxFrame are recorded here. The format follows
 - The editor adds the new tiles (Widgets and Rooms) and pages (Weather,
   Calendar, Cameras, Photos, Night, Clock).
 
-[Unreleased]: https://github.com/wallacegsr/luxframe/compare/v0.36.1...HEAD
+[Unreleased]: https://github.com/wallacegsr/luxframe/compare/v0.37.0...HEAD
+[0.37.0]: https://github.com/wallacegsr/luxframe/compare/v0.36.1...v0.37.0
 [0.36.1]: https://github.com/wallacegsr/luxframe/compare/v0.36.0...v0.36.1
 [0.36.0]: https://github.com/wallacegsr/luxframe/compare/v0.35.1...v0.36.0
 [0.35.1]: https://github.com/wallacegsr/luxframe/compare/v0.35.0...v0.35.1
