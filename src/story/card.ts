@@ -35,6 +35,8 @@ export interface StoryView {
   note?: string;
   /** A reading, large under the name; what's drawn stands beside it. */
   big?: string;
+  /** How high the floor is, in pixels, where it isn't to hold words and buttons. */
+  floor?: number;
   /** The drawing doesn't have to keep clear of the words: it's all behind them, as a sky is. */
   behind?: boolean;
   /** At the top right. */
@@ -87,7 +89,7 @@ export class Story extends ThemedCard {
   card(view: StoryView) {
     const { wall: colors, scene, tall, key, now = QUIET, name = '', note = '', big = '', corner, state, place, works, under, rows, rowsHigh = 0, page, pictures, lit } = view;
     const [w, h, dense] = this.box ?? [285, 202, 1];
-    const row = Math.round(floorFor(h));
+    const row = view.floor ?? Math.round(floorFor(h));
     const ground = rows ? rowsHigh : row + (under ? 52 : 0);
     const wall = wallFor(h, dense, ground);
     let type = between(16, (wall / 222) * 19, 26);
@@ -99,7 +101,7 @@ export class Story extends ThemedCard {
     // A low card has the words beside what's drawn, rather than over it.
     const low = wall < 112;
     const small = Math.round(Math.max(14, type * 0.76));
-    const line = name ? top + type * 1.3 + (note ? small * 1.3 : 0) : 6;
+    const line = name || corner ? top + type * 1.3 + (note ? small * 1.3 : 0) : 6;
     // Where the words end, which is where what's beside them starts.
     let end = 0;
     if (low || big) {

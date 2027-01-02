@@ -95,8 +95,9 @@ function wrapped(text: string, size: number, width: number): number {
 
 export interface DayFit {
   shown: DayEvent[];
-  /** How many there isn't room for. */
+  /** How many there isn't room for, and whether there's a line to say so on. */
   more: number;
+  said: boolean;
   /** On how many lines a name can be, and whether there's room for where each is. */
   lines: number;
   where: boolean;
@@ -110,11 +111,13 @@ export function fitDay(events: DayEvent[], width: number, height: number, { titl
     Math.min(lines, wrapped(event.summary, title, width)) * lineOf(title) + lineOf(small) * (where && event.location ? 2 : 1);
   const all = (some: DayEvent[], lines: number, where: boolean) => some.reduce((sum, e, i) => sum + high(e, lines, where) + (i ? gap : 0), 0);
   for (const [lines, where] of [[3, true], [3, false], [2, false], [1, false]] as Array<[number, boolean]>) {
-    if (all(events, lines, where) <= height) return { shown: events, more: 0, lines, where };
+    if (all(events, lines, where) <= height) return { shown: events, more: 0, said: false, lines, where };
   }
-  let n = events.length - 1;
-  while (n > 1 && all(events.slice(0, n), 1, false) + 4 + lineOf(small) > height) n--;
-  return { shown: events.slice(0, n), more: events.length - n, lines: 1, where: false };
+  // The first always shows, however little room there is.
+  let n = Math.max(1, events.length - 1);
+  const said = () => all(events.slice(0, n), 1, false) + 4 + lineOf(small) <= height;
+  while (n > 1 && !said()) n--;
+  return { shown: events.slice(0, n), more: events.length - n, said: said(), lines: 1, where: false };
 }
 
 /** A day in a list: its date beside its events, a line for each. */

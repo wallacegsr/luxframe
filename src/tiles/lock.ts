@@ -15,6 +15,7 @@ import { controls, glass, tileBase } from '../theme';
 import { onMinute } from '../time';
 import type { LockTileConfig } from '../types';
 import { SizedTile } from './sized';
+import { shownName } from './title';
 
 /** How long Unlock waits for its second tap, and a lock has to say it's done. */
 const ARMED_MS = 3000;
@@ -117,6 +118,8 @@ export class LuxFrameLockTile extends SizedTile {
     });
   }
 
+  private _title = ({ name }: LockNow): string => shownName(this.config, name);
+
   private _open = (now: LockNow) => (): void => void openDetail(this, now.s.entity_id);
 
   // ---- LuxFrame's glass, and Home Assistant's theme -------------------------------------------------
@@ -142,7 +145,7 @@ export class LuxFrameLockTile extends SizedTile {
       <div class="shown">
         ${narrow || size < 40 ? nothing : doorPicture(now.kind, { locked, open: !!open, size })}
         <div class="words">
-          <div class="name">${name}</div>
+          <div class="name">${this._title(now)}</div>
           ${narrow && alarm ? nothing : html`<div class="state">${narrow ? state : [state, ago].filter(Boolean).join(' · ')}</div>`}
           ${notes.slice(0, stacked || beside ? 2 : 1).map((note, i) => html`<div class="remark ${alarm && !i ? 'bad' : ''}">${note}</div>`)}
         </div>
@@ -159,7 +162,7 @@ export class LuxFrameLockTile extends SizedTile {
     const night = this.hass?.states['sun.sun']?.state === 'below_horizon';
     const wall = OUTSIDE.has(drawing) ? (night ? 'dark' : 'day') : (wallOf(this.hass, s.entity_id) ?? ownWall(s.entity_id, drawing));
     const level = open ? 1 : 0;
-    const view = { ...drawn(drawing, { ...thingNow(s, !locked, null), active: !locked, level, blinds: level, bolted: true }), wall, name, lit: !locked } as const;
+    const view = { ...drawn(drawing, { ...thingNow(s, !locked, null), active: !locked, level, blinds: level, bolted: true }), wall, name: this._title(now), lit: !locked } as const;
     const small = h < 250;
     const words = alarm && w < 430 ? { state, place: open ? ajar(now) : ago } : { state: alarm ?? state, place: alarm ? ago : (notes[0] ?? ago) };
     const mark = (way: Way) => {
@@ -199,7 +202,7 @@ export class LuxFrameLockTile extends SizedTile {
           corner: low || art < 50 ? undefined : door(art),
           topHigh: low || art < 50 ? undefined : art,
           split: !roomy && !low,
-          name: roomy || !low ? name : undefined,
+          name: roomy || !low ? this._title(now) : undefined,
           state: this._armed ? t('Tap again') : (notes[0] ?? (w >= 430 ? when : state)),
           place: w >= 430 && notes.length ? when : undefined,
           works: html`${keys}`,
@@ -213,7 +216,7 @@ export class LuxFrameLockTile extends SizedTile {
     const foot = 52;
     const beside = w >= 400;
     const room = down - foot - 14;
-    const title = this._dots.name(name, beside ? across * 0.5 : across, 2);
+    const title = this._dots.name(this._title(now), beside ? across * 0.5 : across, 2);
     const words = html`<div class="nt-words">${title.words}<div class="nt-says">${when}</div>${notes.map((note) => html`<div class="nt-says">${note}</div>`)}</div>`;
     const size = beside ? Math.min(room, across * 0.42) : Math.min(across, room - title.high - (1 + notes.length) * (small * 1.3 + 2) - 20);
     return this._dots.tile(

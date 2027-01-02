@@ -22,10 +22,13 @@ import { onMinute } from '../time';
 import type { HassEntity, RoomKind, RoomTileConfig } from '../types';
 import { goTo } from './goto';
 import { SizedTile } from './sized';
+import { shownName } from './title';
 
 /** Everything a drawing of the card needs. */
 interface View {
   name: string;
+  /** That as it shows, if it's to. */
+  title: string;
   kind: RoomKind;
   devices: RoomDevices;
   now: RoomNow;
@@ -110,13 +113,13 @@ export class LuxFrameRoomTile extends SizedTile {
 
   /** On LuxFrame's glass: the room's icon, and what's going on in words. */
   private _renderGlass(view: View, pictures: unknown) {
-    const { name, kind, now, words } = view;
+    const { kind, now, words } = view;
     const [w, h] = this._story.box ?? [Infinity, Infinity];
     // A low or narrow card has the name along the top, beside the icon.
     const low = w < 230 || h < 160;
     // A large one says it all larger.
     const large = w >= 260 && h >= 240;
-    const title = html`<div class="name">${name}</div>`;
+    const title = html`<div class="name">${view.title}</div>`;
     return html`
       ${pictures}
       <div class="top ${large ? 'large' : low ? 'low' : ''}">
@@ -139,7 +142,7 @@ export class LuxFrameRoomTile extends SizedTile {
 
   /** In Storybook: the room, its name and temperature in its top corners, and its buttons on the floor. */
   private _renderStory(view: View, pictures: unknown) {
-    const { name, kind, now } = view;
+    const { title, kind, now } = view;
     const [w, h, dense] = this._story.box ?? [400, 260, 1];
     const stage = stageFor(w, h, dense);
     // The words, roughly, in the drawing's units, so the fan can hang between them.
@@ -149,7 +152,7 @@ export class LuxFrameRoomTile extends SizedTile {
     const there = !!now.occupied && !now.asleep;
     const badges = (now.climate ? 1 : 0) + (there ? 1 : 0);
     const degrees = now.temperature === undefined ? '' : `${decimal(now.temperature, 0)}°`;
-    const from = side + name.length * type * 0.56 + 8;
+    const from = side + title.length * type * 0.56 + 8;
     const to = w - side - degrees.length * type * 0.6 - badges * (type * 1.8 + 6) - 8;
     const ground = floorFor(h);
     const button = Math.round(Math.max(44, ground - 10));
@@ -164,7 +167,7 @@ export class LuxFrameRoomTile extends SizedTile {
         : // Drawn again only when there's something else to draw.
           guard([kind, w, h, dense, JSON.stringify([now, clear, floor])], () => html`${renderScene(kind, now, stage, clear, floor)}`)}
       <div class="head" style="font-size: ${type}px; padding: ${Math.round(Math.max(9, 15 * stage.scale))}px ${side - 3}px 0 ${side}px">
-        <div class="name">${name}</div>
+        <div class="name">${title}</div>
         ${there ? html`<span class="badge here">${icon('person', glyph)}</span>` : nothing}
         ${now.climate
           ? html`<span class="badge ${now.climate}">${icon(now.climate === 'heating' ? 'story-flame' : 'snow', glyph)}
@@ -198,7 +201,7 @@ export class LuxFrameRoomTile extends SizedTile {
         aside: now.climate
           ? html`<span class="nt-air ${now.climate}">${pictogram(now.climate === 'heating' ? 'flame' : 'flake', roomy ? 35 : 21, dense)}</span>`
           : undefined,
-        name,
+        name: view.title,
         state: low && degrees ? degrees : words,
         pictures: pictures === nothing ? undefined : pictures,
       }),
@@ -219,7 +222,7 @@ export class LuxFrameRoomTile extends SizedTile {
     const now = this._now(devices);
     const name = config.name ?? area?.name ?? t(kindOf(kind).label);
     const words = doing(now, devices, config).join(' · ');
-    const view = { name, kind, devices, now, words };
+    const view = { name, title: shownName(config, name), kind, devices, now, words };
     const story = this._story.on;
     // Its own picture, or on glass the one in Home Assistant's area settings;
     // dimmed while its lights are all off, if it has lights and no picture for off.
@@ -443,6 +446,8 @@ export class LuxFrameRoomTile extends SizedTile {
         position: relative;
         display: flex;
         align-items: center;
+        /* Without its name, the rest stays where it was. */
+        justify-content: flex-end;
         gap: 6px;
         line-height: 1.3;
       }

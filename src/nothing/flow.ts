@@ -22,10 +22,10 @@ export function power(w: number | undefined): { big: string; unit?: string } {
 /** Faster for more, and not at all for none. */
 const pace = (w: number): string => `${(2.4 - Math.min(1.9, Math.log10(1 + Math.abs(w)) * 0.5)).toFixed(2)}s`;
 
-export function powerFlow(card: DotCard, flow: Watts, sensors: Partial<Record<Source, string>>) {
+export function powerFlow(card: DotCard, flow: Watts, sensors: Partial<Record<Source, string>>, name: string) {
   const { w, h, pad, dense, small } = card.size;
-  const title = card.name(t('Energy now'), w - pad * 2);
-  const top = title.high + 14;
+  const title = card.name(name, w - pad * 2);
+  const top = title.high && title.high + 14;
   const [across, down] = [w - pad * 2, h - pad * 2 - top];
   const from = (['solar', 'grid', 'battery'] as const).filter((k) => sensors[k]);
   const gap = 10;

@@ -45,6 +45,7 @@ import type {
   VacuumTileConfig,
 } from '../types';
 import { SizedTile } from './sized';
+import { shownName } from './title';
 
 /**
  * The look the widget tiles share with the entity tile: an icon over a name
@@ -313,6 +314,7 @@ export class LuxFrameButtonTile extends WidgetTile {
     const name =
       c.name ??
       (c.entity ? resolve(this.hass, c.entity).name : c.action!.split('.').pop()!.replace(/_/g, ' ').replace(/^./, (l) => l.toUpperCase()));
+    const title = shownName(c, name);
     const sub = this._asking
       ? t('Tap again to run')
       : this._done
@@ -332,7 +334,7 @@ export class LuxFrameButtonTile extends WidgetTile {
       return this._story.tile(
         {
           ...(s ? this._drawn(s, name, how, kind) : { ...drawn(kind, inAnother({ asleep: false, ...how })), wall: chosen ? ownWall(undefined, chosen) : 'living' }),
-          name,
+          name: title,
           state: sub,
           lit: this._done,
           works: mark(this._done ? icon('check') : c.icon ? stateIcon(this.hass, s, c.icon, name) : icon(s && domainOf(s.entity_id) !== 'button' ? 'play' : 'tap'), this._done || this._asking),
@@ -350,7 +352,7 @@ export class LuxFrameButtonTile extends WidgetTile {
         this._dots.front({
           badge: this._dots.badge(this._done ? pictogram('check', badge * 0.44, dense) : c.icon || s ? glyph : icon('tap')),
           corner: this._dots.lamp(lit),
-          name,
+          name: title,
           state: sub,
         }),
         c.confirm ? t('{name}, asks before running', { name }) : name,
@@ -365,7 +367,7 @@ export class LuxFrameButtonTile extends WidgetTile {
         @click=${this._run} @keydown=${onKey(() => this._run())}>
         <span class="icon well">${glyph}</span>
         <div class="words">
-          <div class="name">${name}</div>
+          <div class="name">${title}</div>
           <div class="sub muted" aria-live="polite">${sub}</div>
         </div>
       </div>
@@ -476,6 +478,7 @@ export class LuxFrameSensorTile extends WidgetTile {
     const s = this.config ? this.hass?.states[this.config.entity] : undefined;
     if (!s) return this._missing(t('No sensor'));
     const { name } = resolve(this.hass, { entity: s.entity_id, name: this.config?.name });
+    const title = shownName(this.config, name);
     const numeric = isNumeric(s) && s.state !== 'unavailable' && s.state !== 'unknown';
     const unit = s.attributes.unit_of_measurement ?? '';
 
@@ -489,7 +492,7 @@ export class LuxFrameSensorTile extends WidgetTile {
           // Its last day, as the hills behind it.
           scene: () => ({ ...view.scene(), behind: history(line, view.tall * 0.62) }),
           key: [...view.key, line],
-          name,
+          name: title,
           big: value,
           state: numeric ? undefined : stateLabel(this.hass, s),
           place: numeric ? wordsOf(this.hass, s) : undefined,
@@ -509,7 +512,7 @@ export class LuxFrameSensorTile extends WidgetTile {
         this._dots.front({
           big: numeric && inDots ? `${value}${sign}` : value,
           unit: numeric && !inDots ? sign : undefined,
-          name,
+          name: title,
           place: wordsOf(this.hass, s),
           gauge: numeric ? (w, h) => matrix(columnsOf(this._points ?? [], Math.floor(w / cell)), w, h, cell) : undefined,
         }),
@@ -530,7 +533,7 @@ export class LuxFrameSensorTile extends WidgetTile {
               ? html`${formatNumber(this.hass, Number(s.state), s.state)}<span class="unit">${shortUnit(unit)}</span>`
               : stateLabel(this.hass, s)}
           </div>
-          <div class="name">${name}</div>
+          <div class="name">${title}</div>
         </div>
       </div>
     `;
@@ -603,12 +606,13 @@ export class LuxFrameAlarmTile extends WidgetTile {
     const s = this.config ? this.hass?.states[this.config.entity] : undefined;
     if (!s) return this._missing(t('No alarm panel'));
     const { name } = resolve(this.hass, { entity: s.entity_id, name: this.config?.name });
+    const title = shownName(this.config, name);
     const look = alarmLook(s.state);
     const open = () => openDetail(this, s.entity_id);
     if (this._story.on) {
       const label = stateLabel(this.hass, s);
       return this._story.tile(
-        { ...this._drawn(s, name), name, state: label, place: areaName(this.hass, s.entity_id) },
+        { ...this._drawn(s, name), name: title, state: label, place: areaName(this.hass, s.entity_id) },
         `${name}, ${label}`,
         open,
         s.state === 'triggered' ? 'triggered' : '',
@@ -631,7 +635,7 @@ export class LuxFrameAlarmTile extends WidgetTile {
           badge: this._dots.badge(icon(look.icon), armed),
           corner: this._dots.lamp(armed),
           big: low ? undefined : label,
-          name,
+          name: title,
           state: low ? label : areaName(this.hass, s.entity_id),
           under: roomy
             ? html`<div class="pills ${w < 400 ? 'wrap' : ''}">${armed ? pill(t('Disarm'), 'disarm') : armModes(s).map((m) => pill(t(m.label), m.mode))}</div>`
@@ -649,7 +653,7 @@ export class LuxFrameAlarmTile extends WidgetTile {
         aria-label="${name}, ${stateLabel(this.hass, s)}" @click=${open} @keydown=${onKey(open)}>
         <span class="icon ${look.busy ? 'busy' : ''}" style="--icon-color: ${look.color}">${icon(look.icon, this.size === 's' || this.size === 'w' ? 34 : 48)}</span>
         <div class="words">
-          <div class="name">${name}</div>
+          <div class="name">${title}</div>
           <div class="sub muted">${stateLabel(this.hass, s)}</div>
         </div>
       </div>
@@ -737,6 +741,7 @@ export class LuxFrameTimerTile extends WidgetTile {
     const s = this.config ? this.hass?.states[this.config.entity] : undefined;
     if (!s) return this._missing(t('No timer'));
     const { name } = resolve(this.hass, { entity: s.entity_id, name: this.config?.name });
+    const title = shownName(this.config, name);
     const { left, total } = timerLeft(s);
     const active = s.state === 'active';
     const open = () => openDetail(this, s.entity_id);
@@ -746,7 +751,7 @@ export class LuxFrameTimerTile extends WidgetTile {
         {
           wall: wallOf(this.hass, s.entity_id) ?? 'foyer',
           ...timer(total ? left / total : 0, active),
-          name,
+          name: title,
           big: formatDuration(left),
           state: status,
           lit: active,
@@ -768,7 +773,7 @@ export class LuxFrameTimerTile extends WidgetTile {
       });
       const round = (roomy || wide) && !low;
       const digits = formatDuration(left);
-      const view = { name, state: status, works: key };
+      const view = { name: title, state: status, works: key };
       return this._dots.tile(
         round
           ? this._dots.dialed(
@@ -790,7 +795,7 @@ export class LuxFrameTimerTile extends WidgetTile {
           <span class="left">${formatDuration(left)}</span>
         </div>
         <div class="words">
-          <div class="name">${name}</div>
+          <div class="name">${title}</div>
           <div class="sub muted">${status}</div>
         </div>
         <button class="round small go ${active ? 'on' : ''}" aria-label=${active ? t('Pause {name}', { name }) : t('Start {name}', { name })}
@@ -1099,6 +1104,7 @@ export class LuxFrameVacuumTile extends WidgetTile {
     const s = this.config ? this.hass?.states[this.config.entity] : undefined;
     if (!s) return this._missing(t('No vacuum'));
     const { name } = resolve(this.hass, { entity: s.entity_id, name: this.config?.name });
+    const title = shownName(this.config, name);
     const battery = batteryOf(this.hass, s);
     const cleaning = isCleaning(s);
     const open = () => openDetail(this, s.entity_id);
@@ -1110,7 +1116,7 @@ export class LuxFrameVacuumTile extends WidgetTile {
       return this._story.tile(
         {
           ...this._drawn(s, name),
-          name,
+          name: title,
           state: stateLabel(this.hass, s),
           place: battery !== undefined ? `${t('Battery')} ${Math.round(battery)}%` : undefined,
           works: work(icon(s.state === 'cleaning' ? 'pause' : 'play'), does, () => startOrPause(this.hass, s), { on: cleaning, disabled: s.state === 'unavailable' }),
@@ -1128,7 +1134,7 @@ export class LuxFrameVacuumTile extends WidgetTile {
           corner: charge && !roomy ? this._dots.name(charge, 90).words : undefined,
           big: roomy ? charge : undefined,
           gauge: battery !== undefined ? () => cells(battery / 100, roomy ? 20 : 10, battery <= 20 ? 'hot' : '') : undefined,
-          name,
+          name: title,
           state: low && charge ? sub : stateLabel(this.hass, s),
           works: this._dots.key(s.state === 'cleaning' ? 'pause' : 'play', does, () => startOrPause(this.hass, s), {
             on: cleaning,
@@ -1149,7 +1155,7 @@ export class LuxFrameVacuumTile extends WidgetTile {
             startOrPause(this.hass, s);
           }}>${icon('robot', this.size === 'm' || this.size === 'l' ? 48 : 34)}</button>
         <div class="words">
-          <div class="name">${name}</div>
+          <div class="name">${title}</div>
           <div class="sub muted">${sub}</div>
         </div>
       </div>
@@ -1206,6 +1212,7 @@ export class LuxFrameNumberTile extends WidgetTile {
     const s = this.config ? this.hass?.states[this.config.entity] : undefined;
     if (!s) return this._missing(t('No number'));
     const { name } = resolve(this.hass, { entity: s.entity_id, name: this.config?.name });
+    const title = shownName(this.config, name);
     const { min, max, step, value: reported, unit } = numberRange(s);
     const value = this._value.get(reported) ?? reported;
     const shown = Number.isFinite(value) ? withUnit(formatNumber(this.hass, value, String(step)), unit) : stateLabel(this.hass, s);
@@ -1223,7 +1230,7 @@ export class LuxFrameNumberTile extends WidgetTile {
       return this._story.tile(
         {
           ...this._drawn(s, name, kind === 'thermometer' ? undefined : { level }, kind),
-          name,
+          name: title,
           big: shown,
           place: this.size === 's' ? areaName(this.hass, s.entity_id) : undefined,
           works: this.size === 's' ? undefined : slider,
@@ -1241,7 +1248,7 @@ export class LuxFrameNumberTile extends WidgetTile {
         this._dots.front({
           big: inDots || !Number.isFinite(value) ? shown : formatNumber(this.hass, value, String(step)),
           unit: inDots || !Number.isFinite(value) ? undefined : unit,
-          name,
+          name: title,
           place: areaName(this.hass, s.entity_id),
           gauge: slides ? undefined : () => cells(level, 16),
           under: slides ? slider : undefined,
@@ -1256,7 +1263,7 @@ export class LuxFrameNumberTile extends WidgetTile {
       <div class="tile glass" role="button" tabindex="0" aria-label="${name}, ${shown}" @click=${open} @keydown=${onKey(open)}>
         <div class="words">
           <div class="value">${shown}</div>
-          <div class="name">${name}</div>
+          <div class="name">${title}</div>
         </div>
         ${this.size === 's'
           ? nothing
@@ -1307,6 +1314,7 @@ export class LuxFrameSelectTile extends WidgetTile {
     const s = this.config ? this.hass?.states[this.config.entity] : undefined;
     if (!s) return this._missing(t('No choice'));
     const { name } = resolve(this.hass, { entity: s.entity_id, name: this.config?.name });
+    const title = shownName(this.config, name);
     const chosen = this._chosen.get(s.state) ?? s.state;
     const options: string[] = s.attributes.options ?? [];
     const open = () => openDetail(this, s.entity_id);
@@ -1316,7 +1324,7 @@ export class LuxFrameSelectTile extends WidgetTile {
         {
           wall: wallOf(this.hass, s.entity_id) ?? ownWall(s.entity_id, 'other'),
           ...signpost(options.indexOf(chosen), options.length),
-          name,
+          name: title,
           state: this.size === 's' ? label : undefined,
           works:
             this.size === 's'
@@ -1343,7 +1351,7 @@ export class LuxFrameSelectTile extends WidgetTile {
       return this._dots.tile(
         this._dots.front({
           big: label,
-          name,
+          name: title,
           place: choices ? undefined : areaName(this.hass, s.entity_id),
           gauge: choices || !options.length ? undefined : () => pips(options.length, options.indexOf(chosen)),
           under: choices
@@ -1369,7 +1377,7 @@ export class LuxFrameSelectTile extends WidgetTile {
         @click=${open} @keydown=${onKey(open)}>
         <div class="words">
           <div class="value">${optionLabel(this.hass, s, chosen)}</div>
-          <div class="name">${name}</div>
+          <div class="name">${title}</div>
         </div>
         ${this.size === 's'
           ? nothing
@@ -1454,6 +1462,7 @@ export class LuxFrameEnergyTile extends WidgetTile {
     if (!Object.keys(sensors).length) return this._missing(t('No power sensors'));
     const flow = readFlow(this.hass, sensors);
     const open = () => openView(this, { title: t('Energy now'), tile: this.config ?? { type: 'energy' } });
+    const title = shownName(this.config, t('Energy now'));
     const roomy = this.size === 'm' || this.size === 'l';
     const parts = (['solar', 'grid', 'battery'] as const)
       .filter((k) => sensors[k])
@@ -1466,7 +1475,7 @@ export class LuxFrameEnergyTile extends WidgetTile {
       return this._story.tile(
         {
           ...powered(flow, has, this.hass?.states['sun.sun']?.state === 'below_horizon', roomy ? formatPower : undefined),
-          name: t('Energy now'),
+          name: title,
           big: formatPower(flow.home),
           state: this.size === 's' || !parts.length ? t('Home now') : parts.join(' · '),
         },
@@ -1479,13 +1488,13 @@ export class LuxFrameEnergyTile extends WidgetTile {
       const size = this._dots.size;
       const { wide, low, w } = size;
       const label = t('Energy now: home {power}', { power: formatPower(flow.home) });
-      if (size.roomy) return this._dots.tile(powerFlow(this._dots, flow, sensors), label, open);
+      if (size.roomy) return this._dots.tile(powerFlow(this._dots, flow, sensors, title), label, open);
       const beside = wide && !low && parts.length > 0;
       return this._dots.tile(
         this._dots.front({
           badge: this._dots.badge(pictogram('bolt', size.badge * 0.56, size.dense)),
           ...power(flow.home),
-          name: t('Energy now'),
+          name: title,
           state: t('Home now'),
           side: beside ? html`<div class="nt-parts">${parts.map((part) => html`<span>${part}</span>`)}</div>` : undefined,
           sideWide: Math.round(w * 0.36),

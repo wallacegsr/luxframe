@@ -165,6 +165,7 @@
     "Badges sit": "Posición de las insignias",
     "Badges, every page": "Insignias, todas las páginas",
     "Banner": "Aviso",
+    "Bar along the bottom": "Barra en la parte inferior",
     "Battery": "Batería",
     "Battery low": "Batería baja",
     "Battery low, {n}%": "Batería baja, {n} %",
@@ -955,6 +956,7 @@
       "other": "Mostrar las {n} tarjetas"
     },
     "Show it in the page bar": "Mostrarla en la barra de páginas",
+    "Show it on the tile": "Mostrarlo en el mosaico",
     "Show more": "Mostrar más",
     "Show on the phone": "Mostrar en el teléfono",
     "Show on this tile": "Mostrar en este mosaico",
@@ -1307,6 +1309,7 @@
     "Windy": "Ventoso",
     "With a sensor for the door, the picture opens when it does, and the tile warns when it’s locked while open. The battery shows once it’s low.": "Con un sensor en la puerta, el dibujo se abre cuando ella, y el mosaico avisa si está bloqueada estando abierta. La batería aparece cuando está baja.",
     "With no area, choose what’s in the room.": "Sin área, elige lo que hay en la habitación.",
+    "With the date and what’s next; off, there’s more room for the rest": "Con la fecha y lo próximo; sin ella, hay más espacio para el resto",
     "With {names}": "Con {names}",
     "Without one here, the page shows the picture set for its area in Home Assistant’s settings.": "Si no pones ninguna, la página muestra la imagen del área en los ajustes de Home Assistant.",
     "Without one here, the room shows the picture set for its area in Home Assistant’s settings.": "Si no pones ninguna, la habitación muestra la imagen del área en los ajustes de Home Assistant.",

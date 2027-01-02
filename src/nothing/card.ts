@@ -126,7 +126,8 @@ export class DotCard extends ThemedCard {
   }
 
   /** A name in dots, no wider than this. */
-  name(text: string, width: number, lines = 1, scale = 1) {
+  name(text: string, width: number, lines = 1, scale = 1): { high: number; words: unknown } {
+    if (!text) return { high: 0, words: nothing };
     const { cell, dense } = this.size;
     return lettering(text, { width, cell: cell * scale, dense, lines, cls: 'nt-name' });
   }
@@ -177,7 +178,9 @@ export class DotCard extends ThemedCard {
     }
     const top = badge || corner ? (view.topHigh ?? Math.max(badge ? size.badge : 0, 12)) : 0;
     const foot = Math.max(works ? size.key : 0, (title?.high ?? 0) + (lines.length + (wraps ? 1 : 0)) * (small * 1.3 + 2) + (title && lines.length ? 5 : 0));
-    const gaps = 10 * ([top, foot, big, gauge, under].filter(Boolean).length - 1);
+    // With its name turned off and nothing else down there, what's over it stays where it was.
+    const held = name === '' && !!big && !gauge && !foot;
+    const gaps = 10 * ([top, foot || held, big, gauge, under].filter(Boolean).length - 1);
     const left = down - top - foot - gaps - (under ? underHigh : 0);
     // A figure on its own is as high as there's room for, within reason; with a gauge, they share it.
     const high = big ? between(0, left * (gauge ? 0.52 : 1), roomy ? h * 0.24 : 49) : 0;
@@ -193,7 +196,7 @@ export class DotCard extends ThemedCard {
             : figure(big, across, high, dense, { unit, marks })
           : nothing}
         ${gauge && least >= 12 ? html`<div class="nt-gauge">${gauge(across, least)}</div>` : nothing}
-        ${title || lines.length || works ? html`<div class="nt-foot">${words}${works ? html`<div class="nt-works">${works}</div>` : nothing}</div>` : nothing}
+        ${title || lines.length || works || held ? html`<div class="nt-foot">${words}${works ? html`<div class="nt-works">${works}</div>` : nothing}</div>` : nothing}
         ${under ? html`<div class="nt-under" style="--under: ${underHigh}px">${under}</div>` : nothing}
       </div>
       ${beside}`;

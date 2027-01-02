@@ -26,6 +26,7 @@ import { glass, tileBase } from '../theme';
 import { formatClock, formatDate } from '../time';
 import type { CalendarTileConfig, HomeAssistant, TileSize } from '../types';
 import { goTo } from './goto';
+import { shownName } from './title';
 import { weekDots, weekGlass, weekStory, weekStyles, type WeekView } from './week';
 
 const REFRESH_MS = 5 * 60_000;
@@ -113,6 +114,7 @@ export class LuxFrameCalendarTile extends LitElement {
       events: this._events,
       count: this._week,
       daily: this._ahead.daily,
+      footer: this.config?.footer !== false,
     };
     const next = this._events?.find((e) => e.end > new Date());
     const label = [t('Calendar'), next ? `${next.summary}, ${this._when(next)}` : this._events ? t('Nothing coming up') : ''].filter(Boolean).join(', ');
@@ -139,9 +141,10 @@ export class LuxFrameCalendarTile extends LitElement {
       {
         wall: 'study',
         ...(paper ? bare() : tearOff(month, now.getDate(), !!page)),
-        name: t('Calendar'),
-        state: page ? formatDate(this.hass, now) : (next?.summary ?? quiet),
-        place: page || !next ? undefined : this._when(next),
+        name: shownName(this.config, t('Calendar')),
+        ...(this.config?.footer === false
+          ? { floor: 0 }
+          : { state: page ? formatDate(this.hass, now) : (next?.summary ?? quiet), place: page || !next ? undefined : this._when(next) }),
         page,
       },
       [t('Calendar'), next ? `${next.summary}, ${this._when(next)}` : quiet].filter(Boolean).join(', '),
@@ -193,8 +196,10 @@ export class LuxFrameCalendarTile extends LitElement {
         <div class="muted">${this._events ? t('Nothing coming up') : ''}</div>
       </div>`;
     }
+    // In Storybook that's the top of the page, and the title's over it.
+    const head = (this.size === 'm' || this.size === 'l') && !this._dots.on && (this._story.on || shownName(this.config, t('Up next')));
     return html`
-      ${(this.size === 'm' || this.size === 'l') && !this._dots.on ? html`<div class=${this._story.on ? 'binding' : 'head muted'}>${t('Up next')}</div>` : nothing}
+      ${head ? html`<div class=${this._story.on ? 'binding' : 'head muted'}>${t('Up next')}</div>` : nothing}
       <ul>
         ${events.map(
           (e) => html`<li>

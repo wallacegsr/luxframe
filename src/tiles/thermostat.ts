@@ -14,6 +14,7 @@ import { Story, storyStyles, wallOf, work } from '../story/card';
 import { drawn, ownWall, thingNow } from '../story/things';
 import { glass, tileBase } from '../theme';
 import type { HomeAssistant, ThermostatTileConfig, TileSize } from '../types';
+import { shownName } from './title';
 
 export const chevron = (up: boolean, size = 26) => svg`
   <svg viewBox="0 0 24 24" width=${size} height=${size} aria-hidden="true">
@@ -104,6 +105,7 @@ export class LuxFrameThermostatTile extends LitElement {
     }
 
     const { name, area } = resolve(this.hass, { entity: this.config.entity, name: this.config.name });
+    const title = shownName(this.config, name);
     const a = stateObj.attributes;
     const unavailable = stateObj.state === 'unavailable';
     const mode = this._mode.get(stateObj.state) ?? stateObj.state;
@@ -146,7 +148,7 @@ export class LuxFrameThermostatTile extends LitElement {
         {
           ...drawn('climate', now),
           wall: wallOf(this.hass, stateObj.entity_id) ?? ownWall(stateObj.entity_id, 'climate'),
-          name,
+          name: title,
           big: /\d/.test(big) ? `${big}°` : big,
           state: narrow ? undefined : status,
           place: narrow ? undefined : sub || undefined,
@@ -194,9 +196,9 @@ export class LuxFrameThermostatTile extends LitElement {
       return this._dots.tile(
         html`<div class="nt-climate" style="--mode: ${heats ? 'var(--red)' : cools ? '#4da3ff' : 'var(--fg)'}">${
           (roomy || wide) && !low
-            ? this._dots.dialed(face, { name, state: roomy ? area : status, place: roomy ? undefined : sub, works: inDial ? undefined : keys, keys: keys && !inDial ? 2 : 0, under: choices, split: (roomy && !inDial) || undefined }, { share: 0.56, under: inDial ? 52 + (choices ? 54 : 0) : undefined })
+            ? this._dots.dialed(face, { name: title, state: roomy ? area : status, place: roomy ? undefined : sub, works: inDial ? undefined : keys, keys: keys && !inDial ? 2 : 0, under: choices, split: (roomy && !inDial) || undefined }, { share: 0.56, under: inDial ? 52 + (choices ? 54 : 0) : undefined })
             : this._dots.front({
-                name,
+                name: title,
                 big: shown,
                 gauge: (w) => scale(set, now, Math.floor(w / 8)),
                 state: status,
@@ -232,7 +234,7 @@ export class LuxFrameThermostatTile extends LitElement {
               </button>`
             : html`<span class="spacer"></span>`}
           <div class="label" @click=${this._detail}>
-            <div class="name">${name}</div>
+            <div class="name">${title}</div>
             <div class="muted">${sub || stateLabel(this.hass, stateObj)}</div>
           </div>
           ${target !== undefined

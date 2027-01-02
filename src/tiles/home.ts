@@ -14,6 +14,7 @@ import { controls, glass, tileBase } from '../theme';
 import { formatClock } from '../time';
 import type { SunTileConfig, TileSize, TodoTileConfig } from '../types';
 import { SizedTile } from './sized';
+import { shownName } from './title';
 
 const shared = [
   controls,
@@ -249,6 +250,7 @@ export class LuxFrameTodoTile extends SizedTile {
     const fits = dots ? Math.floor((dots.h - dots.pad * 2 - 36) / 40) : 0;
     const shown = open.slice(0, dots && this.size !== 's' ? (open.length > fits ? fits - 1 : fits) : (TODO_SHOWN[this.size] ?? 0));
     const name = s.attributes.friendly_name ?? s.entity_id;
+    const title = shownName(this.config, name);
     const list = html`<ul>
       ${shown.map(
         (item) => html`<li>
@@ -265,7 +267,7 @@ export class LuxFrameTodoTile extends SizedTile {
       const words = !count && this._items ? t('All done') : `${count} ${tn('item left', 'items left', count)}`;
       const page = this.size === 's' || !shown.length ? undefined : html`<div class="paper ${wide ? 'beside' : ''}">${list}</div>`;
       return this._story.tile(
-        { wall: 'dining', ...(page && !wide ? bare() : clipboard(count, !!page)), name, state: words, page },
+        { wall: 'dining', ...(page && !wide ? bare() : clipboard(count, !!page)), name: title, state: words, page },
         `${name}, ${words}`,
         () => openDetail(this, s.entity_id),
         this.size,
@@ -277,8 +279,8 @@ export class LuxFrameTodoTile extends SizedTile {
       const total = this._dots.name(String(count), 80);
       return this._dots.tile(
         this.size === 's' || dots.low || !shown.length
-          ? this._dots.front({ badge: this._dots.badge(icon('list')), corner: this._dots.lamp(count > 0), big: count ? String(count) : undefined, name, state: words })
-          : html`<div class="nt-main"><div class="nt-top">${this._dots.name(name, dots.w - dots.pad * 2 - 90).words}${total.words}</div>${list}</div>`,
+          ? this._dots.front({ badge: this._dots.badge(icon('list')), corner: this._dots.lamp(count > 0), big: count ? String(count) : undefined, name: title, state: words })
+          : html`<div class="nt-main"><div class="nt-top"><span>${this._dots.name(title, dots.w - dots.pad * 2 - 90).words}</span>${total.words}</div>${list}</div>`,
         `${name}, ${count} ${words}`,
         () => openDetail(this, s.entity_id),
       );
@@ -286,10 +288,11 @@ export class LuxFrameTodoTile extends SizedTile {
 
     return html`
       <div class="tile glass ${this.size === 's' ? 'message' : ''}" role="button" tabindex="0"
+        aria-label="${name}, ${count} ${tn('item left', 'items left', count)}"
         @click=${() => openDetail(this, s.entity_id)}>
         <div class="head">
           ${icon('list', 22)}
-          <span class="name">${name}</span>
+          <span class="name">${title}</span>
           ${this.size === 's' ? nothing : html`<span class="muted count">${count}</span>`}
         </div>
         ${this.size === 's'
@@ -334,6 +337,10 @@ export class LuxFrameTodoTile extends SizedTile {
 
       .message .name {
         flex: none;
+      }
+
+      .count {
+        margin-left: auto;
       }
 
       .big {

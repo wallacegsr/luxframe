@@ -33,6 +33,7 @@ import { EMPTY, Story, storyStyles, wallOf } from './story/card';
 import { drawingNamed, inAnother } from './story/drawings';
 import { drawn, isReading, modeOf, ownWall, thingFor, thingNow, workIcon } from './story/things';
 import { glass, tileBase } from './theme';
+import { shownName } from './tiles/title';
 import type { EntityRef, HassEntity, HomeAssistant, TileAction, TileSize } from './types';
 
 /** A tap shows as pressed for at least this long, however quick it was. */
@@ -345,6 +346,7 @@ export class LuxFrameTile extends LitElement {
     const spinning = stateObj && domainOf(stateObj.entity_id) === 'fan' && active;
     const spin = spinning ? `--spin: ${(3 - 2.4 * ((level ?? 100) / 100)).toFixed(2)}s` : '';
     const own = this._own;
+    const title = shownName(own, name);
     // Its own icon, or its own for off while it's off.
     const iconTemplate = stateIcon(this.hass, stateObj, !active && own?.icon_off ? own.icon_off : icon, name, this);
     // Pictures of its own: a photo behind the words, or a cut-out in place of the icon.
@@ -367,7 +369,7 @@ export class LuxFrameTile extends LitElement {
         wall,
         mode: stateObj && modeOf(stateObj),
         ...(cutout ? { scene: () => EMPTY, tall: 100, now, key: ['cutout'], page: renderPictures(this.hass, this, picked, 'contain') } : drawn(kind, kind === likely ? now : inAnother(now))),
-        name,
+        name: title,
         big: reading ? big : '',
         state: reading ? '' : big,
         place: words === big ? '' : words,
@@ -382,7 +384,7 @@ export class LuxFrameTile extends LitElement {
       });
     } else if (this._dots.on) {
       const words = this.subtitle === 'state' ? '' : (area ?? '');
-      drawnAs = this._renderDots(stateObj, { name, face: iconTemplate, words, status: big, level, active, spin, picked, does });
+      drawnAs = this._renderDots(stateObj, { name: title, face: iconTemplate, words, status: big, level, active, spin, picked, does });
     }
     if (drawnAs) {
       return html`
@@ -443,7 +445,7 @@ export class LuxFrameTile extends LitElement {
           @keydown=${(e: KeyboardEvent) => this._key('body', e)}
         >
           ${eyebrow ? html`<div class="eyebrow muted">${eyebrow}</div>` : nothing}
-          <div class="name">${name}</div>
+          <div class="name">${title}</div>
           <div class="sub muted">${sub}</div>
           <div class="big">${big}</div>
         </div>

@@ -68,6 +68,12 @@ describe('what there’s room for', () => {
     expect([shown.length + more, more > 0]).toEqual([9, true]);
   });
 
+  test('always has the first of them, and says how many more only where there’s a line for it', () => {
+    expect(fitDay(many(1), 120, 10, type)).toMatchObject({ more: 0, said: false });
+    expect(fitDay(many(3), 120, 40, type)).toMatchObject({ more: 2, said: false });
+    expect(fitDay(many(3), 120, 64, type)).toMatchObject({ more: 2, said: true });
+  });
+
   test('gives a long name more lines while there are some', () => {
     const long = 'Return all of the books to the library';
     expect(fitDay(many(1, long), 120, 200, type).lines).toBe(3);
@@ -162,6 +168,41 @@ describe.each(['luxframe', 'storybook', 'nothing', 'ha'] as const)('a week in %s
   });
 });
 
+describe('the bar along the bottom in Storybook', () => {
+  const at = (hour: number) => {
+    const now = new Date();
+    return new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, hour).toISOString();
+  };
+  const raw = ['Swim', 'Lunch', 'Chess'].map((summary, i) => ({ summary, start: { dateTime: at(9 + i) }, end: { dateTime: at(10 + i) } }));
+
+  async function drawn(config: Partial<CalendarTileConfig>, box: [number, number]) {
+    useCardTheme('storybook');
+    const { hass } = hassWith(entity('calendar.home', 'off'));
+    const tile = Object.assign(document.createElement('luxframe-calendar-tile') as LuxFrameCalendarTile, {
+      hass: { ...hass, callApi: vi.fn(async () => raw) },
+      config: { type: 'calendar', ...config },
+      size: 'l',
+    });
+    document.body.append(tile);
+    (tile as any)._story.box = box;
+    await vi.waitFor(() => expect(!!tile._events).toBe(true));
+    tile.requestUpdate();
+    await tile.updateComplete;
+    const count = (selector: string) => tile.renderRoot.querySelectorAll(selector).length;
+    return { bar: count('.story-floor'), events: count('.wk-event'), more: count('.wk-more') };
+  }
+
+  test.each(['week', 'month', 'upcoming'] as const)('is there for %s unless it’s turned off', async (view) => {
+    expect((await drawn({ view }, [1184, 420])).bar).toBe(1);
+    expect((await drawn({ view, footer: false }, [1184, 420])).bar).toBe(0);
+  });
+
+  test('leaves room for more of each day on a short, wide tile', async () => {
+    expect(await drawn({ view: 'week' }, [1564, 225])).toEqual({ bar: 1, events: 1, more: 1 });
+    expect(await drawn({ view: 'week', footer: false }, [1564, 225])).toEqual({ bar: 0, events: 3, more: 0 });
+  });
+});
+
 describe('a calendar’s settings', () => {
   async function settings(tile: CalendarTileConfig) {
     const { hass } = hassWith(entity('calendar.a', 'off'), entity('calendar.b', 'off'), entity('weather.home', 'sunny'));
@@ -191,6 +232,18 @@ describe('a calendar’s settings', () => {
     expect(changed).toHaveBeenLastCalledWith({ ...week, days: 5 });
     choose('weather.home');
     expect(changed).toHaveBeenLastCalledWith({ ...week, weather: 'weather.home' });
+  });
+
+  test('turn off the bar along the bottom, in the theme that has one', async () => {
+    const bar = 'Bar along the bottom';
+    expect((await settings(week)).calendar(bar)).toBeNull();
+    useCardTheme('storybook');
+    const on = await settings(week);
+    on.calendar(bar).click();
+    expect(on.changed).toHaveBeenLastCalledWith({ ...week, footer: false });
+    const off = await settings({ ...week, footer: false });
+    off.calendar(bar).click();
+    expect(off.changed).toHaveBeenLastCalledWith(week);
   });
 
   test('choose which calendars, and their colors', async () => {

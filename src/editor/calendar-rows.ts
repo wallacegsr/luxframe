@@ -4,8 +4,8 @@ import { resolve } from '../entity';
 import { allOf } from '../house';
 import { t, tn } from '../i18n';
 import { icon } from '../icons';
-import type { CalendarRef, CalendarTileConfig, HomeAssistant } from '../types';
-import { entityRow, selectRow } from './rows';
+import type { CalendarRef, CalendarTileConfig, CardTheme, HomeAssistant } from '../types';
+import { entityRow, selectRow, switchRow } from './rows';
 
 // A calendar tile's settings: what it shows, the days of a week, and which
 // calendars are on it, each in a color of its own.
@@ -15,8 +15,8 @@ type Set = (changes: Partial<Record<keyof CalendarTileConfig, unknown>>) => void
 const DAYS = [3, 4, 5, 6, 7, 10, 14];
 const HEX = /^#[0-9a-f]{6}$/i;
 
-/** `dots`: in Nothing, a calendar has no color until it's given one. */
-export function calendarRows(hass: HomeAssistant | undefined, tile: CalendarTileConfig, dots: boolean, set: Set) {
+/** What there is to set depends on the theme it's drawn in. */
+export function calendarRows(hass: HomeAssistant | undefined, tile: CalendarTileConfig, theme: CardTheme, set: Set) {
   const { view, weather, entities: refs } = tile;
   const days = Number(tile.days) || 7;
   const shown = calendarsOf(hass, refs);
@@ -59,6 +59,9 @@ export function calendarRows(hass: HomeAssistant | undefined, tile: CalendarTile
           )}
           ${entityRow(hass, t('Weather'), weather, ['weather'], t('None'), (id) => set({ weather: id }), t('Each day’s, beside its date'))}`
         : nothing}
+      ${theme === 'storybook'
+        ? switchRow(t('Bar along the bottom'), tile.footer !== false, (on) => set({ footer: on ? undefined : false }), t('With the date and what’s next; off, there’s more room for the rest'))
+        : nothing}
     </div>
     ${every.length
       ? html`<h3>${t('Calendars')}</h3>
@@ -67,7 +70,8 @@ export function calendarRows(hass: HomeAssistant | undefined, tile: CalendarTile
               const { name } = resolve(hass, id);
               const on = shown.includes(id);
               const own = ownColor(refs, id);
-              const color = own ?? (dots ? undefined : calendarColor(shown, id, refs));
+              // In Nothing, a calendar has no color until it's given one.
+              const color = own ?? (theme === 'nothing' ? undefined : calendarColor(shown, id, refs));
               return html`<div class="line">
                 <span class="line-text">${name}</span>
                 ${on && own

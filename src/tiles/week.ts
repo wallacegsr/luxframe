@@ -27,6 +27,8 @@ export interface WeekView {
   count: number;
   /** What the weather will be, where that's to be said. */
   daily: Forecast[];
+  /** In Storybook, whether there's a floor with today's date and what's next on it. */
+  footer: boolean;
 }
 
 const degrees = (n: number | undefined): string => (n === undefined ? '' : `${Math.round(n)}°`);
@@ -66,17 +68,17 @@ const moreOf = (n: number) => (n ? html`<div class="wk-more">${tn('{n} more', '{
 function eventsIn(view: WeekView, { events }: Day, { width, height, type }: Column, bar: Bar) {
   if (!view.events) return html`<div class="wk-bones" aria-hidden="true"><div class="bone"></div><div class="bone"></div></div>`;
   if (!events.length) return free();
-  const { shown, more, lines, where } = fitDay(events, width, height, type);
+  const { shown, more, said, lines, where } = fitDay(events, width, height, type);
   return html`<div class="wk-events" role="list">${shown.map(
     ({ event, when }) => html`<div class="wk-event" role="listitem">
       ${bar(event)}
       <div class="wk-words">
         <div class="wk-title" style="-webkit-line-clamp: ${lines}">${event.summary}</div>
-        <div class="wk-when">${widthOf(when, type.small) + type.small + 7 < width ? icon('clock', type.small) : nothing}<span>${when}</span></div>
+        <div class="wk-when">${widthOf(when, type.small) + type.small + 7 < width ? icon('clock', type.small) : nothing}<span>${when}${more && !said ? ` +${more}` : nothing}</span></div>
         ${where && event.location ? html`<div class="wk-when"><span>${event.location}</span></div>` : nothing}
       </div>
     </div>`,
-  )}${moreOf(more)}</div>`;
+  )}${said ? moreOf(more) : nothing}</div>`;
 }
 
 const styleOf = ({ title, small, gap }: EventType): string => `--title: ${title}px; --title-line: ${lineOf(title)}px; --small: ${small}px; --small-line: ${lineOf(small)}px; --between: ${gap}px`;
@@ -147,19 +149,20 @@ const sag = (x: number, deep: number): number => Math.round(deep * (1 - (2 * x -
 
 export function weekStory(view: WeekView, story: Story, label: string, open: () => void) {
   const [w, h] = story.box ?? [285, 202];
-  const wall = h - Math.round(floorFor(h));
+  // Without the floor, the days have all of its height, and nothing stands under them.
+  const wall = h - (view.footer ? Math.round(floorFor(h)) : 0);
   const side = w < 200 ? 8 : w < 430 ? 12 : 20;
   const margin = w < 200 ? 10 : 14;
   const across = w - side * 2;
   const now = new Date();
   const ahead = daysOf(view.hass, view.events ?? [], view.count);
   const next = ahead.flatMap((d) => d.events.map((e) => ({ ...e, d }))).find((e) => e.d.today || e.event.start >= now);
-  const floor = {
+  const floor = !view.footer ? { floor: 0 } : {
     state: formatDate(view.hass, now),
     place: !view.events ? undefined : next ? `${next.event.summary} · ${next.d.today ? next.when : `${partsOf(view.hass, next.d.date).weekday}, ${next.when}`}` : t('Nothing coming up'),
   };
   // Things on the floor where there's the height for them under the pages.
-  const things = wall >= 300;
+  const things = view.footer && wall >= 300;
   const foot = things ? Math.round(Math.min(130, Math.max(66, wall * 0.22))) : 12;
   const plan = planWeek(view.count, across, wall - foot - 22, 126, 128);
   const scene = things ? underLine(w, wall, (foot - 6) / 84) : { scene: () => ({ pieces: [], pad: 0, gap: 0 }), tall: 100, key: ['week'] };
@@ -178,9 +181,12 @@ export function weekStory(view: WeekView, story: Story, label: string, open: () 
     const deep = plan.down > 1 ? 4 : Math.min(12, plan.across * 1.6);
     const column = (across - gap * (plan.across - 1)) / plan.across;
     const room = (wall - foot - 22 - deep - rowGap * (plan.down - 1)) / plan.down;
-    const flat = room < 186;
     const type = typeFor(column - 16, room);
-    const size: Column = { width: column - 34, height: room - (flat ? 42 : 84), type };
+    const sizeOf = (flat: boolean): Column => ({ width: column - 34, height: room - (flat ? 42 : 84), type });
+    const left = ({ width, height }: Column) => days.reduce((n, day) => n + fitDay(day.events, width, height, type).more, 0);
+    // A short page has its date in its binding, and so does a taller one that's without the floor to fit more on, if it does.
+    const flat = room < 186 || (!view.footer && room < 260 && left(sizeOf(true)) < left(sizeOf(false)));
+    const size = sizeOf(flat);
     /** Where each page's peg is along the line, from 0 to 1. */
     const peg = (i: number) => (columnOf(plan, i) + (i === 0 ? plan.today / 2 : 0.5)) / plan.across;
     const strings = Array.from({ length: plan.down }, (_, row) => {

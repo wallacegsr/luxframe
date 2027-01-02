@@ -9,11 +9,12 @@ import { domainOf, fullName, resolve } from '../entity';
 import { WORKED } from '../guard';
 import { withPhone } from '../screens';
 import { doorOf } from '../locks';
-import { MAX_ROWS, sizeFor, sizeOf, spanOf } from '../sizes';
+import { MAX_ROWS, shapeOf, sizeFor, sizeOf, spanOf } from '../sizes';
 import { findArea } from '../data';
 import { wallOf } from '../story/card';
 import type { DrawingName } from '../story/drawings';
 import { thingFor } from '../story/things';
+import { hasTitle } from '../tiles/title';
 import type {
   ButtonTileConfig,
   CalendarTileConfig,
@@ -628,6 +629,7 @@ export class LuxFrameTileEditor extends LitElement {
     const hidden = this.phone && !!tile.phone?.hidden;
     const kind = tile.type ?? 'entity';
     const named = NAMED.has(kind);
+    const titled = hasTitle(tile, this._theme.theme, shapeOf(placed, w, h));
     const entity = 'entity' in tile ? tile.entity : undefined;
     const switchable = !this.listed && (kind === 'entity' || kind === 'switch') && !!entity && SWITCHABLE.has(domainOf(entity));
     // Ones with a choice of what a tap does have the rest beside it.
@@ -638,15 +640,20 @@ export class LuxFrameTileEditor extends LitElement {
     return html`
       ${this.listed ? nothing : this._renderSize(size, w, h)}
 
+      ${named || titled ? html`<h3>${named ? t('Name') : t('Title')}</h3>` : nothing}
       ${named
-        ? html`<h3>${t('Name')}</h3>
-            <input
+        ? html`<input
               type="text"
               aria-label=${t('Name')}
               placeholder=${fallbackName}
               .value=${'name' in tile ? (tile.name ?? '') : ''}
               @change=${(e: Event) => this._set({ name: (e.target as HTMLInputElement).value.trim() })}
             />`
+        : nothing}
+      ${titled
+        ? html`<div class="group">
+            ${switchRow(t('Show it on the tile'), tile.show_name !== false, (on) => this._set({ show_name: on ? undefined : false }))}
+          </div>`
         : nothing}
 
       ${this._theme.storybook && DRAWN.has(kind) ? this._renderDrawing(tile as DrawnTile) : nothing}
@@ -690,7 +697,7 @@ export class LuxFrameTileEditor extends LitElement {
 
       ${kind === 'live-weather' ? liveWeatherRows(this.hass, tile as LiveWeatherTileConfig, (changes) => this._set(changes)) : nothing}
 
-      ${kind === 'calendar' ? calendarRows(this.hass, tile as CalendarTileConfig, this._theme.nothing, (changes) => this._set(changes)) : nothing}
+      ${kind === 'calendar' ? calendarRows(this.hass, tile as CalendarTileConfig, this._theme.theme, (changes) => this._set(changes)) : nothing}
 
       ${kind === 'now-playing'
         ? html`<h3>${t('Picture')}</h3>
@@ -762,6 +769,10 @@ export class LuxFrameTileEditor extends LitElement {
     editorStyles,
     rowStyles,
     css`
+      input + .group {
+        margin-top: 8px;
+      }
+
       /* A calendar's color, to tap for another; a ring where it has none. */
       .calendar-color {
         position: relative;

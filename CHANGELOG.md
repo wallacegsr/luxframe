@@ -6,6 +6,20 @@ All notable changes to LuxFrame are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- A tile can go without its title, such as "Laundry" or a light's name, which leaves
+  more room for the rest: **Show it on the tile** in its settings, or
+  `show_name: false`.
+- In Storybook, a calendar tile can go without the bar along the bottom that has the
+  date and what's next: **Bar along the bottom** in its settings, or `footer: false`.
+  The days of a week take the room, and show more of their events on a short tile.
+
+### Fixed
+
+- On a very short week calendar, a day's only event no longer gives way to "1 more",
+  and how many more there are no longer spills out under the day.
+
 ## [0.40.0] - 2027-01-01
 
 ### Added

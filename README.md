@@ -728,7 +728,7 @@ tiles:
 | `live-weather` | `entity` (default: your first weather entity), `name`, `temperature`, `feels_like`, `humidity`, `wind` (sensors of your own), `seasonal`. The weather as it is, moving, with the hours to drag through. See [Live weather](#live-weather). | `m` |
 | `clock`        |                                           | `s`          |
 | `analog-clock` | Drawn on the background, with no glass    | `s`          |
-| `calendar`     | `entities` (default: every calendar), `view`: `upcoming`, `week` or `month`; for a week, `days` and `weather`. A tap opens the calendar page, or the next two weeks in a sheet when there isn't one. See [A week side by side](#a-week-side-by-side). | `m` |
+| `calendar`     | `entities` (default: every calendar), `view`: `upcoming`, `week` or `month`; for a week, `days` and `weather`; `footer: false` for no [bar along the bottom](#a-week-side-by-side) in Storybook. A tap opens the calendar page, or the next two weeks in a sheet when there isn't one. See [A week side by side](#a-week-side-by-side). | `m` |
 | `now-playing`  | `entity` (default: whichever speaker is playing, Music Assistant first), `image` (a picture for when there's no artwork; default the card's [`media_image`](#card-options)). A tap opens the [speaker's details](#detail-pages). | `w` |
 | `camera`       | `entity`, `live` (default `false`; `true` [plays it on the page](#live-video)). A still every 10 seconds; a tap shows it large and live, with what its device senses. | `m` |
 | `photo`        | `folder` or `album` (an [Immich album](#photos-from-immich)), `interval` (seconds, default 30). Tap the right half for the next photo, the left half to go back. | `m` |
@@ -892,6 +892,7 @@ fits says how many more. It's **Week** under Add tile → Widgets.
 | `entities` | Every calendar. An id, or `{entity, color}` for a color of your own in place of LuxFrame's; any CSS color. That goes for every `view`, and for the calendar page. |
 | `days` | `7`, and up to `14`. |
 | `weather` | None. A weather entity, for each day's sky and high beside its date. |
+| `footer` | `true`. `false` leaves out the bar [Storybook](#storybook) has along the bottom, with today's date and what's next. On a short tile that's room for more events on each day. It goes for every `view`; the other themes have no such bar. |
 
 The days go by the tile's size: in one row where it's wide enough, in two where it's
 high enough, and otherwise as many of them as fit. A tile too narrow for three lists
@@ -971,6 +972,22 @@ Without a `_done` helper, LuxFrame works out from the last day's history that a
 load is done, and each screen is cleared for itself. With one that your
 automation turns on when a load finishes, the tile shows what the helper says,
 and holding the machine turns it off, for every screen at once.
+
+#### Tiles without a title
+
+`show_name: false` leaves the title off a tile, and what's under it gets the room:
+
+```yaml
+- type: laundry
+  show_name: false
+- entity: light.porch
+  show_name: false
+```
+
+It's **Show it on the tile**, under **Name** or **Title**, in the settings of every
+tile with a title: a device's name, a room's, a list's, or what the tile is, such
+as "Laundry" or "Calendar". What a tile is there to say stays: the weather, a song,
+who's home. The name is still read out by a screen reader, and heads what a tap opens.
 
 #### Hold and double tap
 

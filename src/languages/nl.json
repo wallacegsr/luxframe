@@ -165,6 +165,7 @@
     "Badges sit": "Plaats van de badges",
     "Badges, every page": "Badges, elke pagina",
     "Banner": "Banner",
+    "Bar along the bottom": "Balk onderaan",
     "Battery": "Batterij",
     "Battery low": "Batterij bijna leeg",
     "Battery low, {n}%": "Batterij bijna leeg, {n}%",
@@ -955,6 +956,7 @@
       "other": "Alle {n} kaarten tonen"
     },
     "Show it in the page bar": "In de paginabalk tonen",
+    "Show it on the tile": "Op de tegel tonen",
     "Show more": "Meer tonen",
     "Show on the phone": "Op de telefoon tonen",
     "Show on this tile": "Op deze tegel tonen",
@@ -1307,6 +1309,7 @@
     "Windy": "Winderig",
     "With a sensor for the door, the picture opens when it does, and the tile warns when it’s locked while open. The battery shows once it’s low.": "Met een sensor op de deur gaat de afbeelding mee open, en de tegel waarschuwt als die op slot is terwijl de deur openstaat. De batterij verschijnt zodra die bijna leeg is.",
     "With no area, choose what’s in the room.": "Kies zonder ruimte zelf wat er in de kamer staat.",
+    "With the date and what’s next; off, there’s more room for the rest": "Met de datum en wat er komt; zonder is er meer ruimte voor de rest",
     "With {names}": "Met {names}",
     "Without one here, the page shows the picture set for its area in Home Assistant’s settings.": "Zonder afbeelding hier toont de pagina de foto die in de instellingen van Home Assistant voor de ruimte is ingesteld.",
     "Without one here, the room shows the picture set for its area in Home Assistant’s settings.": "Zonder afbeelding hier toont de kamer de foto die in de instellingen van Home Assistant voor de ruimte is ingesteld.",

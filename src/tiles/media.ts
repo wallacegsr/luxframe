@@ -16,6 +16,7 @@ import { paletteStyle } from '../story/palette';
 import { cssUrl, glass, tileBase } from '../theme';
 import type { CameraTileConfig, HassEntity, NowPlayingTileConfig, PhotoTileConfig } from '../types';
 import { SizedTile } from './sized';
+import { shownName } from './title';
 
 const CAMERA_REFRESH_MS = 10_000;
 
@@ -136,7 +137,10 @@ export class LuxFrameCameraTile extends SizedTile {
     if (!s) return this._story.on ? this._story.message(t('No camera')) : html`<div class="tile glass message muted">${t('No camera')}</div>`;
     const { name } = resolve(this.hass, s.entity_id);
     const still = s.state === 'unavailable' ? undefined : cameraStill(s, this._tick);
+    const title = shownName(this.config, name);
     const playing = this._playing;
+    // On its own, where there's no name to go before.
+    const light = playing ? html`<span class="dot ${title ? '' : 'alone'}"></span>` : nothing;
     const label = playing ? t('{name} camera, live', { name }) : t('{name} camera', { name });
     const view = html`
       ${playing
@@ -154,13 +158,15 @@ export class LuxFrameCameraTile extends SizedTile {
       return html`<div class="story hung" style=${paletteStyle(wallOf(this.hass, s.entity_id) ?? 'plain')} role="button" tabindex="0" aria-label=${label}
         @click=${() => openDetail(this, s.entity_id)}>
         <div class="view">${view}</div>
-        <div class="plate">${playing ? html`<span class="dot"></span>` : nothing}${name}</div>
+        ${title || playing ? html`<div class="plate">${light}${title}</div>` : nothing}
       </div>`;
     }
     // In Nothing, a rounded one, with its name in dots and a red light while it's live.
     if (this._dots.on) {
       return this._dots.tile(
-        html`<div class="view">${view}</div><div class="nt-plate">${playing ? this._dots.lamp(true) : nothing}${this._dots.name(name, this._dots.size.w - (playing ? 92 : 62), 1, 0.9).words}</div>`,
+        html`<div class="view">${view}</div>${title || playing
+          ? html`<div class="nt-plate">${playing ? this._dots.lamp(true) : nothing}${this._dots.name(title, this._dots.size.w - (playing ? 92 : 62), 1, 0.9).words}</div>`
+          : nothing}`,
         label,
         () => openDetail(this, s.entity_id),
         'framed',
@@ -170,7 +176,7 @@ export class LuxFrameCameraTile extends SizedTile {
       <div class="tile glass ${playing ? 'playing' : ''}" role="button" tabindex="0" aria-label=${label}
         @click=${() => openDetail(this, s.entity_id)}>
         ${view}
-        <div class="name">${playing ? html`<span class="dot"></span>` : nothing}${name}</div>
+        ${title || playing ? html`<div class="name">${light}${title}</div>` : nothing}
       </div>
     `;
   }
@@ -236,6 +242,10 @@ export class LuxFrameCameraTile extends SizedTile {
         border-radius: 50%;
         vertical-align: 1px;
         background: #ff453a;
+      }
+
+      .dot.alone {
+        margin-right: 0;
       }
     `,
   ];

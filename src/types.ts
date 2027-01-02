@@ -122,6 +122,8 @@ export type EntityRef =
   | ({
       entity: string;
       name?: string;
+      /** `false` leaves its name off its tile. */
+      show_name?: boolean;
       /** An `mdi:` icon, or an icon file: /local/…, a web address or a picture in Home Assistant's media. */
       icon?: string;
       /** The icon while it's off, as `image_off` is the picture. */
@@ -260,6 +262,8 @@ interface GridTileBase extends TileActions {
   size?: TileSize | TileSpan;
   /** Its own size, place or absence on a phone. */
   phone?: PhoneTileLayout;
+  /** `false` leaves off its title: the name of what's on it, or what it says it is, such as "Laundry". Default true. */
+  show_name?: boolean;
   /**
    * Home Assistant's visibility conditions: the tile shows only while they're
    * all met, and the tiles after it close up. A card tile also takes them
@@ -341,6 +345,8 @@ export interface CalendarTileConfig extends GridTileBase {
   days?: number;
   /** For a week: a weather entity, to say each day's. */
   weather?: string;
+  /** `false` leaves out the bar Storybook has along the bottom, with today's date and what's next, for more room over it. Default true. */
+  footer?: boolean;
 }
 
 export interface NowPlayingTileConfig extends GridTileBase {

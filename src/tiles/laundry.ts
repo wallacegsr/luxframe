@@ -14,6 +14,7 @@ import { laundry, laundryStyles } from '../story/laundry';
 import { glass, tileBase } from '../theme';
 import type { LaundryTileConfig } from '../types';
 import { SizedTile } from './sized';
+import { shownName } from './title';
 
 /**
  * A washer and a dryer side by side, each with a panel that says what it's
@@ -178,7 +179,7 @@ export class LuxFrameLaundryTile extends SizedTile {
       {
         ...laundry(loads, low ? 'low' : h < 260 ? 'small' : 'full'),
         // On a small one the machines need the width, and have their own names under them.
-        name: low && w < 230 ? undefined : label,
+        name: low && w < 230 ? undefined : shownName(config, label),
         lit: loads.some((l) => l.phase !== 'off'),
         works: html`<div class="loads ${tall ? 'tall' : ''}">${panels(tall)}</div>`,
       },

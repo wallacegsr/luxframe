@@ -16,6 +16,7 @@ import { lampStyles, lampsAlong } from '../story/lights';
 import { controls, glass, tileBase } from '../theme';
 import type { LightsTileConfig } from '../types';
 import { SizedTile } from './sized';
+import { shownName } from './title';
 
 /** The least a finger needs, and the space between two. */
 const ROW = 44;
@@ -52,6 +53,8 @@ export function planFor(count: number, width: number, height: number, widest = I
 /** A group's lights, and what its tile says of them. */
 interface View {
   name: string;
+  /** That as it shows, if it's to. */
+  title: string;
   lights: GroupLight[];
   /** How many are on, and in words. */
   on: number;
@@ -174,10 +177,10 @@ export class LuxFrameLightsTile extends SizedTile {
 
   /** What it's called, which is a button to open all of them for a keyboard. */
   private _title(view: View, words?: string) {
-    return html`<button class="title" @click=${(e: Event) => {
+    return html`<button class="title" aria-label=${view.name} @click=${(e: Event) => {
       e.stopPropagation();
       this._open(view);
-    }}><span class="title-name">${view.name}</span>${words ? html`<span class="muted">${words}</span>` : nothing}</button>`;
+    }}><span class="title-name">${view.title}</span>${words ? html`<span class="muted">${words}</span>` : nothing}</button>`;
   }
 
   // ---- Storybook ----------------------------------------------------------------------------------
@@ -187,7 +190,7 @@ export class LuxFrameLightsTile extends SizedTile {
     const [w, h] = this._story.box ?? [285, 419];
     const first = lights[0]?.id;
     const wall = guessRoom(name) ?? wallOf(this.hass, first) ?? 'living';
-    const common = { wall, name, lit: on > 0, corner: this._master(view) };
+    const common = { wall, name: view.title, lit: on > 0, corner: this._master(view) };
     const open = () => this._open(view);
     // How wide each one's share of the wall is, in the drawing's units, near enough.
     const share = (n: number, high: number) => w / n / Math.min((high - 44) / 150, high / 158);
@@ -261,12 +264,12 @@ export class LuxFrameLightsTile extends SizedTile {
     const list = across - (beside ? art + pad * 1.5 : 0);
     const head = 40;
     const plan = planFor(lights.length, list, down - head - 8, 460);
-    const title = this._dots.name(name, list - 64, list < 200 ? 2 : 1, list < 200 ? 0.7 : 1);
+    const title = this._dots.name(view.title, list - 64, list < 200 ? 2 : 1, list < 200 ? 0.7 : 1);
     if (plan.kind === 'none') {
       return this._dots.tile(
         this._dots.front({
           badge: w < 200 ? undefined : this._dots.badge(pictogram('bulb', 21, dense), on > 0),
-          name,
+          name: view.title,
           state: words,
           works: this._master(view),
         }),
@@ -284,7 +287,7 @@ export class LuxFrameLightsTile extends SizedTile {
       <span class="nt-says" style="font-size: ${small}px">${t('Lights on')}</span>
     </div>`;
     const main = html`<div class="nt-main nt-lights">
-      <div class="nt-top"><button class="title" @click=${(e: Event) => {
+      <div class="nt-top"><button class="title" aria-label=${name} @click=${(e: Event) => {
         e.stopPropagation();
         this._open(view);
       }}>${title.words}</button>${this._master(view)}</div>
@@ -312,7 +315,8 @@ export class LuxFrameLightsTile extends SizedTile {
       return this._story.on ? this._story.message(none) : html`<div class="tile glass missing muted">${none}</div>`;
     }
     const on = lights.filter((l) => l.on).length;
-    const view: View = { name: groupName(hass, config), lights, on, words: on ? tn('{n} light on', '{n} lights on', on) : t('Lights off') };
+    const name = groupName(hass, config);
+    const view: View = { name, title: shownName(config, name), lights, on, words: on ? tn('{n} light on', '{n} lights on', on) : t('Lights off') };
     if (this._dots.on) return this._renderDots(view);
     return this._story.on ? this._renderStory(view) : this._renderGlass(view);
   }

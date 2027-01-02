@@ -445,6 +445,11 @@ export const tileBase = css`
   .active .muted {
     color: var(--lf-muted-active);
   }
+
+  /* A title that's been turned off. */
+  .name:empty {
+    display: none;
+  }
 `;
 
 /** Shared page chrome: padding, title row and the tile grid. */
