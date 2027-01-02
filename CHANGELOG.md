@@ -6,6 +6,8 @@ All notable changes to LuxFrame are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.41.0] - 2027-01-02
+
 ### Added
 
 - Pages can go without anything along the bottom, neither dots nor a bar, and their
@@ -1478,7 +1480,8 @@ All notable changes to LuxFrame are recorded here. The format follows
 - The editor adds the new tiles (Widgets and Rooms) and pages (Weather,
   Calendar, Cameras, Photos, Night, Clock).
 
-[Unreleased]: https://github.com/wallacegsr/luxframe/compare/v0.40.2...HEAD
+[Unreleased]: https://github.com/wallacegsr/luxframe/compare/v0.41.0...HEAD
+[0.41.0]: https://github.com/wallacegsr/luxframe/compare/v0.40.2...v0.41.0
 [0.40.2]: https://github.com/wallacegsr/luxframe/compare/v0.40.1...v0.40.2
 [0.40.1]: https://github.com/wallacegsr/luxframe/compare/v0.40.0...v0.40.1
 [0.40.0]: https://github.com/wallacegsr/luxframe/compare/v0.39.3...v0.40.0
