@@ -73,11 +73,16 @@ export function gridAt(config: LuxFrameConfig | undefined, page: number): GridPa
 
 // ---- A grid's tiles ----------------------------------------------------------
 
+/** The tile a `change` came with. One without a tile isn't the tile editor's, and changes nothing. */
+const changedTile = (e: EditEvent): Tile | undefined => (e.detail as { tile?: Tile } | undefined)?.tile;
+
 /** A tile's editor sent something. On a phone, a move changes the phone's order alone. */
 export function editTiles(tiles: Tile[], index: number, e: EditEvent, phone: boolean): Edited<Tile> {
   switch (e.type) {
-    case 'change':
-      return { list: replaced(tiles, index, (e.detail as { tile: Tile }).tile), at: index };
+    case 'change': {
+      const tile = changedTile(e);
+      return { list: tile ? replaced(tiles, index, tile) : tiles, at: index };
+    }
     case 'hide': {
       const hidden = !normalizeTile(tiles[index]).phone?.hidden || undefined;
       return { list: replaced(tiles, index, withPhone(tiles[index], { hidden })), at: index };
@@ -117,7 +122,8 @@ export function itemsOf(
 
 export function editItems(items: EntityRef[], index: number, e: EditEvent): Edited<EntityRef> {
   if (e.type !== 'change') return common(items, index, e);
-  const { tile } = e.detail as { tile: Tile };
+  const tile = changedTile(e);
+  if (!tile) return { list: items, at: index };
   if (typeof tile === 'string') return { list: replaced(items, index, tile), at: index };
   // A tile's own settings, without a grid's: its size and place on a phone.
   const { type: _type, size: _size, phone: _phone, ...ref } = tile as GridTileConfig & { size?: unknown; phone?: unknown };

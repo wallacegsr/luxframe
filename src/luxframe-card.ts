@@ -10,7 +10,7 @@ import { clearLocal, describe, loadLocal, save, stableJson } from './editor/stor
 import { openMoreInfo, resolve, type DetailView } from './entity';
 import { Calls, type Call } from './frame/calls';
 import './frame/camera-popup';
-import { checkConfig } from './frame/check';
+import { checkConfig, withoutEmptyTiles } from './frame/check';
 import { FrameEditor, type EditorHost } from './frame/editor';
 import { PageFeed } from './frame/feed';
 import './frame/keypad';
@@ -228,7 +228,7 @@ export class LuxFrameCard extends LitElement implements EditorHost {
     const local = loadLocal(config);
     this._local = !!local;
     const first = !this._config;
-    this._config = local ?? config;
+    this._config = withoutEmptyTiles(local ?? config);
     // Open on the home page; a later config keeps the page on screen.
     if (first) {
       const resume = resumeAt && resumeAt.until > Date.now() ? resumeAt.page : undefined;
@@ -831,8 +831,8 @@ export class LuxFrameCard extends LitElement implements EditorHost {
     if (!this._base) return;
     clearLocal(this._base);
     this._local = false;
-    this._config = this._base;
-    this._editor.draft = structuredClone(this._base);
+    this._config = withoutEmptyTiles(this._base);
+    this._editor.draft = structuredClone(this._config);
     this._showToast(t('This tablet now uses the dashboard’s layout'));
   }
 

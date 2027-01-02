@@ -1,8 +1,22 @@
 import { NAMES, known } from '../i18n';
-import type { LuxFrameConfig } from '../types';
+import type { GridPageConfig, LuxFrameConfig, PageConfig } from '../types';
 import { PIN_MAX, PIN_MIN, isPin, pinOf } from './pin';
 
 const PAGE_TYPES = ['home', 'clock', 'room', 'scenes', 'grid', 'weather', 'calendar', 'cameras', 'photos', 'night', 'xbloom', 'santa'];
+
+/**
+ * The config without the empty entries among its pages' tiles, a `- null` in
+ * YAML: one of them would keep the whole page from being drawn. The same
+ * config when there are none.
+ */
+export function withoutEmptyTiles(config: LuxFrameConfig): LuxFrameConfig {
+  const empty = (page: PageConfig) => page.type === 'grid' && Array.isArray(page.tiles) && page.tiles.some((tile) => !tile);
+  if (!config.pages.some(empty)) return config;
+  const pages = config.pages.map((page) =>
+    empty(page) ? { ...page, tiles: (page as GridPageConfig).tiles.filter((tile) => !!tile) } : page,
+  );
+  return { ...config, pages: pages as PageConfig[] };
+}
 
 /** Throws, in words for whoever wrote it, when a config can't be shown. Home Assistant shows them in place of the card. */
 export function checkConfig(config: LuxFrameConfig): void {

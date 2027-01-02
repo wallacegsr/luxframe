@@ -6,6 +6,14 @@ All notable changes to LuxFrame are recorded here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Picking an entity in a card's own visual editor, such as the Advanced Camera Card's,
+  no longer freezes the page and leaves a `- null` where the tile was. The same goes for
+  a card in the quick panel, which lost its card.
+- An empty entry among a page's tiles, a `- null` in YAML, no longer leaves the whole
+  page blank. The other tiles show, and the entry is gone once an edit is saved.
+
 ## [0.41.1] - 2027-01-02
 
 ### Changed

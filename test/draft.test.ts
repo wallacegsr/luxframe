@@ -47,6 +47,13 @@ test('tiles change, move and go', () => {
   expect(editTiles(tiles, 1, { type: 'remove' }, false)).toEqual({ list: ['light.a', 'light.c'] });
 });
 
+test('a change with no tile in it changes nothing', () => {
+  for (const detail of [undefined, {}, 1]) {
+    expect(editTiles(['light.a', 'light.b'], 0, { type: 'change', detail }, false)).toEqual({ list: ['light.a', 'light.b'], at: 0 });
+    expect(editItems(['light.a'], 0, { type: 'change', detail })).toEqual({ list: ['light.a'], at: 0 });
+  }
+});
+
 test("a move on a phone leaves the tablet's order alone", () => {
   const { list, at } = editTiles(['light.a', 'light.b', 'light.c'], 0, { type: 'move', detail: 1 }, true);
   expect(at).toBe(0);

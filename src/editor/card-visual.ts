@@ -16,6 +16,14 @@ interface CardClass {
 }
 
 /**
+ * What LuxFrame's own editors and sheets say to each other, which a card's
+ * editor can say too. Home Assistant's entity picker sends a `change` with
+ * nothing in it up through everything around it; taken for one of these, it
+ * emptied the tile. They go no further than the card's editor.
+ */
+const OURS = ['change', 'move', 'hide', 'remove', 'replace', 'asks', 'unavailable', 'close'];
+
+/**
  * The dashboard's lovelace object, which some editors (stacks, conditional
  * cards) pass on to the editors of the cards inside them. It lives on
  * Home Assistant's `hui-root`, a few shadow roots up.
@@ -106,6 +114,7 @@ export class LuxFrameCardVisual extends LitElement {
     if (type !== this._type) return;
     editor.hass = this.hass;
     editor.lovelace = findLovelace();
+    for (const name of OURS) editor.addEventListener(name, (e) => e.stopPropagation());
     editor.addEventListener('config-changed', (e) => {
       e.stopPropagation();
       const config = (e as CustomEvent<{ config?: Record<string, unknown> }>).detail?.config;
