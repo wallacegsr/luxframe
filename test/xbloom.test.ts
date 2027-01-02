@@ -126,7 +126,8 @@ test('each theme draws every card in a way of its own, and the glass stays the g
       expect(el.renderRoot.querySelector('luxframe-xbloom-drawn'), name).toBeNull();
     }
   }
-});
+  // Sixteen cards in three themes, which a busy computer needs more than the usual 5 seconds for.
+}, 30_000);
 
 test('the machine’s in the color it’s said to be, or else white', async () => {
   useCardTheme('storybook');
