@@ -1,5 +1,6 @@
 import { addDays, sameDay, startOfDay, type CalendarEvent, type Forecast } from './data';
 import { t } from './i18n';
+import { ABOUT, type Letters } from './letters';
 import { formatClock } from './time';
 import type { HomeAssistant } from './types';
 
@@ -73,22 +74,24 @@ export interface EventType {
   gap: number;
 }
 
-/** About how wide words come out at a size: Chinese and Japanese letters are twice as wide. */
-export const widthOf = (text: string, size: number): number => [...text].reduce((n, c) => n + (c > '\u2e7f' ? 1.9 : 1), 0) * size * 0.54;
-
-/** On about how many lines words come out in a column this wide. */
-function wrapped(text: string, size: number, width: number): number {
-  const space = size * 0.28;
+/** On how many lines a name comes out in a column this wide, or one more where it's a close thing. */
+function wrapped(text: string, size: number, width: number, letters: Letters): number {
+  const room = width - 0.75;
+  const space = letters.width(' ', size, 600);
   let [lines, at] = [1, 0];
-  for (const word of text.split(/\s+/)) {
-    const w = widthOf(word, size);
-    if (at && at + space + w > width) {
-      lines++;
-      at = 0;
+  for (const word of text.trim().split(/\s+/)) {
+    // A line can end after a hyphen, too.
+    for (const [i, part] of (word.match(/[^-]+-*|-+/g) ?? []).entries()) {
+      const w = letters.width(part, size, 600);
+      const gap = at && !i ? space : 0;
+      if (at && at + gap + w > room) {
+        lines++;
+        at = 0;
+      }
+      // One too long for a line goes on over the next.
+      lines += Math.max(0, Math.ceil(w / room) - 1);
+      at = w > room ? w % room : at + (at ? gap : 0) + w;
     }
-    // One too long for a line goes on over the next.
-    lines += Math.ceil(w / width) - 1;
-    at = w > width ? w % width : at + (at ? space : 0) + w;
   }
   return lines;
 }
@@ -98,26 +101,69 @@ export interface DayFit {
   /** How many there isn't room for, and whether there's a line to say so on. */
   more: number;
   said: boolean;
-  /** On how many lines a name can be, and whether there's room for where each is. */
-  lines: number;
+  /** How large its letters are, on how many lines each name is, and whether there's room for where they are. */
+  type: EventType;
+  lines: number[];
   where: boolean;
+  /** 0 when it's all there as large as usual, and the more the less there is of it. */
+  squeeze: number;
 }
+
+/** The most lines there are to a name. */
+const MOST_LINES = 6;
 
 export const lineOf = (size: number): number => Math.round(size * 1.28);
 
-/** As much of a day's events as fits in a column: all with where they are, then without, then with less of each name. */
-export function fitDay(events: DayEvent[], width: number, height: number, { title, small, gap }: EventType): DayFit {
-  const high = ({ event }: DayEvent, lines: number, where: boolean) =>
-    Math.min(lines, wrapped(event.summary, title, width)) * lineOf(title) + lineOf(small) * (where && event.location ? 2 : 1);
-  const all = (some: DayEvent[], lines: number, where: boolean) => some.reduce((sum, e, i) => sum + high(e, lines, where) + (i ? gap : 0), 0);
-  for (const [lines, where] of [[3, true], [3, false], [2, false], [1, false]] as Array<[number, boolean]>) {
-    if (all(events, lines, where) <= height) return { shown: events, more: 0, said: false, lines, where };
+/** Smaller letters, for a day with more on it than there's room for. */
+const smaller = ({ title, small, gap }: EventType): EventType => ({ title: title - 2, small: Math.max(12, small - 2), gap: gap - 2 });
+
+/**
+ * As much of a day's events as fits in a column. Where they don't all fit, its
+ * letters are made smaller before anything's left out: first where they are,
+ * then the ends of their names, as few as it takes, and the last of them only
+ * after that.
+ */
+export function fitDay(events: DayEvent[], width: number, height: number, usual: EventType, letters: Letters = ABOUT): DayFit {
+  const less = smaller(usual);
+  const line = (size: number) => lineOf(size) * letters.scale;
+  const linesOf = ({ event }: DayEvent, type: EventType) => Math.min(MOST_LINES, wrapped(event.summary, type.title, width, letters));
+  /** How high some come out, with their names on so many lines. */
+  const all = (some: DayEvent[], type: EventType, lines: number[], where: boolean) =>
+    some.reduce((sum, { event }, i) => sum + lines[i] * line(type.title) + line(type.small) * (where && event.location ? 2 : 1) + (i ? type.gap : 0), 0);
+  const ways: Array<[type: EventType, where: boolean]> = [[usual, true], [less, true], [usual, false], [less, false]];
+  for (const [squeeze, [type, where]] of ways.entries()) {
+    const lines = events.map((e) => linesOf(e, type));
+    const spare = height - all(events, type, lines, where);
+    if (spare < 0) continue;
+    // A name that comes out longer than it measured can go on over what's left.
+    const over = Math.floor(spare / line(type.title));
+    return { shown: events, more: 0, said: false, type, lines: lines.map((n) => n + over), where, squeeze };
   }
-  // The first always shows, however little room there is.
-  let n = Math.max(1, events.length - 1);
-  const said = () => all(events.slice(0, n), 1, false) + 4 + lineOf(small) <= height;
-  while (n > 1 && !said()) n--;
-  return { shown: events.slice(0, n), more: events.length - n, said: said(), lines: 1, where: false };
+
+  const once = events.map(() => 1);
+  const saying = 4 + line(less.small);
+  let n = events.length;
+  if (all(events, less, once, false) > height) {
+    // The first always shows, however little room there is.
+    n = Math.max(1, n - 1);
+    while (n > 1 && all(events.slice(0, n), less, once, false) + saying > height) n--;
+  }
+  const shown = events.slice(0, n);
+  const more = events.length - n;
+  let left = height - all(shown, less, once, false);
+  const said = more > 0 && left >= saying;
+  if (said) left -= saying;
+  // What's left over goes to the names that need it, a line each at a time.
+  const needs = shown.map((e) => linesOf(e, less));
+  const lines = shown.map(() => 1);
+  for (let most = 2; most <= MOST_LINES; most++) {
+    needs.forEach((need, i) => {
+      if (need < most || lines[i] < most - 1 || left < line(less.title)) return;
+      lines[i] = most;
+      left -= line(less.title);
+    });
+  }
+  return { shown, more, said, type: less, lines, where: false, squeeze: ways.length + needs.reduce((sum, need, i) => sum + need - lines[i], 0) + more * 10 };
 }
 
 /** A day in a list: its date beside its events, a line for each. */

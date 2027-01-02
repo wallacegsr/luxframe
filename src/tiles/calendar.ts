@@ -16,6 +16,7 @@ import { openView } from '../entity';
 import { ForecastWatch } from '../forecast';
 import { locale, t } from '../i18n';
 import { icon } from '../icons';
+import { Ruler } from '../letters';
 import { onKey } from '../keys';
 import { boneLineStyles, boneLines } from '../skeleton';
 import { DotCard, dotStyles } from '../nothing/card';
@@ -57,6 +58,7 @@ export class LuxFrameCalendarTile extends LitElement {
   // Measured in every theme, for a week.
   private _story = new Story(this, true);
   private _dots = new DotCard(this);
+  private _letters = new Ruler(this);
 
   constructor() {
     super();
@@ -114,6 +116,7 @@ export class LuxFrameCalendarTile extends LitElement {
       events: this._events,
       count: this._week,
       daily: this._ahead.daily,
+      letters: this._letters,
       footer: this.config?.footer !== false,
     };
     const next = this._events?.find((e) => e.end > new Date());

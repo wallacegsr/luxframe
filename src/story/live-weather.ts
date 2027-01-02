@@ -106,19 +106,20 @@ const bats = (left: number, right: number) => [0, 1, 2].map((i) => svg`<g class=
 
 // ---- All of it ---------------------------------------------------------------------------------------
 
-/** The weather over the cottage; `share` is how much of the card's width it has, when something else is at its right. */
-export function outside(sky: Sky, share = 1): Pick<StoryView, 'scene' | 'tall' | 'key' | 'behind' | 'wall'> {
+/** The weather over the cottage; `air` is the part of the card's width with no words over it, from 0 to 1, for what's up in the sky. */
+export function outside(sky: Sky, air?: readonly [from: number, to: number]): Pick<StoryView, 'scene' | 'tall' | 'key' | 'behind' | 'wall'> {
   const { phase, clear, sun, along, cloud, rain, snow, hail, fog, wind, storm, season } = sky;
   const wall = wallFor(sky);
   const night = phase === 'night';
   const white = snow > 0 || hail > 0;
   const fine = phase === 'day' && clear && !white && wind < 0.6;
-  /** Where the sky's own part of the card is, right of the words, and where the cottage goes in it. */
+  /** Where the sky's own part of the card is, clear of the words, and where the cottage goes. */
   const places = (w: number, from: number) => {
-    const right = w * share;
-    const home = Math.min(right - 84, Math.max(from + 22, right * 0.52));
-    return { left: Math.min(from + 8, right * 0.5), right, home: Math.round(Math.max(20, home)) };
+    const home = Math.min(w - 84, Math.max(from + 22, w * 0.52));
+    return { left: air ? w * air[0] : Math.min(from + 8, w * 0.5), right: w * (air?.[1] ?? 1), home: Math.round(Math.max(20, home)) };
   };
+  /** How far clouds keep from words beside them, as they drift. */
+  const berth = 14 + wind * 18;
   const scene = (): Scene => ({
     pad: 0,
     gap: 0,
@@ -132,26 +133,26 @@ export function outside(sky: Sky, share = 1): Pick<StoryView, 'scene' | 'tall' |
         ${night && clear ? stars(w, w) : nothing}
         ${clear ? (sun ? sunDisc(x, y, r) : moon(x, y, r, sky)) : nothing}
         ${season === 'new-year' ? fireworks(left, right) : nothing}
-        ${cloud && !fog ? clouds(sky, cloud < 0.7 ? left : left * 0.4, right) : nothing}
+        ${cloud && !fog ? clouds(sky, air ? left + berth : cloud < 0.7 ? left : left * 0.4, air ? right - berth : right) : nothing}
         ${season === 'halloween' ? bats(left, right) : nothing}
-        ${wind >= 0.6 && phase !== 'night' && !rain && !white ? kite(left + (right - left) * 0.22, 112, right - 14) : nothing}
+        ${wind >= 0.6 && phase !== 'night' && !rain && !white ? kite(left + (right - left) * 0.22, 112, w - 14) : nothing}
         ${hills('soft', w, 40, 9, 58, 0.6)}${hills('floor', w, 17, 7, 74, 2.4)}`;
     },
     over: (w, from) => {
-      const { home, right, left } = places(w, from);
+      const { home, left } = places(w, from);
       const plant = (x: number, k: number, i: number, tone?: 'leaf') => bending(white || (season === 'christmas' && x > home) ? fir(x, k) : tree(x, k, tone), wind, i);
       const rest = Math.max(0, home - 40);
       return svg`
         ${rest > 120 ? svg`${plant(rest * 0.16, 0.8, 0)}${plant(rest * 0.16 + 32, 1.05, 1, 'leaf')}` : nothing}
         ${rest > 240 ? svg`${plant(rest * 0.56, 0.95, 2)}` : nothing}
         ${plant(home - 17, 0.9, 3)}
-        ${right - home > 110 ? plant(home + 86, 1.15, 4) : nothing}
+        ${w - home > 110 ? plant(home + 86, 1.15, 4) : nothing}
         <g style="--puff: ${(6 + wind * 44).toFixed(0)}px">${cottage(home, night || white || rain > 0 || fog > 0)}</g>
         ${white ? svg`<path class="capped" d="M${home - 5} ${FLOOR - 31}L${home + 31} ${FLOOR - 61} ${home + 67} ${FLOOR - 31}q-5 4-9-1t-9-5-8-7-10-5q-6 1-10 5t-8 7-9 5-9 1z" />` : nothing}
-        ${season === 'christmas' && right - home > 110 ? christmas(home, home + 86) : season === 'christmas' ? christmas(home, -100) : nothing}
+        ${season === 'christmas' && w - home > 110 ? christmas(home, home + 86) : season === 'christmas' ? christmas(home, -100) : nothing}
         ${snow >= 0.3 && home - left > 52 ? snowman(home - 58) : nothing}
         ${fine ? Array.from({ length: Math.round(w / 34) }, (_, i) => flower(12 + i * 34 + scatter(i, 14) * 20, i)) : nothing}
-        ${rain >= 0.4 ? [0.14, 0.44, 0.9].map((at, i) => puddle(at * right, 13 + i * 4, i)) : nothing}
+        ${rain >= 0.4 ? [0.14, 0.44, 0.9].map((at, i) => puddle(at * w, 13 + i * 4, i)) : nothing}
         ${season === 'halloween' ? svg`${pumpkin(home - 2, 1.1, true)}${pumpkin(home + 72, 0.8, true)}${pumpkin(home + 92, 1.2, false)}` : nothing}`;
     },
     strung: (w, from) => {
@@ -165,7 +166,7 @@ export function outside(sky: Sky, share = 1): Pick<StoryView, 'scene' | 'tall' |
         ${wind >= 0.55 && !rain && !white ? leaves(w, wind) : nothing}`;
     },
   });
-  return { wall, scene, tall: 150, behind: true, key: ['outside', sky, share] };
+  return { wall, scene, tall: 150, behind: true, key: ['outside', sky, air] };
 }
 
 export const outsideStyles = css`

@@ -277,6 +277,31 @@ describe.each(['luxframe', 'storybook', 'nothing', 'ha'] as const)('the tile in 
   });
 });
 
+describe('a short, wide one in Storybook', () => {
+  beforeEach(() => useCardTheme('storybook'));
+  afterEach(() => {
+    document.body.replaceChildren();
+    useCardTheme('luxframe');
+  });
+  const parts = async (box: Box, over = {}) => {
+    const { tile, hours } = await tileOf([weather()], over, box);
+    return { hours: hours(), marks: tile.renderRoot.querySelectorAll('.brief .mark').length, coming: tile.renderRoot.querySelector('.coming')?.textContent };
+  };
+
+  test('has the hours in a line along the bottom, and what’s coming over them', async () => {
+    const { marks, coming } = await parts([585, 195, 1]);
+    expect(marks).toBeGreaterThanOrEqual(7);
+    expect(coming).toMatch(/^Rain from .+/);
+    // And as many on one that's narrower as there's the width for.
+    expect((await parts([440, 160, 1])).marks).toBeLessThan(marks);
+  });
+
+  test('leaves them out where there’s no room for them', async () => {
+    expect((await parts([400, 195, 1])).hours).toBeNull();
+    expect((await parts([585, 140, 1])).hours).toBeNull();
+  });
+});
+
 test('its settings choose where it’s from, sensors of one’s own and the seasons', async () => {
   const { hass } = hassWith(weather(), entity('sensor.garden', '4', { device_class: 'temperature' }));
   const tile = { type: 'live-weather' } as const;

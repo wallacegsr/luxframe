@@ -6,7 +6,8 @@ import type { LuxFrameTileEditor } from '../src/editor/tile-editor';
 import '../src/tiles/calendar';
 import type { LuxFrameCalendarTile } from '../src/tiles/calendar';
 import type { CalendarTileConfig, HassEntity } from '../src/types';
-import { daysOf, fitDay, listDays, planWeek } from '../src/week';
+import { widthOf } from '../src/letters';
+import { daysOf, fitDay, lineOf, listDays, planWeek } from '../src/week';
 import { entity, hassWith } from './helpers';
 
 const NOW = new Date(2026, 5, 10, 12);
@@ -76,8 +77,49 @@ describe('what there’s room for', () => {
 
   test('gives a long name more lines while there are some', () => {
     const long = 'Return all of the books to the library';
-    expect(fitDay(many(1, long), 120, 200, type).lines).toBe(3);
-    expect(fitDay(many(3, long), 120, 140, type).lines).toBe(1);
+    expect(fitDay(many(1, long), 120, 80, type)).toMatchObject({ type, lines: [3] });
+    // A line more for the first of them, and none for the others.
+    expect(fitDay(many(3, long), 120, 134, type)).toMatchObject({ more: 0, lines: [2, 1, 1] });
+  });
+
+  test('makes a crowded day’s letters smaller before it leaves anything out', () => {
+    const two = [...many(1, 'Feed the cat'), ...many(1, 'Take out the bins and the glass', 'The shed')];
+    const [roomy, snug, tight] = [142, 125, 110].map((height) => fitDay(two, 120, height, type));
+    expect(roomy).toMatchObject({ type, where: true, more: 0, squeeze: 0 });
+    expect(snug).toMatchObject({ type: { title: 13, small: 12 }, where: true, more: 0 });
+    expect(snug.lines[1]).toBeGreaterThan(1);
+    expect(tight).toMatchObject({ type: { title: 13 }, where: false, more: 0 });
+    expect(tight.squeeze).toBeGreaterThan(snug.squeeze);
+  });
+
+  test('goes by how large letters come out, and is never higher than there’s room for', () => {
+    const names = ['Swim', 'Feed the cat', 'Take out the bins and the glass', 'Mother-in-law to the station', 'Return all of the books to the library'];
+    for (const scale of [1, 1.15, 1.3, 2]) {
+      const letters = { scale, width: (text: string, size: number) => widthOf(text, size) * scale };
+      for (let height = 60; height < 260; height += 7) {
+        for (let n = 1; n <= names.length; n++) {
+          const events = names.slice(0, n).map((name) => many(1, name, 'The pool')[0]);
+          const { shown, more, said, type: of, lines, where } = fitDay(events, 120, height, type, letters);
+          const line = (size: number) => lineOf(size) * scale;
+          // On as many lines as its words take, up to what it's given.
+          const needs = (name: string) => {
+            let [count, at] = [1, 0];
+            for (const word of name.split(' ')) {
+              const w = letters.width(word, of.title);
+              if (at && at + letters.width(' ', of.title) + w > 120) [count, at] = [count + 1, 0];
+              at += w + (at ? letters.width(' ', of.title) : 0);
+            }
+            return count;
+          };
+          const high = shown.reduce((sum, { event: e }, i) => sum + line(of.title) * Math.min(lines[i], needs(e.summary)) + line(of.small) * (where ? 2 : 1) + (i ? of.gap : 0), said ? 4 + line(of.small) : 0);
+          expect(shown.length + more).toBe(n);
+          if (shown.length > 1) expect(high, `${n} in ${height} at ${scale}`).toBeLessThanOrEqual(height);
+        }
+      }
+    }
+    const day = many(2, 'Take out the bins');
+    expect(fitDay(day, 120, 120, type).type).toBe(type);
+    expect(fitDay(day, 120, 120, type, { scale: 1.15, width: (text, size) => widthOf(text, size) * 1.15 }).type).not.toBe(type);
   });
 
   test('is today and the days with something on them, in a list', () => {

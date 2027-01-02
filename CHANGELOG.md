@@ -6,6 +6,20 @@ All notable changes to LuxFrame are recorded here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- On a week calendar, a day with more on it than fits has smaller letters before
+  anything is left out, and names go over as many lines as there's room for.
+- In Storybook, a short, wide live weather tile has the hours in a slim strip along
+  the bottom, more of them than before, rather than on a card over half of the view.
+  What's coming is at the top right.
+
+### Fixed
+
+- A week calendar's events no longer run off the bottom of a day on a device that
+  draws text larger than usual, as Android does when its font size is turned up. The
+  words are measured as the device draws them.
+
 ## [0.40.1] - 2027-01-02
 
 ### Added

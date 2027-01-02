@@ -2,6 +2,7 @@ import { css, html, nothing } from 'lit';
 import { calendarColor, ownColor, type CalendarEvent, type Forecast } from '../data';
 import { t, tn } from '../i18n';
 import { icon } from '../icons';
+import type { Letters } from '../letters';
 import type { DotCard } from '../nothing/card';
 import { figure, lettering, skyPicture } from '../nothing/dots';
 import { skyIcon, skyIconStyles } from '../sky-icons';
@@ -10,7 +11,7 @@ import { floorFor } from '../story/stage';
 import { doodle, underLine } from '../story/week';
 import { formatDate } from '../time';
 import type { CalendarRef, HomeAssistant } from '../types';
-import { daysOf, fitDay, lineOf, listDays, planWeek, weatherOn, widthOf, type Day, type DayEvent, type EventType, type WeekPlan } from '../week';
+import { daysOf, fitDay, lineOf, listDays, planWeek, weatherOn, type Day, type DayEvent, type EventType, type WeekPlan } from '../week';
 
 // The days ahead side by side, each with its date over what's on it: between
 // thin lines on LuxFrame's glass and in Home Assistant's theme, as pages hung
@@ -27,6 +28,8 @@ export interface WeekView {
   count: number;
   /** What the weather will be, where that's to be said. */
   daily: Forecast[];
+  /** How large words come out on it. */
+  letters: Letters;
   /** In Storybook, whether there's a floor with today's date and what's next on it. */
   footer: boolean;
 }
@@ -65,16 +68,18 @@ const free = () => html`<div class="wk-free">${icon('check', 15)}<span>${t('No e
 const moreOf = (n: number) => (n ? html`<div class="wk-more">${tn('{n} more', '{n} more', n)}</div>` : nothing);
 
 /** A day's events one under the other, as many as there's room for. */
-function eventsIn(view: WeekView, { events }: Day, { width, height, type }: Column, bar: Bar) {
+function eventsIn(view: WeekView, { events }: Day, { width, height, type: usual }: Column, bar: Bar) {
   if (!view.events) return html`<div class="wk-bones" aria-hidden="true"><div class="bone"></div><div class="bone"></div></div>`;
   if (!events.length) return free();
-  const { shown, more, said, lines, where } = fitDay(events, width, height, type);
-  return html`<div class="wk-events" role="list">${shown.map(
-    ({ event, when }) => html`<div class="wk-event" role="listitem">
+  const { letters } = view;
+  const { shown, more, said, lines, where, type } = fitDay(events, width, height, usual, letters);
+  const { small } = type;
+  return html`<div class="wk-events" role="list" style=${type === usual ? nothing : styleOf(type)}>${shown.map(
+    ({ event, when }, i) => html`<div class="wk-event" role="listitem">
       ${bar(event)}
       <div class="wk-words">
-        <div class="wk-title" style="-webkit-line-clamp: ${lines}">${event.summary}</div>
-        <div class="wk-when">${widthOf(when, type.small) + type.small + 7 < width ? icon('clock', type.small) : nothing}<span>${when}${more && !said ? ` +${more}` : nothing}</span></div>
+        <div class="wk-title" style="-webkit-line-clamp: ${lines[i]}">${event.summary}</div>
+        <div class="wk-when">${letters.width(when, small) + small + 7 < width ? icon('clock', small) : nothing}<span>${when}${more && !said ? ` +${more}` : nothing}</span></div>
         ${where && event.location ? html`<div class="wk-when"><span>${event.location}</span></div>` : nothing}
       </div>
     </div>`,
@@ -101,7 +106,8 @@ function list(view: WeekView, days: Day[], [width, height]: readonly number[], d
   // With little room beside a name, no time says "All day" as well.
   const row = (e: DayEvent, more: number) =>
     html`<div class="wk-row" role="listitem">${bar(e.event)}<span class="wk-title">${e.event.summary}</span><span class="wk-at">${e.whole && !stacked && width < 300 ? nothing : e.when}${more ? ` +${more}` : nothing}</span></div>`;
-  return html`<div class="wk-list ${stacked ? 'stacked' : ''}" style=${styleOf({ title: 15, small: 13, gap: 9 })}>${listDays(days, height, { line: stacked ? 41 : 27, least: 44, gap: 15 }).map(
+  const line = Math.ceil((stacked ? 41 : 27) * Math.max(1, view.letters.scale));
+  return html`<div class="wk-list ${stacked ? 'stacked' : ''}" style="${styleOf({ title: 15, small: 13, gap: 9 })}; --row: ${line}px">${listDays(days, height, { line, least: 44, gap: 15 }).map(
     ({ day, shown, more, said }) =>
       html`<div class="wk-day">${date(day)}<div class="wk-rows" role="list">${shown.length ? shown.map((e) => row(e, said ? 0 : more)) : free()}${said ? moreOf(more) : nothing}</div></div>`,
   )}</div>`;
@@ -131,7 +137,7 @@ export function weekGlass(view: WeekView, [w, h]: readonly number[], ha: boolean
   const room = (down - rowGap * (plan.down - 1)) / plan.down;
   const flat = room < 156;
   const type = typeFor(column, room);
-  const size: Column = { width: column - 14, height: room - (flat ? 38 : 66), type };
+  const size: Column = { width: column - 14, height: room - (flat ? 38 : 10 + 56 * view.letters.scale), type };
   const body = grid(plan, days, type, flat ? 'flat' : '', (day, i, place) => {
     const { weekday, number, month } = partsOf(view.hass, day.date);
     return html`<section class="wk-column ${columnOf(plan, i) ? 'ruled' : ''}" style=${place} aria-label=${formatDate(view.hass, day.date)}>
@@ -182,10 +188,10 @@ export function weekStory(view: WeekView, story: Story, label: string, open: () 
     const column = (across - gap * (plan.across - 1)) / plan.across;
     const room = (wall - foot - 22 - deep - rowGap * (plan.down - 1)) / plan.down;
     const type = typeFor(column - 16, room);
-    const sizeOf = (flat: boolean): Column => ({ width: column - 34, height: room - (flat ? 42 : 84), type });
-    const left = ({ width, height }: Column) => days.reduce((n, day) => n + fitDay(day.events, width, height, type).more, 0);
+    const sizeOf = (flat: boolean): Column => ({ width: column - 34, height: room - (flat ? 33 : 75), type });
+    const squeeze = ({ width, height }: Column) => days.reduce((n, day) => n + fitDay(day.events, width, height, type, view.letters).squeeze, 0);
     // A short page has its date in its binding, and so does a taller one that's without the floor to fit more on, if it does.
-    const flat = room < 186 || (!view.footer && room < 260 && left(sizeOf(true)) < left(sizeOf(false)));
+    const flat = room < 186 || (!view.footer && room < 260 && squeeze(sizeOf(true)) < squeeze(sizeOf(false)));
     const size = sizeOf(flat);
     /** Where each page's peg is along the line, from 0 to 1. */
     const peg = (i: number) => (columnOf(plan, i) + (i === 0 ? plan.today / 2 : 0.5)) / plan.across;
@@ -205,7 +211,7 @@ export function weekStory(view: WeekView, story: Story, label: string, open: () 
         <div class="wk-binding"><span>${weekday}${flat ? html` <b>${number}</b>` : nothing}</span>${flat && f ? weather : html`<span class="wk-month">${month}</span>`}</div>
         ${flat ? nothing : html`<div class="wk-number"><b>${number}</b>${weather}</div>`}
         ${eventsIn(view, day, day.today && plan.today > 1 ? { ...size, width: column * 2 + gap - 34 } : size, bar)}
-        ${view.events && !day.events.length && size.height >= 110 ? doodle(day.date.getDay()) : nothing}
+        ${view.events && !day.events.length && size.height >= 119 ? doodle(day.date.getDay()) : nothing}
       </section>`;
     })}</div>`;
   }
@@ -510,7 +516,7 @@ export const weekStyles = [
       display: flex;
       align-items: center;
       gap: 9px;
-      height: 27px;
+      height: var(--row);
       min-width: 0;
     }
 
@@ -546,7 +552,6 @@ export const weekStyles = [
       grid-template-columns: auto minmax(0, 1fr);
       align-content: center;
       gap: 0 9px;
-      height: 41px;
     }
 
     .stacked .wk-bar {

@@ -859,7 +859,8 @@ hours and the week.
 | `seasonal` | `true`: Christmas lights from December 1 to January 6, fireworks on New Year's Eve and bats at the end of October. `false` for none, or `christmas`, `new-year` or `halloween` to see one whatever the date. |
 
 It's drawn for each theme: on LuxFrame's glass the weather goes over the card, in
-[Storybook](#storybook) it's over a cottage in the hills, and in
+[Storybook](#storybook) it's over a cottage in the hills, with the hours in a strip
+along the bottom of a short, wide tile, and in
 [Nothing](#nothing) it plays on a display of dots. With `card_theme: ha` it has a
 sky of its own, as white rain wouldn't show on a white card. The hours and days need
 a weather integration that forecasts them. Movement stops on devices set to reduce
@@ -873,8 +874,9 @@ by alexsto1an. The `weather` tile is still there, smaller and still.
 A `calendar` tile with `view: week` has the days from today side by side, each with
 its date over what's on it: what lasts all day first, then the rest by when it
 starts, with where it is when there's room to say so. Something that goes on for
-days is on each of them, what's over today is left out, and a day with more than
-fits says how many more. It's **Week** under Add tile → Widgets.
+days is on each of them, and what's over today is left out. A day with more than
+fits has smaller letters, and if that isn't enough, says how many more. It's
+**Week** under Add tile → Widgets.
 
 ```yaml
 - type: calendar

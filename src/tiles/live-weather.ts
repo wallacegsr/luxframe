@@ -6,6 +6,7 @@ import { openDetail } from '../entity';
 import { ForecastWatch, hoursFrom, marksOf, outlook, stripOf, type Strip } from '../forecast';
 import { t } from '../i18n';
 import { icon, type IconName } from '../icons';
+import { Ruler } from '../letters';
 import { DotCard, dotStyles } from '../nothing/card';
 import { figure, skyPicture } from '../nothing/dots';
 import { dotSkyStyles, hourColumns, skyDisplay } from '../nothing/live-weather';
@@ -87,6 +88,7 @@ export class LuxFrameLiveWeatherTile extends SizedTile {
   private _theme = new CardThemeWatch(this);
   private _story = new Story(this, true);
   private _dots = new DotCard(this);
+  private _letters = new Ruler(this);
   private _ahead = new ForecastWatch(this);
   private _offMinute?: () => void;
   private _back?: number;
@@ -343,23 +345,54 @@ export class LuxFrameLiveWeatherTile extends SizedTile {
         'outside',
       );
     }
-    const wide = Math.round(w * 0.52);
-    const strip = w >= 430 && h >= 150 ? stripOf(view.hours, wide, 62) : undefined;
     const how = readings[0] && `${readings[0].label} ${readings[0].value}`;
-    const fits = line && line.length * 8.4 < (strip ? w - wide : w) - 24;
+    if (w >= 430 && h >= 150) {
+      // The hours in a line along the bottom, each sky beside how warm it is, and what's coming at the top right.
+      const { scale } = this._letters;
+      const warmest = Math.max(...view.hours.slice(0, 25).map((hour) => this._letters.width(degrees(hour.temperature), 16, 600)));
+      const strip = stripOf(view.hours, w - 20, Math.ceil(warmest) + 32);
+      if (strip) {
+        const high = Math.round(8 + Math.max(24, 20 * scale) + 18 * scale);
+        const { air, coming } = this._over(view, strip, w, [line, how]);
+        return this._story.tile(
+          {
+            ...outside(view.sky, air),
+            ...words,
+            note: title,
+            corner: coming.length ? html`<div class="coming">${coming.map((text) => (text === line ? html`<b>${text}</b>` : html`<span>${text}</span>`))}</div>` : undefined,
+            rows: this._hours(view, strip, this._paperHours(view, strip, w - 20, 24), 'paper brief', EDGE),
+            rowsHigh: high + 16,
+          },
+          said,
+          this._open,
+          'outside',
+        );
+      }
+    }
+    const fits = line && this._letters.width(line, 16, 600) < w - 24;
     return this._story.tile(
       {
-        ...outside(view.sky, strip ? 1 - (wide + 10) / w : 1),
+        ...outside(view.sky),
         ...words,
         note: title,
         state: fits ? line : how,
         place: w > 220 && fits ? how : undefined,
-        page: strip ? this._hours(view, strip, this._paperHours(view, strip, wide, h - 20), 'paper', EDGE) : undefined,
       },
       said,
       this._open,
-      strip ? 'outside aside' : 'outside',
+      'outside',
     );
+  }
+
+  /** What there's the width for at the top right, and the part of the sky between that and the words at the left. */
+  private _over(view: WeatherView, strip: Strip, w: number, lines: Array<string | undefined>) {
+    const bold = (text: string | undefined, size: number) => this._letters.width(text ?? '', size, 600);
+    // As wide as it gets along all of the hours, so that the sky stays where it is as they're dragged through.
+    const left = 18 + Math.max(bold(view.temperature, 34), bold(view.title, 14), ...[view.label, ...strip.hours.map((hour) => conditionName(hour.condition))].map((name) => bold(name, 17)));
+    const coming = lines.filter((text) => !!text).filter((text) => bold(text, 15) < w - left - 30);
+    const right = coming.length ? 18 + Math.max(...[...coming, outlook(this.hass, view.hours)].map((text) => bold(text, 15))) : 0;
+    const air: [number, number] = [(left + 8) / w, 1 - (right + 8) / w];
+    return { coming, air: (air[1] - air[0]) * w > 90 ? air : undefined };
   }
 
   /** A few readings, each with what it is over it. */
@@ -367,15 +400,13 @@ export class LuxFrameLiveWeatherTile extends SizedTile {
     (r) => html`<div>${icon(r.icon, 20)}<dt>${r.label}</dt><dd>${r.value}</dd></div>`,
   )}</dl>`;
 
-  /** The hours side by side on paper, the one that's shown in yellow; the warmer the higher, where it's `high` enough. */
-  private _paperHours(view: WeatherView, strip: Strip, width: number, high = 0) {
-    const { hours, line } = strip;
+  /** The hours side by side on paper, the one that's shown in yellow. */
+  private _paperHours(view: WeatherView, strip: Strip, width: number, size = 30) {
+    const { hours } = strip;
     const at = Math.max(0, hours.indexOf(view.shown));
     const x = (i: number) => EDGE + (i / (hours.length - 1)) * (width - EDGE * 2);
-    const spare = Math.max(0, high - 108);
-    const up = (i: number) => (spare ? spare * (1 - line[i][1]) : 0);
     return html`${marksOf(strip, at).map(({ i, hour }) => html`<div class="mark ${i === at ? 'picked' : ''}" style="left: ${x(i).toFixed(1)}px">
-      <span class="warm-at" style="top: ${up(i).toFixed(0)}px"><b>${degrees(hour.temperature)}</b>${skyIcon(hour.condition, view.dark(hour), 30)}</span><span class="hour">${this._named(i, hour)}</span>
+      <span class="warm-at"><b>${degrees(hour.temperature)}</b>${skyIcon(hour.condition, view.dark(hour), size)}</span><span class="hour">${this._named(i, hour)}</span>
     </div>`)}`;
   }
 
@@ -847,8 +878,8 @@ export class LuxFrameLiveWeatherTile extends SizedTile {
         flex-direction: column;
         align-items: center;
         gap: 2px;
+        top: 0;
         margin-top: 4px;
-        transition: top var(--lf-move) var(--lf-ease);
       }
 
       .story .mark .hour {
@@ -928,25 +959,44 @@ export class LuxFrameLiveWeatherTile extends SizedTile {
         background: var(--plate);
       }
 
-      /* On a low, wide card they're at the right, beside the view. */
-      .story.aside .story-page {
-        inset: 10px 10px 10px auto;
-        width: 52%;
+      /* On a low, wide card they're two lines along the bottom, under all of the view. */
+      .story .hours.brief {
+        position: absolute;
+        inset: 8px 10px;
+        height: auto;
+        margin: 0;
       }
 
-      .story.aside .hours.paper {
-        box-sizing: border-box;
-        height: 100%;
+      .brief .mark {
+        top: 4px;
+        bottom: 4px;
+        gap: 0;
       }
 
-      .story.aside .story-floor {
-        right: 54%;
+      .brief .warm-at {
+        position: static;
+        flex-direction: row-reverse;
+        margin: 0;
       }
 
-      @media (prefers-reduced-motion: reduce) {
-        .warm-at {
-          transition: none;
-        }
+      .story .brief .mark .hour {
+        line-height: 18px;
+      }
+
+      .coming {
+        flex: none;
+        display: flex;
+        flex-direction: column;
+        font-size: 13px;
+        line-height: 18px;
+        text-align: right;
+        white-space: nowrap;
+      }
+
+      .coming b {
+        font-size: 15px;
+        font-weight: 600;
+        line-height: 20px;
       }
     `,
     dotSkyStyles,
