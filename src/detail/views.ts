@@ -29,7 +29,7 @@ export function renderWidgetView(hass: HomeAssistant | undefined, tile: GridTile
       return html`<luxframe-calendar-page embedded .hass=${hass}
         .config=${{ type: 'calendar', entities: (tile as CalendarTileConfig).entities, days: 14 }}></luxframe-calendar-page>`;
     case 'santa':
-      return html`<luxframe-santa page style="flex: 1; height: auto; min-height: 360px; --lf-nav-room: 0px; border-radius: var(--lf-radius)" .hass=${hass} .config=${tile}></luxframe-santa>`;
+      return html`<luxframe-santa page style="flex: 1; height: auto; min-height: 360px; --lf-foot: 0px; border-radius: var(--lf-radius)" .hass=${hass} .config=${tile}></luxframe-santa>`;
     default:
       return html`<div class="missing">${t('Nothing more to show.')}</div>`;
   }

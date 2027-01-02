@@ -76,6 +76,8 @@ function loadPanel(url: string): Promise<void> {
 const FIT = css`
   :host {
     min-height: 100% !important;
+    /* Its tabs are stacked over its own page, not over the frame's dots or page bar. */
+    isolation: isolate;
   }
 
   /* The sidebar's menu button: there's no sidebar in the frame. */
@@ -87,22 +89,22 @@ const FIT = css`
     padding-left: 16px !important;
   }
 
-  /* Room under the last card for the frame's page dots or page bar. */
+  /* Room under the last card, as on the frame's other pages. */
   .content {
-    padding-bottom: calc(var(--lf-nav-room, 48px) + 16px) !important;
+    padding-bottom: calc(var(--lf-foot) + 16px) !important;
   }
 
   /*
    * On a phone-sized screen the panel docks its tabs to the bottom with
    * position: fixed, which would float them over every page of the frame.
-   * Here they stick to the bottom of this page instead, with room under them
-   * for the page dots or page bar.
+   * Here they stick to the bottom of this page instead, 58px of them, with
+   * room under them for the page dots or page bar, if there are any.
    */
   @media (max-width: 720px) {
     :host {
       display: flex !important;
       flex-direction: column;
-      --xb-nav-h: calc(96px + env(safe-area-inset-bottom, 0px)) !important;
+      --xb-nav-h: calc(58px + var(--lf-foot)) !important;
     }
 
     .content {
@@ -118,7 +120,7 @@ const FIT = css`
       left: auto !important;
       right: auto !important;
       bottom: 0;
-      padding-bottom: calc(var(--lf-nav-room, 48px) - 10px + env(safe-area-inset-bottom, 0px)) !important;
+      padding-bottom: var(--lf-foot) !important;
     }
   }
 `;

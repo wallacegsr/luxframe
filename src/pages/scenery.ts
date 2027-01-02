@@ -122,7 +122,7 @@ export class LuxFramePhotosPage extends ClockPage {
     .clock {
       position: absolute;
       left: var(--lf-pad);
-      bottom: max(var(--lf-pad), var(--lf-nav-room, 48px));
+      bottom: max(var(--lf-pad), var(--lf-foot));
       text-shadow: 0 1px 12px rgb(0 0 0 / 55%);
       pointer-events: none;
     }

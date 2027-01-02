@@ -132,8 +132,9 @@ export class LuxFrameClock extends LitElement {
       .build {
         position: absolute;
         right: 16px;
-        /* Above the page bar, when there is one. */
-        bottom: var(--lf-nav-room, 14px);
+        /* Above the page bar, when there is one, and clear of the line a phone
+           draws along the bottom of its screen. */
+        bottom: max(var(--lf-nav-room, 14px), var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)));
         font-size: 11px;
         color: var(--lf-faint);
       }

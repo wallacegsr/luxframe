@@ -33,6 +33,9 @@ export function checkConfig(config: LuxFrameConfig): void {
   if (config.media_style && !['standard', 'cassette'].includes(config.media_style)) {
     throw new Error(`Unknown media_style "${config.media_style}". Use standard or cassette.`);
   }
+  if (config.navigation && !['dots', 'bar', 'icons', 'none'].includes(config.navigation)) {
+    throw new Error(`Unknown navigation "${config.navigation}". Use dots, bar, icons or none.`);
+  }
   if (config.corner_radius !== undefined && !(typeof config.corner_radius === 'number' && config.corner_radius >= 0)) {
     throw new Error('corner_radius is a number of pixels, 0 or more.');
   }

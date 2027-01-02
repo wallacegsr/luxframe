@@ -6,6 +6,20 @@ All notable changes to LuxFrame are recorded here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- A `navigation` there isn't, such as a typo, is refused with the ones there are, as
+  other settings are, rather than shown as dots.
+
+### Fixed
+
+- Without anything along the bottom, the time on a photos page, and the panel and
+  button on Santa's, are clear of the line a phone draws along the bottom of its screen.
+- The version in the corner of a clock page is clear of that line too, with page dots as
+  well as without.
+- On a phone, the ha-xbloom panel's tabs no longer cover the page dots or page bar, and
+  take less room when there are neither.
+
 ## [0.41.0] - 2027-01-02
 
 ### Added

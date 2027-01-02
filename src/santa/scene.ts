@@ -617,7 +617,7 @@ export class LuxFrameSanta extends LitElement {
 
     :host([page]) {
       --santa-edge: clamp(12px, 2.4cqi, 28px);
-      --santa-bottom: max(var(--santa-edge), var(--lf-nav-room, 48px));
+      --santa-bottom: max(var(--santa-edge), var(--lf-foot, 48px));
     }
 
     .root {

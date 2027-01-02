@@ -7,6 +7,11 @@ import { editingLocked } from '../src/frame/lock';
 import { QuickPull, type PullFrame } from '../src/frame/pull';
 import '../src/luxframe-card';
 import type { LuxFrameCard } from '../src/luxframe-card';
+import '../src/pages/grid';
+import '../src/pages/room';
+import '../src/pages/scenery';
+import '../src/pages/scenes';
+import '../src/pages/xbloom';
 import { tooSlow } from '../src/perf';
 import { gapsOf } from '../src/pages/xbloom-studio/brewlog';
 import type { HomeAssistant, LuxFrameConfig } from '../src/types';
@@ -158,10 +163,13 @@ test("the click that ends a tap doesn't reach what the tap opened", () => {
 
 describe('config', () => {
   test('what can be shown passes', () => expect(() => checkConfig(configOf({ theme: 'dark' }))).not.toThrow());
+  test.each(['dots', 'bar', 'icons', 'none', undefined])('navigation can be %s', (navigation) =>
+    expect(() => checkConfig(configOf({ navigation }))).not.toThrow());
   test.each([
     [{ pages: [] }, /at least one/],
     [{ pages: [{ type: 'attic' }] }, /Page 1 has an unknown type "attic"/],
     [{ theme: 'neon' }, /Unknown theme/],
+    [{ navigation: 'non' }, /Unknown navigation "non". Use dots, bar, icons or none/],
     [{ corner_radius: -1 }, /corner_radius/],
   ])('%j says what is wrong', (over, message) => expect(() => checkConfig(configOf(over))).toThrow(message));
 
@@ -214,9 +222,9 @@ describe('the page behind Nothing’s cards', () => {
 describe('what’s along the bottom', () => {
   afterEach(() => document.body.replaceChildren());
 
-  async function frame(navigation?: LuxFrameConfig['navigation']) {
+  async function frame(navigation?: LuxFrameConfig['navigation'], pages: unknown[] = [grid, { type: 'clock' }, { type: 'night' }]) {
     const card = document.createElement('luxframe-card') as LuxFrameCard;
-    card.setConfig(configOf({ navigation, pages: [grid, { type: 'clock' }, { type: 'night' }] }));
+    card.setConfig(configOf({ navigation, pages }));
     card.hass = hassWith().hass;
     document.body.append(card);
     await card.updateComplete;
@@ -252,6 +260,49 @@ describe('what’s along the bottom', () => {
     expect(card.showing?.page.type).toBe('clock');
     press('ArrowLeft');
     expect(card.showing?.page.type).toBe('grid');
+  });
+
+  test('can be nothing, and a swipe still changes the page', async () => {
+    const { card } = await frame('none');
+    const track = card.renderRoot.querySelector('.track') as HTMLElement;
+    // A swipe is the browser's own scrolling, which ends on the next page.
+    Object.defineProperty(track, 'clientWidth', { value: 800 });
+    track.scrollLeft = 800;
+    track.dispatchEvent(new Event('scrollend'));
+    expect(card.showing?.page.type).toBe('clock');
+  });
+
+  test.each(['room', 'scenes', 'grid', 'cameras'])('is clear of the last tiles on a %s page', async (type) => {
+    const { card } = await frame('bar', [{ type, title: 'Long', tiles: [] }, { type: 'clock' }]);
+    const page = card.renderRoot.querySelector('.page > *') as HTMLElement;
+    page.style.setProperty('--lf-foot', '77px');
+    expect(getComputedStyle(page).paddingBottom).toBe('77px');
+  });
+
+  test('is over the xBloom panel’s tabs on a phone, and clear of them', async () => {
+    customElements.define('xbloom-panel', class extends HTMLElement {
+      constructor() {
+        super();
+        this.attachShadow({ mode: 'open' }).innerHTML = '<nav class="nav"></nav>';
+      }
+    });
+    const screen = (window as unknown as { happyDOM: { setViewport(to: { width: number }): void } }).happyDOM;
+    const { innerWidth } = window;
+    screen.setViewport({ width: 390 });
+    try {
+      const { card } = await frame('bar', [{ type: 'xbloom' }, { type: 'clock' }]);
+      const page = card.renderRoot.querySelector('luxframe-xbloom-page')!;
+      await vi.waitFor(() => expect(page.shadowRoot!.querySelector('xbloom-panel')).not.toBeNull());
+      const panel = page.shadowRoot!.querySelector('xbloom-panel') as HTMLElement;
+      panel.style.setProperty('--lf-foot', '77px');
+      const tabs = panel.shadowRoot!.querySelector('.nav')!;
+      expect(getComputedStyle(panel).getPropertyValue('--xb-nav-h')).toBe('calc(58px + 77px)');
+      expect(getComputedStyle(tabs).paddingBottom).toBe('77px');
+      // Its tabs' z-index counts only among its own.
+      expect(getComputedStyle(panel).isolation).toBe('isolate');
+    } finally {
+      screen.setViewport({ width: innerWidth });
+    }
   });
 });
 

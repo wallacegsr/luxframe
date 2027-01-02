@@ -1,5 +1,7 @@
+import { render } from 'lit';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { pack, pictures } from '../build/santa-art';
+import { renderWidgetView } from '../src/detail/views';
 import { checkConfig } from '../src/frame/check';
 import { useLanguage } from '../src/i18n';
 import { unpack, type Art } from '../src/santa/art';
@@ -521,6 +523,16 @@ describe('the scene', () => {
     const flying = await sceneAt(stops[2].departure + MINUTE);
     expect(flying.$('.panel')).toBeTruthy();
     expect(flying.$('.panel.fit')).toBeNull();
+  });
+
+  test('has its panel as far up as the last row of any other page', async () => {
+    const { el } = await sceneAt(TAKEOFF - 60_000);
+    el.style.setProperty('--lf-foot', '77px');
+    expect(getComputedStyle(el).getPropertyValue('--santa-bottom')).toContain('77px');
+    // In a sheet there are no dots or bar under it.
+    const sheet = document.createElement('div');
+    render(renderWidgetView(undefined, { type: 'santa' }), sheet);
+    expect((sheet.firstElementChild as HTMLElement).style.getPropertyValue('--lf-foot')).toBe('0px');
   });
 
   test('goes between his village and the North Pole while he’s home', async () => {
