@@ -71,6 +71,10 @@ export class LuxFrameRoom extends LitElement {
     pictureStyles,
     editableStyles,
     css`
+      :host {
+        padding-bottom: var(--lf-foot);
+      }
+
       /* The room's picture across the top, the title and badges at its foot. */
       .head.banner {
         box-sizing: border-box;

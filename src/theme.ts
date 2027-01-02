@@ -96,6 +96,8 @@ export const tokens = css`
     );
     --lf-gap: 14px;
     --lf-pad: clamp(20px, 4vw, 48px);
+    /* Under a page's last row: clear of the page dots, or the page bar. */
+    --lf-foot: max(var(--lf-pad), var(--lf-nav-room, 48px));
 
     color-scheme: dark;
   }

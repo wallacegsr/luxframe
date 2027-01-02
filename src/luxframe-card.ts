@@ -382,6 +382,7 @@ export class LuxFrameCard extends LitElement implements EditorHost {
     useCardTheme(cardTheme(this._shown));
     if (hasPageBar(this._shown)) this.setAttribute('page-bar', this._shown!.navigation!);
     else this.removeAttribute('page-bar');
+    this.toggleAttribute('no-nav', this._shown?.navigation === 'none');
     const style = this._shown?.style ?? 'auto';
     this.toggleAttribute('flat', style === 'flat' || (style === 'auto' && this._slow));
     if (this._shown !== this._applied) {
@@ -1081,7 +1082,7 @@ export class LuxFrameCard extends LitElement implements EditorHost {
                 </button>`;
               })}
             </nav>`
-          : visible.length > 1
+          : visible.length > 1 && config.navigation !== 'none'
           ? html`
               <nav class="dots">
                 ${visible.map(

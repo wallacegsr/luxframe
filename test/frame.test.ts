@@ -211,6 +211,50 @@ describe('the page behind Nothing’s cards', () => {
   });
 });
 
+describe('what’s along the bottom', () => {
+  afterEach(() => document.body.replaceChildren());
+
+  async function frame(navigation?: LuxFrameConfig['navigation']) {
+    const card = document.createElement('luxframe-card') as LuxFrameCard;
+    card.setConfig(configOf({ navigation, pages: [grid, { type: 'clock' }, { type: 'night' }] }));
+    card.hass = hassWith().hass;
+    document.body.append(card);
+    await card.updateComplete;
+    return {
+      card,
+      shown: [...card.renderRoot.querySelectorAll('nav')].map((nav) => nav.className),
+      foot: getComputedStyle(card).getPropertyValue('--lf-foot'),
+    };
+  }
+
+  test('is dots, a bar or nothing, and the pages have the room only with nothing', async () => {
+    const usual = await frame();
+    expect(usual.shown).toEqual(['dots']);
+    expect(usual.foot).toContain('48px');
+    for (const [navigation, nav] of [['dots', 'dots'], ['bar', 'page-bar'], ['icons', 'page-bar icons']] as const) {
+      const { card, shown } = await frame(navigation);
+      expect([shown, card.hasAttribute('no-nav')], navigation).toEqual([[nav], false]);
+    }
+    const none = await frame('none');
+    expect([none.shown, none.card.hasAttribute('no-nav'), none.card.hasAttribute('page-bar')]).toEqual([[], true, false]);
+    expect(none.foot).toContain('20px');
+    expect(none.foot).not.toContain('48px');
+    // And back, as when the setting is changed while editing.
+    none.card.setConfig(configOf({ pages: [grid, { type: 'clock' }] }));
+    await none.card.updateComplete;
+    expect([none.card.renderRoot.querySelectorAll('nav.dots').length, none.card.hasAttribute('no-nav')]).toEqual([1, false]);
+  });
+
+  test('can be nothing, and the arrow keys still change the page', async () => {
+    const { card } = await frame('none');
+    const press = (key: string) => card.dispatchEvent(new KeyboardEvent('keydown', { key, cancelable: true }));
+    press('ArrowRight');
+    expect(card.showing?.page.type).toBe('clock');
+    press('ArrowLeft');
+    expect(card.showing?.page.type).toBe('grid');
+  });
+});
+
 test('slow frames are told by the middle one, not one long pause', () => {
   const every = (ms: number, n = 20) => Array.from({ length: n }, (_, i) => i * ms);
   expect(tooSlow(every(16))).toBe(false);

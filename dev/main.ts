@@ -232,7 +232,7 @@ const config: LuxFrameConfig = {
   tile_style: (params.get('tiles') as LuxFrameConfig['tile_style']) ?? undefined,
   // ?media=cassette shows what's playing as a tape.
   media_style: (params.get('media') as LuxFrameConfig['media_style']) ?? undefined,
-  navigation: (params.get('nav') as 'dots' | 'bar' | 'icons' | null) ?? undefined,
+  navigation: (params.get('nav') as 'dots' | 'bar' | 'icons' | 'none' | null) ?? undefined,
   // ?wall puts a sample wallpaper behind the pages; the glass tints to match it.
   background: params.has('wall') ? "center / cover no-repeat url('./wallpaper.svg')" : undefined,
   // ?tint=artwork tints the glass from what's playing; ?tint=%23a77d58 a color.

@@ -86,7 +86,7 @@ describe('the Title switch', () => {
 
   test('is there for a full-screen page only while the bar names it', async () => {
     expect((await settings({ type: 'clock', in_bar: false })).on()).toBeUndefined();
-    for (const navigation of ['icons', 'dots', undefined] as const) {
+    for (const navigation of ['icons', 'dots', 'none', undefined] as const) {
       expect((await settings({ type: 'clock' }, { navigation })).on()).toBeUndefined();
       expect((await settings({ type: 'home' }, { navigation })).on()).toBe(true);
     }
@@ -154,4 +154,27 @@ describe('a page’s title bar', () => {
     expect(await drawn(tag, off, { badges })).toEqual({ heading: undefined, bar: true });
     expect(await drawn(tag, off, { editing: true })).toEqual({ heading: undefined, bar: true });
   });
+});
+
+test('nothing along the bottom is a choice under Pages, and dots are no setting at all', async () => {
+  const { el } = await settings({ type: 'clock' }, { navigation: undefined });
+  el.section = 'pages';
+  await el.updateComplete;
+  const row = () => [...el.renderRoot.querySelectorAll('select')].find((one) => one.querySelector('option[value="icons"]'))!;
+  expect([...row().options].map((option) => option.value)).toEqual(['dots', 'bar', 'icons', 'none']);
+  const choose = async (value: string) => {
+    row().value = value;
+    row().dispatchEvent(new Event('change', { bubbles: true }));
+    await el.updateComplete;
+  };
+  await choose('none');
+  expect(el.config!.navigation).toBe('none');
+  // There's no bar for a page to have an icon or a name in.
+  el.section = 'page';
+  await el.updateComplete;
+  expect(el.renderRoot.querySelector('[aria-label="Show it in the page bar"]')).toBeNull();
+  el.section = 'pages';
+  await el.updateComplete;
+  await choose('dots');
+  expect(el.config!.navigation).toBeUndefined();
 });

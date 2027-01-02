@@ -1,4 +1,4 @@
-import { LitElement, html, nothing } from 'lit';
+import { LitElement, css, html, nothing } from 'lit';
 import { type BadgeItem } from '../badges';
 import { CardThemeWatch } from '../card-theme';
 import { define } from '../define';
@@ -42,7 +42,15 @@ export class LuxFrameScenes extends LitElement {
     `;
   }
 
-  static styles = [pageStyles, editableStyles];
+  static styles = [
+    pageStyles,
+    editableStyles,
+    css`
+      :host {
+        padding-bottom: var(--lf-foot);
+      }
+    `,
+  ];
 }
 
 define('luxframe-scenes', LuxFrameScenes);

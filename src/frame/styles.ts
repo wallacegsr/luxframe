@@ -166,6 +166,13 @@ export const frameStyles = css`
     }
   }
 
+  /* With navigation: none, pages run down to an edge as narrow as a phone's,
+     clear of the line a phone draws along the bottom of its screen. */
+  :host([no-nav]) {
+    --lf-nav-room: 14px;
+    --lf-foot: max(20px, var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)));
+  }
+
   .dot {
     width: 22px;
     height: 24px;

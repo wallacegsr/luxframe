@@ -784,6 +784,7 @@
     "Page {n} of {count}": "Page {n} sur {count}",
     "Pages": "Pages",
     "Pages also change with a swipe": "On change aussi de page en balayant",
+    "Pages change with a swipe or the arrow keys": "On change de page en balayant ou avec les touches fléchées",
     "Part": "Partie",
     "Partly cloudy": "Partiellement nuageux",
     "Paste a card from Home Assistant: open the card’s editor there and choose Show code editor.": "Collez une carte de Home Assistant : ouvrez-y l’éditeur de la carte et choisissez « Afficher l’éditeur de code ».",

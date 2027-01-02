@@ -439,7 +439,7 @@ export class LuxFrameXBloomStudio extends StudioBase {
     css`
       :host {
         display: block;
-        padding-bottom: 64px;
+        padding-bottom: calc(var(--lf-foot) + 16px);
       }
 
       /* The Brew and Manual tabs fill the screen; their grid scrolls on its own. */

@@ -137,7 +137,7 @@ export class LuxFrameWeatherPage extends LitElement {
     glass,
     css`
       :host {
-        padding-bottom: max(var(--lf-pad), var(--lf-nav-room, 48px));
+        padding-bottom: var(--lf-foot);
       }
 
       /* Inside a detail sheet, which has its own padding and title. */

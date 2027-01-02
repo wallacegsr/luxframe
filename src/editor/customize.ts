@@ -70,6 +70,7 @@ const NAVIGATION: Array<{ value: NonNullable<LuxFrameConfig['navigation']>; labe
   { value: 'dots', label: msg('Dots') },
   { value: 'bar', label: msg('A bar of every page') },
   { value: 'icons', label: msg('A bar of icons alone') },
+  { value: 'none', label: msg('None') },
 ];
 
 const TILE_STYLES: Array<{ value: NonNullable<LuxFrameConfig['tile_style']>; label: string }> = [
@@ -780,7 +781,7 @@ export class LuxFrameCustomize extends LitElement {
       <div class="group">
         ${this._select(t('Shown along the bottom'), labeled(NAVIGATION), this.config!.navigation ?? 'dots', (v) =>
           this._set({ navigation: v === 'dots' ? undefined : (v as LuxFrameConfig['navigation']) }),
-          t('Pages also change with a swipe'))}
+          this.config!.navigation === 'none' ? t('Pages change with a swipe or the arrow keys') : t('Pages also change with a swipe'))}
       </div>
       <h3>${t('When nobody’s touching it')}</h3>
       <div class="group">

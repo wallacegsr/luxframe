@@ -309,6 +309,9 @@ that page. On a phone the bar shows the icons alone, and when there are
 more pages than fit, it scrolls, keeping the page showing in view.
 `navigation: icons` shows the icons alone everywhere; a page's name is
 still read out, and shows when you point at it with a mouse.
+`navigation: none` shows nothing, neither dots nor a bar, and the pages run
+down into the room that leaves; they still change with a swipe or the arrow
+keys.
 
 A page's icon is the area's icon from Home Assistant when its title names
 an area, else one its title suggests ("Kitchen", "Bedroom", "Garden",
@@ -1782,7 +1785,7 @@ Nor does anything while you're editing.
 | `alerts`     | none                                       | [Alerts](#alerts): entities that raise a banner on every page, or bring up a camera. |
 | `height`     | `calc(100dvh - var(--header-height, 0px))` | Becomes `100dvh` when Kiosk Satellite hides HA's header. |
 | `quick_panel` | on: what's playing, nothing pinned        | `dock`, `pinned`, `brightness`, `media_player`; `false` turns the panel off. See [Quick panel](#quick-panel-and-assist). |
-| `navigation` | `dots`                                     | `bar` shows a [page bar](#the-page-bar) of every page's icon and name in place of the page dots; `icons` shows the icons alone. Also under Customize → Pages. |
+| `navigation` | `dots`                                     | `bar` shows a [page bar](#the-page-bar) of every page's icon and name in place of the page dots; `icons` shows the icons alone; `none` shows nothing and gives the room to the pages. Also under Customize → Pages. |
 | `badges`     | none                                       | [Badges](#badges) on every page with a title bar.    |
 | `badge_align` | `right`                                   | `left`, `center` or `right`: where badges sit in the title bar. A page's own `badge_align` wins. |
 | `badge_style` | `pill`                                    | `plain` shows badges with no background. A page's own `badge_style` wins. |

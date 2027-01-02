@@ -6,6 +6,17 @@ All notable changes to LuxFrame are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Pages can go without anything along the bottom, neither dots nor a bar, and their
+  tiles take the room: **None** under Customize → Pages → **Shown along the bottom**,
+  or `navigation: none`. Pages still change with a swipe or the arrow keys.
+
+### Fixed
+
+- The last tiles on a long room or scenes page can be scrolled clear of the page bar,
+  and on a phone, of the page dots.
+
 ## [0.40.2] - 2027-01-02
 
 ### Changed
